@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-precache.mjs",
     "preview": "vite preview",
     "check:live": "node scripts/check-live.mjs",
     "bench:deposit": "node scripts/bench-deposit-mark.mjs",
     "check:reports-api": "node scripts/check-reports-api.mjs",
     "check:registry": "node scripts/check-registry-import.mjs",
+    "check:precache": "node scripts/check-precache.mjs",
     "cap:sync": "cap sync",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios"

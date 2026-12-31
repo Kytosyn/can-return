@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../store";
-import { ReturnPointMap } from "../components/map/ReturnPointMap";
+import type { GeoPosition, ReturnPoint } from "../lib/return-points/types";
 import { ReportForm } from "../components/reports/ReportForm";
 import { getCurrentPosition } from "../lib/return-points/service";
 import { Button } from "../components/ui/Button";
@@ -20,6 +20,25 @@ export function NearbyPage() {
   const [showReportPicker, setShowReportPicker] = useState(false);
   const [reportSearch, setReportSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  // Load the Leaflet map chunk on demand so the offline app shell does not
+  // depend on it; if it is unavailable offline the list still renders.
+  const [MapView, setMapView] = useState<ComponentType<{
+    points: (ReturnPoint & { distanceKm?: number })[];
+    userPosition: GeoPosition | null;
+  }> | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    import("../components/map/ReturnPointMap")
+      .then(({ ReturnPointMap }) => {
+        if (!cancelled) setMapView(() => ReturnPointMap);
+      })
+      .catch(() => {
+        if (!cancelled) setMapFailed(true);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => { fetchReturnPoints().catch(() => {}); }, [fetchReturnPoints]);
 
@@ -141,7 +160,16 @@ export function NearbyPage() {
         </div>
       )}
 
-      <ReturnPointMap points={nearbyPoints} userPosition={userPosition} />
+      {MapView ? (
+        <MapView points={nearbyPoints} userPosition={userPosition} />
+      ) : (
+        <div
+          className="w-full h-80 rounded-2xl overflow-hidden border border-gray-800 bg-gray-900/50 flex items-center justify-center px-4 text-center text-sm text-gray-400"
+          role="status"
+        >
+          {mapFailed ? t("nearby.mapUnavailable") : t("nearby.loading")}
+        </div>
+      )}
 
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-gray-300">
