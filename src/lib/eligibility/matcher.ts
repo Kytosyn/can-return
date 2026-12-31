@@ -1,147 +1,171 @@
 import type {
+  DepositMarkEntry,
   EligibilityDatabase,
   EligibilityResult,
 } from "./types";
+import { looseCanonicalGtin, normaliseBarcode } from "../barcode/gtin";
 
-const BCRS_MIN_ML = 150;
-const BCRS_MAX_ML = 3000;
-const TRANSITION_END = new Date("2026-09-30T23:59:59+08:00");
+export const BCRS_MIN_ML = 150;
+export const BCRS_MAX_ML = 3000;
 
-function isInTransitionPeriod(): boolean {
-  return new Date() <= TRANSITION_END;
+/** BCRS started 1 April 2026; the transition period ran until 30 Sep 2026. */
+export const SCHEME_START = new Date("2026-04-01T00:00:00+08:00");
+/** From 1 Oct 2026 every regulated container must carry the Deposit Mark. */
+export const MARK_MANDATORY_FROM = new Date("2026-10-01T00:00:00+08:00");
+
+/**
+ * Version of the bundled seed registry. Version 2 marks the switch from the
+ * old sample database (6 invented barcodes, version 1) to the honest, empty
+ * seed — any cached registry below this version is discarded on load.
+ */
+export const SEED_REGISTRY_VERSION = 2;
+export const MIN_TRUSTED_REGISTRY_VERSION = 2;
+
+const COVERED_MATERIALS = new Set(["pet", "aluminium", "steel"]);
+
+export function isCoveredMaterial(material: string): boolean {
+  return COVERED_MATERIALS.has(material);
 }
 
-function sizeOk(ml: number): boolean {
-  return ml >= BCRS_MIN_ML && ml <= BCRS_MAX_ML;
+export function isCoveredSize(volumeMl: number): boolean {
+  return Number.isFinite(volumeMl) && volumeMl >= BCRS_MIN_ML && volumeMl <= BCRS_MAX_ML;
 }
 
-function materialOk(material: string): boolean {
-  return material === "pet" || material === "aluminium" || material === "steel";
+/** Find the registry entry for a normalised barcode (any GTIN form matches). */
+export function findRegistryEntry(
+  db: EligibilityDatabase,
+  gtin14: string,
+): DepositMarkEntry | undefined {
+  for (const entry of db.entries) {
+    if (looseCanonicalGtin(entry.barcode) === gtin14) return entry;
+  }
+  return undefined;
 }
 
 /**
- * Check a barcode against the local eligibility database.
+ * Check a barcode against the local product registry.
  *
- * The database is the single source of truth:
- *   - Found + correct material/size + Deposit Mark → eligible
- *   - Found + wrong material or size → not eligible
- *   - Found + no Deposit Mark yet (transition period) → uncertain
- *   - NOT found in database → not eligible (not registered = not returnable)
+ * Honesty rules (settled with CoS, 31 Dec 2026):
+ *   - Not in the registry ⇒ `uncertain` + "check the Deposit Mark". NEVER `not_eligible`.
+ *     No public bulk registry of BCRS products exists, and from 1 Oct 2026 the
+ *     mark + material + size is the eligibility signal.
+ *   - No registry installed on this device ⇒ `uncertain` (no_registry).
+ *   - `not_eligible` only for confirmed exclusions: material not covered
+ *     (glass/carton/pouch/other) or volume outside 150 ml–3 L.
+ *   - Registered but no mark on record ⇒ `uncertain` (with transition-aware copy).
+ *   - `eligible` only when a registry entry confirms material, size and the mark.
+ *
+ * `now` is injectable so the transition-period branch stays testable.
  */
 export function checkEligibility(
   barcode: string,
   db: EligibilityDatabase,
+  now: Date = new Date(),
 ): EligibilityResult {
-  const normalised = barcode.replace(/\s/g, "");
-  const entry = db.entries.find((e) => e.barcode === normalised);
+  const norm = normaliseBarcode(barcode);
+  const registryLoaded = db.entries.length > 0;
 
-  // Not in the database → not eligible. Period.
+  if (!norm.ok || !norm.gtin14) {
+    return {
+      verdict: "uncertain",
+      code: "invalid_barcode",
+      reason: `That doesn't look like a valid product barcode — ${norm.error ?? "check the digits."} Check the number printed under the barcode and try again.`,
+      registryLoaded,
+    };
+  }
+
+  const entry = findRegistryEntry(db, norm.gtin14);
+
   if (!entry) {
-    return {
-      verdict: "not_eligible",
-      reason:
-        "This barcode is not registered in the BCRS deposit database. Only registered products carry a 10-cent deposit.",
-    };
-  }
-
-  // Wrong material
-  if (!materialOk(entry.material)) {
-    return {
-      verdict: "not_eligible",
-      reason: `Container material (${entry.material}) is not covered by BCRS. Only PET plastic, aluminium, and steel are eligible.`,
-      entry,
-    };
-  }
-
-  // Wrong size
-  if (!sizeOk(entry.volumeMl)) {
-    return {
-      verdict: "not_eligible",
-      reason: `Container size (${entry.volumeMl}ml) is outside the 150ml–3L BCRS range.`,
-      entry,
-    };
-  }
-
-  // Registered, right material/size, but no Deposit Mark yet
-  if (!entry.hasDepositMark) {
-    if (isInTransitionPeriod()) {
+    if (!registryLoaded) {
       return {
         verdict: "uncertain",
-        reason: `${entry.productName ?? "This product"} is registered but does not yet carry a Deposit Mark. It should become eligible during the transition period (until 30 Sep 2026).`,
-        entry,
+        code: "no_registry",
+        gtin14: norm.gtin14,
+        registryLoaded,
+        reason:
+          "No product registry is installed on this device, so this barcode can't be confirmed. Look for the circular 10¢ \"SG Return\" Deposit Mark on the container: if it carries the mark, the deposit was paid and the container is returnable.",
       };
     }
     return {
-      verdict: "not_eligible",
-      reason: `This product is registered but does not carry a Deposit Mark. The transition period has ended.`,
-      entry,
+      verdict: "uncertain",
+      code: "not_in_registry",
+      gtin14: norm.gtin14,
+      registryLoaded,
+      reason: `This barcode is not in the local product registry (${db.entries.length} products), so it can't be confirmed. It may still carry a 10¢ deposit — check the container for the SG Return Deposit Mark.`,
     };
   }
 
-  // All checks pass
+  if (!isCoveredMaterial(entry.material)) {
+    return {
+      verdict: "not_eligible",
+      code: "excluded_material",
+      gtin14: norm.gtin14,
+      entry,
+      registryLoaded,
+      reason: `Container material (${entry.material}) is not covered by BCRS. Only PET plastic, aluminium and steel containers are eligible.`,
+    };
+  }
+
+  if (!isCoveredSize(entry.volumeMl)) {
+    return {
+      verdict: "not_eligible",
+      code: "excluded_size",
+      gtin14: norm.gtin14,
+      entry,
+      registryLoaded,
+      reason: `Container size (${entry.volumeMl} ml) is outside the 150 ml–3 L BCRS range.`,
+    };
+  }
+
+  if (!entry.hasDepositMark) {
+    const name = entry.productName ?? "This product";
+    if (now < MARK_MANDATORY_FROM) {
+      return {
+        verdict: "uncertain",
+        code: "registered_no_mark_transition",
+        gtin14: norm.gtin14,
+        entry,
+        registryLoaded,
+        reason: `${name} is registered but has no Deposit Mark on record yet. During the transition period (1 Apr – 30 Sep 2026) it should still be returnable — check the container for the mark.`,
+      };
+    }
+    return {
+      verdict: "uncertain",
+      code: "registered_no_mark",
+      gtin14: norm.gtin14,
+      entry,
+      registryLoaded,
+      reason: `${name} is registered but has no Deposit Mark on record. Since 1 Oct 2026 every regulated container must carry the SG Return mark — check the container; if the mark is missing, ask the retailer.`,
+    };
+  }
+
   return {
     verdict: "eligible",
-    reason: `${entry.productName ?? "This container"} carries a 10-cent deposit. Return it to any Return Right RVM.`,
+    code: "eligible",
+    gtin14: norm.gtin14,
     entry,
+    registryLoaded,
+    reason: `${entry.productName ?? "This container"} is in the BCRS registry and carries a 10¢ deposit. Return it to any Return Right reverse vending machine.`,
   };
 }
 
 /**
- * Get a sample database for development/testing.
+ * Bundled seed registry. Deliberately empty: we hold no BCRS registry data and
+ * never invent barcodes, so every lookup stays `uncertain` and points the user
+ * at the Deposit Mark until a real registry is dropped in at
+ * `public/bcrs-products.json`.
  */
-export function getSampleDatabase(): EligibilityDatabase {
+export function getSeedDatabase(): EligibilityDatabase {
   return {
-    version: 1,
-    lastSynced: new Date().toISOString(),
-    entries: [
-      {
-        barcode: "8888001234567",
-        material: "pet",
-        volumeMl: 500,
-        hasDepositMark: true,
-        productName: "Coca-Cola 500ml",
-        producer: "Coca-Cola Singapore",
-      },
-      {
-        barcode: "8888002345678",
-        material: "aluminium",
-        volumeMl: 330,
-        hasDepositMark: true,
-        productName: "Sprite Can 330ml",
-        producer: "Coca-Cola Singapore",
-      },
-      {
-        barcode: "8888003456789",
-        material: "pet",
-        volumeMl: 1500,
-        hasDepositMark: true,
-        productName: "Fanta 1.5L",
-        producer: "Coca-Cola Singapore",
-      },
-      {
-        barcode: "8888004567890",
-        material: "glass",
-        volumeMl: 330,
-        hasDepositMark: false,
-        productName: "Tiger Beer Bottle 330ml",
-        producer: "Heineken Singapore",
-      },
-      {
-        barcode: "8888005678901",
-        material: "pet",
-        volumeMl: 100,
-        hasDepositMark: true,
-        productName: "Yakult 100ml",
-        producer: "Yakult Singapore",
-      },
-      {
-        barcode: "8888006789012",
-        material: "aluminium",
-        volumeMl: 500,
-        hasDepositMark: false,
-        productName: "Monster Energy 500ml",
-        producer: "Monster Beverage",
-      },
-    ],
+    version: SEED_REGISTRY_VERSION,
+    lastSynced: null,
+    source: "seed — no registry installed",
+    notes:
+      "Replace public/bcrs-products.json with a real BCRS registered-product registry (version, source, entries[]) to enable barcode confirmation. No invented barcodes are shipped.",
+    entries: [],
   };
 }
+
+/** @deprecated Use getSeedDatabase(); kept as an alias so older imports keep working. */
+export const getSampleDatabase = getSeedDatabase;

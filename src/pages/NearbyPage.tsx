@@ -19,6 +19,7 @@ export function NearbyPage() {
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
   const [showReportPicker, setShowReportPicker] = useState(false);
   const [reportSearch, setReportSearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => { fetchReturnPoints().catch(() => {}); }, [fetchReturnPoints]);
 
@@ -152,6 +153,10 @@ export function NearbyPage() {
           )}
         </h2>
 
+        {returnPointsCache?.stale && (
+          <p className="text-xs text-amber-400" role="status">{t("nearby.dataStale")}</p>
+        )}
+
         {nearbyPoints.length === 0 && !returnPointsCache && (
           <p className="text-gray-500 text-sm">{t("nearby.loading")}</p>
         )}
@@ -160,7 +165,7 @@ export function NearbyPage() {
           <p className="text-xs text-gray-500">{t("nearby.pointsFound", { count: nearbyPoints.length })}</p>
         )}
 
-        {nearbyPoints.slice(0, 50).map((p) => {
+        {nearbyPoints.slice(0, showAll ? nearbyPoints.length : 50).map((p) => {
           const st = statusMap[(p.status || "").toUpperCase()] || statusMap.RUNNING;
           return (
             <div key={p.id} className="border border-gray-800 rounded-xl p-3 space-y-1.5 hover:border-gray-700 transition-colors">
@@ -190,6 +195,14 @@ export function NearbyPage() {
             </div>
           );
         })}
+
+        {!showAll && nearbyPoints.length > 50 && (
+          <Button variant="secondary" size="sm" className="w-full" onClick={() => setShowAll(true)}>
+            {t("nearby.showAll", { count: nearbyPoints.length })}
+          </Button>
+        )}
+
+        <p className="text-[11px] text-gray-600 leading-snug pt-1">{t("nearby.attribution")}</p>
       </div>
 
       {/* Floating report button */}

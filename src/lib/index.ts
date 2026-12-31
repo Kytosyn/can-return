@@ -6,9 +6,14 @@ export type {
   ScanError,
 } from "./barcode/types";
 
-export { checkEligibility, getSampleDatabase } from "./eligibility/matcher";
+export { checkEligibility, getSeedDatabase, getSampleDatabase, isCoveredMaterial, isCoveredSize, findRegistryEntry, BCRS_MIN_ML, BCRS_MAX_ML, MARK_MANDATORY_FROM } from "./eligibility/matcher";
+export { syncEligibilityRegistry, validateRegistry, isSeedRegistry, REGISTRY_URL } from "./eligibility/sync";
+export type { RegistryStatus, RegistrySyncResult } from "./eligibility/sync";
+export { normaliseBarcode, gtinCheckDigitValid, canonicalGtin14 } from "./barcode/gtin";
+export type { NormalisedBarcode } from "./barcode/gtin";
 export type {
   DepositMarkEntry,
+  EligibilityCode,
   EligibilityDatabase,
   EligibilityResult,
   EligibilityVerdict,

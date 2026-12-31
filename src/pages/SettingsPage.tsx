@@ -4,6 +4,7 @@ import { PrivacyNotice } from "../components/privacy/PrivacyNotice";
 import { Button } from "../components/ui/Button";
 import { clearAllData } from "../lib/storage/local";
 import { isReportUploadEnabled, setReportUploadEnabled } from "../lib/reports/consent";
+import { useAppStore } from "../store";
 
 const LANGUAGES = [
   { code: "en", label: "English", flag: "🇬🇧" },
@@ -19,6 +20,14 @@ export function SettingsPage() {
   const [confirming, setConfirming] = useState(false);
   // Report sharing is opt-in and OFF by default (see lib/reports/consent.ts).
   const [shareReports, setShareReports] = useState(false);
+  const eligibilityDb = useAppStore((s) => s.eligibilityDb);
+  const registryStatus = useAppStore((s) => s.registryStatus);
+  const registrySyncing = useAppStore((s) => s.registrySyncing);
+  const refreshRegistry = useAppStore((s) => s.refreshRegistry);
+  const locale = i18n.language === "zh" ? "zh-CN" : i18n.language === "ms" ? "ms-MY" : i18n.language === "ta" ? "ta-IN" : "en-SG";
+  const syncedLabel = eligibilityDb.lastSynced
+    ? new Date(eligibilityDb.lastSynced).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })
+    : t("settings.registryNever");
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +142,37 @@ export function SettingsPage() {
               {confirming ? t("settings.confirmDelete") : t("settings.deleteLocalData")}
             </Button>
           )}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">
+          {t("settings.registryTitle")}
+        </h2>
+        <div className="border border-gray-800 rounded-xl p-4 space-y-2">
+          <p className={`font-medium ${eligibilityDb.entries.length > 0 ? "text-white" : "text-amber-300"}`}>
+            {eligibilityDb.entries.length > 0
+              ? t("settings.registryInstalled")
+              : t("settings.registryMissing")}
+          </p>
+          <p className="text-xs text-gray-400">
+            {t("settings.registryEntries", { n: eligibilityDb.entries.length })}
+            {" · "}
+            {t("settings.registryVersion", { version: eligibilityDb.version })}
+          </p>
+          <p className="text-xs text-gray-400">{t("settings.registrySource", { source: eligibilityDb.source })}</p>
+          <p className="text-xs text-gray-400">{t("settings.registryLastSynced", { when: syncedLabel })}</p>
+          {registryStatus?.offline && (
+            <p className="text-xs text-amber-400">{t("settings.registryOffline")}</p>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={registrySyncing}
+            onClick={() => { void refreshRegistry(); }}
+          >
+            {registrySyncing ? t("settings.registryRefreshing") : t("settings.registryRefresh")}
+          </Button>
         </div>
       </section>
 

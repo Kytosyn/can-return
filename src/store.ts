@@ -4,13 +4,17 @@ import type { EligibilityDatabase } from "./lib/eligibility/types";
 import type { GeoPosition, ReturnPoint, ReturnPointsCache } from "./lib/return-points/types";
 import type { ClassificationResult } from "./lib/classifier/types";
 import type { DepositMarkDetection } from "./lib/deposit-mark/types";
-import { checkEligibility, getSampleDatabase } from "./lib/eligibility/matcher";
+import { checkEligibility, getSeedDatabase } from "./lib/eligibility/matcher";
+import { syncEligibilityRegistry, type RegistryStatus } from "./lib/eligibility/sync";
+import { normaliseBarcode } from "./lib/barcode/gtin";
 import { loadReturnPoints, sortByDistance, filterByPostal } from "./lib/return-points/service";
-import { saveEligibilityDb, loadEligibilityDb, addScanRecord } from "./lib/storage/local";
+import { addScanRecord } from "./lib/storage/local";
 
 interface AppState {
-  // Eligibility DB
+  // Eligibility registry
   eligibilityDb: EligibilityDatabase;
+  registryStatus: RegistryStatus | null;
+  registrySyncing: boolean;
   dbReady: boolean;
 
   // Last scan result
@@ -30,6 +34,7 @@ interface AppState {
 
   // Actions
   initDb: () => Promise<void>;
+  refreshRegistry: () => Promise<RegistryStatus | null>;
   scanBarcode: (barcode: string) => Promise<EligibilityResult>;
   classifyContainer: (result: ClassificationResult) => void;
   setDepositMarkResult: (result: DepositMarkDetection) => void;
@@ -41,8 +46,14 @@ interface AppState {
   clearLastDepositMark: () => void;
 }
 
+/** In-flight lookups keyed by GTIN so a burst of scan events does one check. */
+const inFlightLookups = new Map<string, Promise<EligibilityResult>>();
+let lastHistoryKey: { key: string; at: number } | null = null;
+
 export const useAppStore = create<AppState>((set, get) => ({
-  eligibilityDb: getSampleDatabase(),
+  eligibilityDb: getSeedDatabase(),
+  registryStatus: null,
+  registrySyncing: false,
   dbReady: false,
   lastScan: null,
   lastClassification: null,
@@ -53,31 +64,71 @@ export const useAppStore = create<AppState>((set, get) => ({
   nearbyPoints: [],
 
   initDb: async () => {
+    set({ registrySyncing: true });
     try {
-      const cached = await loadEligibilityDb();
-      if (cached && typeof cached === "object" && "entries" in cached) {
-        set({ eligibilityDb: cached as EligibilityDatabase, dbReady: true });
-        return;
-      }
+      const { db, status } = await syncEligibilityRegistry();
+      set({ eligibilityDb: db, registryStatus: status, dbReady: true });
     } catch {
-      // IndexedDB corrupted — fall through to sample data
+      // syncEligibilityRegistry never throws, but stay defensive: the seed
+      // registry keeps the app usable with honest "uncertain" verdicts.
+      set({ eligibilityDb: getSeedDatabase(), dbReady: true });
+    } finally {
+      set({ registrySyncing: false });
     }
-    const sample = getSampleDatabase();
-    await saveEligibilityDb(sample);
-    set({ eligibilityDb: sample, dbReady: true });
+  },
+
+  refreshRegistry: async () => {
+    set({ registrySyncing: true });
+    try {
+      const { db, status } = await syncEligibilityRegistry({ force: true });
+      set({ eligibilityDb: db, registryStatus: status, dbReady: true });
+      return status;
+    } catch {
+      return get().registryStatus;
+    } finally {
+      set({ registrySyncing: false });
+    }
   },
 
   scanBarcode: async (barcode: string) => {
     const { eligibilityDb } = get();
-    const result = checkEligibility(barcode, eligibilityDb);
-    set({ lastScan: { barcode, result } });
-    await addScanRecord({
-      barcode,
-      verdict: result.verdict,
-      productName: result.entry?.productName,
-      scannedAt: new Date().toISOString(),
-    });
-    return result;
+    const norm = normaliseBarcode(barcode);
+    const key = norm.ok && norm.gtin14 ? norm.gtin14 : barcode;
+
+    // One eligibility lookup per scan: share an in-flight check for the same GTIN.
+    const pending = inFlightLookups.get(key);
+    if (pending) return pending;
+
+    const lookup = (async () => {
+      const result = checkEligibility(barcode, eligibilityDb);
+      set({ lastScan: { barcode: norm.ok ? norm.digits : barcode, result } });
+
+      // Don't duplicate scan history when the same barcode is re-read within 10 s
+      // (live scanning can re-emit a detection).
+      const now = Date.now();
+      const duplicate = lastHistoryKey?.key === key && now - lastHistoryKey.at < 10_000;
+      if (!duplicate) {
+        lastHistoryKey = { key, at: now };
+        try {
+          await addScanRecord({
+            barcode: norm.ok ? norm.digits : barcode,
+            verdict: result.verdict,
+            productName: result.entry?.productName,
+            scannedAt: new Date(now).toISOString(),
+          });
+        } catch {
+          // History is best-effort; a storage failure must not affect the verdict.
+        }
+      }
+      return result;
+    })();
+
+    inFlightLookups.set(key, lookup);
+    try {
+      return await lookup;
+    } finally {
+      inFlightLookups.delete(key);
+    }
   },
 
   fetchReturnPoints: async () => {
