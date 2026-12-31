@@ -10,6 +10,15 @@ export { checkEligibility, getSeedDatabase, getSampleDatabase, isCoveredMaterial
 export { syncEligibilityRegistry, validateRegistry, inspectRegistry, installImportedRegistry, isSeedRegistry, REGISTRY_URL } from "./eligibility/sync";
 export type { RegistryStatus, RegistrySyncResult, RegistryInspection } from "./eligibility/sync";
 export { parseRegistryFile } from "./eligibility/import";
+export {
+  ELIGIBILITY_CODES,
+  eligibilityReasonMessage,
+  reasonKey,
+  reasonParams,
+  materialKey,
+  volumeRange,
+} from "./eligibility/copy";
+export type { Translate } from "./eligibility/copy";
 export type {
   RegistryImportOutcome,
   RegistryImportSuccess,

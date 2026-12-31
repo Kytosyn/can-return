@@ -66,7 +66,33 @@
     "ezlinkSteps": "Kad anda di pembaca mesin.",
     "noPayment": "Aplikasi ini tidak memproses pembayaran — bawa bekas anda ke mesin untuk melengkapkan pemulangan.",
     "scanAgain": "Imbas Semula",
-    "findReturnPoints": "Cari Titik Pemulangan"
+    "findReturnPoints": "Cari Titik Pemulangan",
+    "codes": {
+      "eligible": "{{productName}} ada dalam daftar BCRS dan mempunyai deposit 10¢. Pulangkannya di mana-mana mesin layan diri Return Right.",
+      "excluded_material": "Bahan bekas ({{material}}) tidak dilindungi BCRS. BCRS melindungi bekas plastik (PET, PP, HDPE dan plastik lain) dan logam (aluminium, keluli); kaca, karton dan paket tidak dilindungi.",
+      "excluded_size": "Saiz bekas ({{volumeMl}} ml) di luar julat BCRS {{min}}–{{max}}.",
+      "registered_no_mark": "{{productName}} berdaftar tetapi tiada Tanda Deposit dalam rekod. Sejak 1 Okt 2026 setiap bekas terkawal mesti mempunyai tanda SG Return — semak bekas; jika tanda tiada, tanya peruncit.",
+      "registered_no_mark_transition": "{{productName}} berdaftar tetapi belum ada Tanda Deposit dalam rekod. Semasa tempoh peralihan (1 Apr – 30 Sep 2026) ia masih boleh dipulangkan — semak bekas untuk tanda tersebut.",
+      "not_in_registry": "Kod bar ini tiada dalam daftar produk setempat ({{n}} produk), jadi ia tidak dapat disahkan. Ia mungkin masih mempunyai deposit 10¢ — semak bekas untuk Tanda Deposit SG Return.",
+      "no_registry": "Tiada daftar produk dipasang pada peranti ini, jadi kod bar ini tidak dapat disahkan. Cari Tanda Deposit bulat 10¢ \"SG Return\" pada bekas: jika ia mempunyai tanda itu, deposit telah dibayar dan bekas boleh dipulangkan.",
+      "invalid_barcode": "Ini bukan kod bar produk yang sah. Semak nombor yang dicetak di bawah kod bar dan cuba lagi.",
+      "unknown": "Tiada butiran lanjut tersedia untuk keputusan ini."
+    },
+    "materials": {
+      "pet": "PET",
+      "pp": "PP",
+      "hdpe": "HDPE",
+      "ldpe": "LDPE",
+      "other_plastic": "plastik lain",
+      "aluminium": "aluminium",
+      "steel": "keluli",
+      "glass": "kaca",
+      "carton": "karton minuman",
+      "pouch": "paket",
+      "other": "pembungkusan lain"
+    },
+    "thisProduct": "Produk ini",
+    "thisContainer": "Bekas ini"
   },
   "classification": {
     "experimental": "Eksperimen",

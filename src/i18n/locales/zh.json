@@ -66,7 +66,33 @@
     "ezlinkSteps": "在机器读卡器上刷卡。",
     "noPayment": "此应用不处理付款——请将容器带到机器旁完成退还。",
     "scanAgain": "重新扫描",
-    "findReturnPoints": "查找退还点"
+    "findReturnPoints": "查找退还点",
+    "codes": {
+      "eligible": "{{productName}}已在 BCRS 登记库中，并带有 10¢ 押金。请将其带到任意 Return Right 反向自动售货机退还。",
+      "excluded_material": "容器材质（{{material}}）不在 BCRS 覆盖范围内。BCRS 覆盖塑料（PET、PP、HDPE 及其他塑料）和金属（铝、钢）容器；玻璃、纸盒和软袋不在覆盖范围内。",
+      "excluded_size": "容器容量（{{volumeMl}} ml）超出 BCRS 的 {{min}}–{{max}} 范围。",
+      "registered_no_mark": "{{productName}}已登记，但记录中没有押金标记。自 2026 年 10 月 1 日起，所有受管制容器都必须带有 SG Return 标记——请查看容器；若缺少标记，请询问零售商。",
+      "registered_no_mark_transition": "{{productName}}已登记，但记录中尚无押金标记。在过渡期（2026 年 4 月 1 日至 9 月 30 日）内仍可退还——请查看容器上的标记。",
+      "not_in_registry": "此条码不在本地产品登记库（{{n}} 个产品）中，因此无法确认。它仍可能带有 10¢ 押金——请查看容器上的 SG Return 押金标记。",
+      "no_registry": "此设备上未安装产品登记库，因此无法确认此条码。请查看容器上圆形的 10¢「SG Return」押金标记：带有该标记的容器已付押金，可以退还。",
+      "invalid_barcode": "这看起来不是一个有效的产品条码。请检查条码下方印的数字，然后重试。",
+      "unknown": "此结果没有更多可用信息。"
+    },
+    "materials": {
+      "pet": "PET",
+      "pp": "PP",
+      "hdpe": "HDPE",
+      "ldpe": "LDPE",
+      "other_plastic": "其他塑料",
+      "aluminium": "铝",
+      "steel": "钢",
+      "glass": "玻璃",
+      "carton": "饮料纸盒",
+      "pouch": "软袋",
+      "other": "其他包装"
+    },
+    "thisProduct": "此产品",
+    "thisContainer": "此容器"
   },
   "classification": {
     "experimental": "实验性",

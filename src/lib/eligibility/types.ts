@@ -70,6 +70,8 @@ export interface EligibilityResult {
   gtin14?: string;
   /** Whether a product registry with at least one entry is loaded */
   registryLoaded?: boolean;
+  /** Number of entries in the product registry at scan time (0 when none is loaded) */
+  registryCount?: number;
 }
 
 /**

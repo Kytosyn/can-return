@@ -66,7 +66,33 @@
     "ezlinkSteps": "Tap your card at the machine reader.",
     "noPayment": "This app does not process payments — bring your container to a machine to complete the return.",
     "scanAgain": "Scan Again",
-    "findReturnPoints": "Find Return Points"
+    "findReturnPoints": "Find Return Points",
+    "codes": {
+      "eligible": "{{productName}} is in the BCRS registry and carries a 10¢ deposit. Return it to any Return Right reverse vending machine.",
+      "excluded_material": "Container material ({{material}}) is not covered by BCRS. BCRS covers plastic (PET, PP, HDPE and other plastics) and metal (aluminium, steel) containers; glass, cartons and pouches are excluded.",
+      "excluded_size": "Container size ({{volumeMl}} ml) is outside the {{min}}–{{max}} BCRS range.",
+      "registered_no_mark": "{{productName}} is registered but has no Deposit Mark on record. Since 1 Oct 2026 every regulated container must carry the SG Return mark — check the container; if the mark is missing, ask the retailer.",
+      "registered_no_mark_transition": "{{productName}} is registered but has no Deposit Mark on record yet. During the transition period (1 Apr – 30 Sep 2026) it should still be returnable — check the container for the mark.",
+      "not_in_registry": "This barcode is not in the local product registry ({{n}} products), so it can't be confirmed. It may still carry a 10¢ deposit — check the container for the SG Return Deposit Mark.",
+      "no_registry": "No product registry is installed on this device, so this barcode can't be confirmed. Look for the circular 10¢ \"SG Return\" Deposit Mark on the container: if it carries the mark, the deposit was paid and the container is returnable.",
+      "invalid_barcode": "That doesn't look like a valid product barcode. Check the number printed under the barcode and try again.",
+      "unknown": "No further details are available for this result."
+    },
+    "materials": {
+      "pet": "PET",
+      "pp": "PP",
+      "hdpe": "HDPE",
+      "ldpe": "LDPE",
+      "other_plastic": "other plastic",
+      "aluminium": "aluminium",
+      "steel": "steel",
+      "glass": "glass",
+      "carton": "beverage carton",
+      "pouch": "pouch",
+      "other": "other packaging"
+    },
+    "thisProduct": "This product",
+    "thisContainer": "This container"
   },
   "classification": {
     "experimental": "Experimental",
