@@ -11,6 +11,8 @@
 //   npm run check:live -- https://preview-xyz.vercel.app
 // Default base URL: https://can-return.vercel.app (override also via CHECK_LIVE_BASE).
 
+import { collectFirstPaintRefs, forbiddenFirstPaintRefs } from "./lib/first-paint.mjs";
+
 const DEFAULT_BASE = 'https://can-return.vercel.app';
 const TIMEOUT_MS = 8000;
 const MIN_ICON_BYTES = 2 * 1024;
@@ -173,6 +175,26 @@ async function main() {
   } else {
     const paths = new Set();
     const html = indexRes.buf.toString('utf8');
+
+    // 6a. First-paint contract: index.html must not modulepreload/script-tag
+    //     the tf.js classifier chunk or the Leaflet map chunk — both are
+    //     on-demand code (see scripts/check-first-paint.mjs for the built dist).
+    const firstPaintRefs = collectFirstPaintRefs(html);
+    const forbidden = forbiddenFirstPaintRefs(html);
+    if (forbidden.length === 0) {
+      record(
+        'index.html first paint (no map-*/tf-* chunk)',
+        true,
+        `${firstPaintRefs.length} ref(s) checked` +
+          (firstPaintRefs.length === 0 ? ' — index.html exposed no refs?!' : ''),
+      );
+    } else {
+      record(
+        'index.html first paint (no map-*/tf-* chunk)',
+        false,
+        `forbidden first-paint refs: ${forbidden.map((r) => `${r.kind} ${r.href}`).join(', ')}`,
+      );
+    }
     for (const m of html.matchAll(/(?:href|src)\s*=\s*"([^"]+)"/g)) {
       const p = m[1];
       if (!p.startsWith('/') || p.startsWith('//')) continue;
