@@ -19,7 +19,14 @@
     "depositMark": "10c Mark",
     "depositSuggested": "Suggested",
     "depositNotFound": "Not found",
-    "depositCaveat": "Suggested — not proof of deposit"
+    "depositCaveat": "Suggested — not proof of deposit",
+    "cameraLabel": "Camera",
+    "aiLabel": "AI (experimental)",
+    "scanningLabel": "Scanning",
+    "checkingLabel": "Checking",
+    "loadingLabel": "Loading…",
+    "stop": "Stop",
+    "reset": "Reset"
   },
   "barcode": {
     "tapToScan": "Tap \"Start Scanning\" below",
@@ -123,9 +130,54 @@
     "statusError": "Error",
     "statusOffline": "Offline",
     "statusMaintenance": "Maintenance",
+    "statusUnknown": "Unknown",
     "dataStale": "Live machine data is unreachable right now — showing the last saved copy, so availability and statuses may be stale.",
     "showAll": "Show all {{count}} return points",
     "attribution": "Return-point data: BCRS BTS (bts.bcrs.sg), an unofficial endpoint — not affiliated with the BCRS operator. Map tiles © OpenStreetMap contributors, © CARTO."
+  },
+  "reports": {
+    "issue": {
+      "full": "Machine Full",
+      "broken": "Broken / Not Working",
+      "offline": "Offline / Unplugged",
+      "damaged": "Damaged / Dirty",
+      "slow": "Slow / Jammed",
+      "other": "Other Issue"
+    },
+    "form": {
+      "title": "Report an issue",
+      "detailsPlaceholder": "Additional details (optional)",
+      "submit": "Submit Report",
+      "submitting": "Submitting…",
+      "cancel": "Cancel",
+      "footnote": "Reports are saved on your device. They are only sent to the public board if you turn on Share reports in Settings and confirm the send.",
+      "savedTitle": "Report saved on this device",
+      "sharedTitle": "Report shared anonymously",
+      "sharedBody": "Other users will see this alert. Thank you.",
+      "shareConsent": "Share this report anonymously with other users? Sends the machine ID, issue type and any text you entered (up to {{max}} characters) to the app's own server. No account, name or device ID is attached, and it is removed after 7 days.",
+      "sending": "Sending…",
+      "sendAnonymously": "Send anonymously",
+      "keepOnDevice": "Keep on device",
+      "savedLocalOnly": "Saved on this device only — nothing was uploaded. To share reports with other users, turn on <1>Settings → Share reports</1>.",
+      "done": "Done",
+      "errorBlocked": "Sharing is off, so nothing was sent. You can turn it on in Settings → Share reports.",
+      "errorRateLimited": "Too many reports right now. Try again in a few minutes — this report stays on your device.",
+      "errorNetwork": "Could not reach the server. Nothing was lost — this report stays on your device."
+    },
+    "picker": {
+      "title": "Report an issue at…",
+      "searchPlaceholder": "Search by name or address…",
+      "noResults": "No machines found"
+    },
+    "listReportButton": "⚠️ Report",
+    "reportAriaLabel": "Report an issue",
+    "map": {
+      "distanceM": "{{m}}m away",
+      "distanceKm": "{{km}}km away",
+      "userReportSingular": "user report",
+      "userReportPlural": "user reports",
+      "reportButton": "📝 Report an issue"
+    }
   },
   "settings": {
     "title": "Settings",

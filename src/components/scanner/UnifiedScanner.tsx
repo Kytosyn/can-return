@@ -282,10 +282,10 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
             {/* Status indicators */}
             <div className="absolute top-3 left-3 flex gap-1.5">
-              <StatusDot active={cameraActive} label="Camera" />
-              <StatusDot active={classifierState.ready} label="AI (experimental)" loading={!classifierState.ready} />
-              {processing.classify && <StatusDot active label="Scanning" pulse />}
-              {processing.deposit && <StatusDot active label="Checking" pulse />}
+              <StatusDot active={cameraActive} label={t("live.cameraLabel")} />
+              <StatusDot active={classifierState.ready} label={t("live.aiLabel")} loading={!classifierState.ready} />
+              {processing.classify && <StatusDot active label={t("live.scanningLabel")} pulse />}
+              {processing.deposit && <StatusDot active label={t("live.checkingLabel")} pulse />}
             </div>
           </div>
         )}
@@ -310,11 +310,11 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         ) : (
           <>
             <Button onClick={stopCamera} variant="secondary" className="flex-1">
-              Stop
+              {t("live.stop")}
             </Button>
             {results.barcode && (
               <Button onClick={handleReset} variant="ghost" className="flex-1">
-                Reset
+                {t("live.reset")}
               </Button>
             )}
           </>
@@ -329,6 +329,7 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 function StatusDot({ active, label, loading, pulse }: {
   active: boolean; label: string; loading?: boolean; pulse?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
       active ? "bg-green-900/80 text-green-300" : "bg-gray-800/80 text-gray-400"
@@ -336,7 +337,7 @@ function StatusDot({ active, label, loading, pulse }: {
       <span className={`w-1.5 h-1.5 rounded-full ${
         active ? "bg-green-400" : "bg-gray-500"
       } ${pulse ? "animate-pulse" : ""}`} />
-      {loading ? "Loading…" : label}
+      {loading ? t("live.loadingLabel") : label}
     </div>
   );
 }

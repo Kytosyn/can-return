@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import markerIconUrl from "leaflet/dist/images/marker-icon.png";
@@ -23,8 +25,14 @@ const SG_CENTER: [number, number] = [1.3521, 103.8198];
 const STATUS_COLORS: Record<string, string> = {
   RUNNING: "#22c55e", FULL: "#f59e0b", ERROR: "#ef4444", OFFLINE: "#6b7280", MAINTENANCE: "#6b7280",
 };
-const STATUS_LABELS: Record<string, string> = {
-  RUNNING: "Online", FULL: "Full", ERROR: "Error", OFFLINE: "Offline", MAINTENANCE: "Maintenance",
+// Status names are reused from the existing `nearby.status*` locale keys so the
+// map legend and popups match the list view in every locale.
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  RUNNING: "nearby.statusOnline",
+  FULL: "nearby.statusFull",
+  ERROR: "nearby.statusError",
+  OFFLINE: "nearby.statusOffline",
+  MAINTENANCE: "nearby.statusMaintenance",
 };
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -44,6 +52,7 @@ export function ReturnPointMap({ points, userPosition }: Props) {
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
+  const { t } = useTranslation();
   const [reportSummary, setReportSummary] = useState<Map<string, { count: number; topIssue: ReportIssueType; latest: string }>>(new Map());
 
   const validPoints = useMemo(() => points.filter((p) => p.latitude && p.longitude && p.latitude !== 0 && p.longitude !== 0), [points]);
@@ -79,14 +88,14 @@ export function ReturnPointMap({ points, userPosition }: Props) {
       });
 
       const props = { ...p, id: p.id, name: p.name, address: p.address, status: p.status || "RUNNING", hours: p.operatingHours || "", distance: p.distanceKm, reportCount, topIssue: report?.topIssue ?? "" };
-      L.marker([p.latitude, p.longitude], { icon }).bindPopup(buildPopupHtml(props), { maxWidth: 320 }).addTo(layer);
+      L.marker([p.latitude, p.longitude], { icon }).bindPopup(buildPopupHtml(props, t), { maxWidth: 320 }).addTo(layer);
     });
 
     if (!userPosition && validPoints.length > 0) {
       const bounds = L.latLngBounds(validPoints.map((p) => [p.latitude, p.longitude]));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
-  }, [validPoints, reportSummary, userPosition]);
+  }, [validPoints, reportSummary, userPosition, t]);
 
   useEffect(() => {
     const map = leafletMap.current;
@@ -109,29 +118,37 @@ export function ReturnPointMap({ points, userPosition }: Props) {
 }
 
 function Legend() {
+  const { t } = useTranslation();
   return (
     <div className="absolute bottom-3 left-3 z-[1000] bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 text-xs text-gray-300 flex gap-3 border border-gray-700">
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" /> Online</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> Full</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Error</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500 inline-block" /> Offline</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" /> {t("nearby.statusOnline")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> {t("nearby.statusFull")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> {t("nearby.statusError")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500 inline-block" /> {t("nearby.statusOffline")}</span>
     </div>
   );
 }
 
-function buildPopupHtml(p: any): string {
+function buildPopupHtml(p: any, t: TFunction): string {
   const status = (p.status || "RUNNING").toUpperCase();
   const color = STATUS_COLORS[status] || "#6b7280";
-  const label = STATUS_LABELS[status] || "Unknown";
+  const statusKey = STATUS_LABEL_KEYS[status];
+  const label = statusKey ? t(statusKey) : t("nearby.statusUnknown");
   const bg = color === "#22c55e" ? "#065f46" : color === "#f59e0b" ? "#78350f" : "#374151";
   const text = color === "#22c55e" ? "#6ee7b7" : color === "#f59e0b" ? "#fcd34d" : "#9ca3af";
   const dist = p.distance != null
-    ? `<div style="margin-top:8px;font-size:11px;color:#6b7280;">${p.distance < 1 ? `${Math.round(p.distance * 1000)}m away` : `${Number(p.distance).toFixed(1)}km away`}</div>`
+    ? `<div style="margin-top:8px;font-size:11px;color:#6b7280;">${p.distance < 1
+        ? t("reports.map.distanceM", { m: Math.round(p.distance * 1000) })
+        : t("reports.map.distanceKm", { km: Number(p.distance).toFixed(1) })}</div>`
     : "";
   const rc = p.reportCount || 0;
   const ti = p.topIssue || "";
+  const reportWord = rc > 1 ? t("reports.map.userReportPlural") : t("reports.map.userReportSingular");
+  const issueLabel = ti
+    ? t(`reports.issue.${ti as ReportIssueType}`, { defaultValue: ISSUE_LABELS[ti as ReportIssueType]?.label || ti })
+    : "";
   const rhtml = rc > 0
-    ? `<div style="margin-top:8px;padding:6px 8px;background:#7f1d1d;border:1px solid #991b1b;border-radius:8px;font-size:11px;color:#fca5a5;">⚠️ ${rc} user report${rc > 1 ? "s" : ""}${ti ? ` — ${ISSUE_LABELS[ti as ReportIssueType]?.label || ti}` : ""}</div>`
+    ? `<div style="margin-top:8px;padding:6px 8px;background:#7f1d1d;border:1px solid #991b1b;border-radius:8px;font-size:11px;color:#fca5a5;">⚠️ ${rc} ${reportWord}${ti ? ` — ${issueLabel}` : ""}</div>`
     : "";
 
   return `<div style="background:#1f2937;color:#e5e7eb;padding:14px 16px;border-radius:12px;min-width:220px;max-width:300px;font-family:system-ui,sans-serif;border:1px solid #374151;">
@@ -142,6 +159,6 @@ function buildPopupHtml(p: any): string {
       ${p.hours ? `<span style="color:#9ca3af;">${p.hours}</span>` : ""}
     </div>
     ${dist}${rhtml}
-    <button onclick="window.__reportRvm('${p.id}', '${(p.name || "").replace(/'/g, "\\'")}')" style="margin-top:10px;width:100%;padding:8px;background:#374151;color:#d1d5db;border:1px solid #4b5563;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:system-ui,sans-serif;">📝 Report an issue</button>
+    <button onclick="window.__reportRvm('${p.id}', '${(p.name || "").replace(/'/g, "\\'")}')" style="margin-top:10px;width:100%;padding:8px;background:#374151;color:#d1d5db;border:1px solid #4b5563;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:system-ui,sans-serif;">${t("reports.map.reportButton")}</button>
   </div>`;
 }

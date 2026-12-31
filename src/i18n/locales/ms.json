@@ -19,7 +19,14 @@
     "depositMark": "Tanda 10c",
     "depositSuggested": "Dicadangkan",
     "depositNotFound": "Tidak dijumpai",
-    "depositCaveat": "Dicadangkan — bukan bukti deposit"
+    "depositCaveat": "Dicadangkan — bukan bukti deposit",
+    "cameraLabel": "Kamera",
+    "aiLabel": "AI (eksperimen)",
+    "scanningLabel": "Mengimbas",
+    "checkingLabel": "Menyemak",
+    "loadingLabel": "Memuatkan…",
+    "stop": "Berhenti",
+    "reset": "Set semula"
   },
   "barcode": {
     "tapToScan": "Ketik \"Mula Mengimbas\" di bawah",
@@ -123,9 +130,54 @@
     "statusError": "Ralat",
     "statusOffline": "Luar Talian",
     "statusMaintenance": "Penyelenggaraan",
+    "statusUnknown": "Tidak diketahui",
     "dataStale": "Data mesin langsung tidak dapat dicapai sekarang — memaparkan salinan terakhir yang disimpan, jadi ketersediaan dan status mungkin lapuk.",
     "showAll": "Tunjukkan semua {{count}} titik pemulangan",
     "attribution": "Data titik pemulangan: BCRS BTS (bts.bcrs.sg), titik akhir tidak rasmi — tidak berkaitan dengan pengendali BCRS. Jubin peta © penyumbang OpenStreetMap, © CARTO."
+  },
+  "reports": {
+    "issue": {
+      "full": "Mesin Penuh",
+      "broken": "Rosak / Tidak Berfungsi",
+      "offline": "Luar Talian / Tidak Dipalam",
+      "damaged": "Rosak / Kotor",
+      "slow": "Perlahan / Tersekat",
+      "other": "Isu Lain"
+    },
+    "form": {
+      "title": "Laporkan masalah",
+      "detailsPlaceholder": "Butiran tambahan (pilihan)",
+      "submit": "Hantar Laporan",
+      "submitting": "Menghantar…",
+      "cancel": "Batal",
+      "footnote": "Laporan disimpan pada peranti anda. Ia hanya dihantar ke papan awam jika anda menghidupkan Kongsi laporan dalam Tetapan dan mengesahkan penghantaran.",
+      "savedTitle": "Laporan disimpan pada peranti ini",
+      "sharedTitle": "Laporan dikongsi tanpa nama",
+      "sharedBody": "Pengguna lain akan melihat makluman ini. Terima kasih.",
+      "shareConsent": "Kongsi laporan ini tanpa nama dengan pengguna lain? Menghantar ID mesin, jenis isu dan sebarang teks yang anda taip (sehingga {{max}} aksara) ke pelayan aplikasi sendiri. Tiada akaun, nama atau ID peranti dilampirkan, dan ia dipadam selepas 7 hari.",
+      "sending": "Menghantar…",
+      "sendAnonymously": "Hantar tanpa nama",
+      "keepOnDevice": "Simpan pada peranti",
+      "savedLocalOnly": "Disimpan pada peranti ini sahaja — tiada apa yang dimuat naik. Untuk berkongsi laporan dengan pengguna lain, hidupkan <1>Tetapan → Kongsi laporan</1>.",
+      "done": "Selesai",
+      "errorBlocked": "Perkongsian dimatikan, jadi tiada apa yang dihantar. Anda boleh menghidupkannya dalam Tetapan → Kongsi laporan.",
+      "errorRateLimited": "Terlalu banyak laporan sekarang. Cuba lagi dalam beberapa minit — laporan ini kekal pada peranti anda.",
+      "errorNetwork": "Tidak dapat menghubungi pelayan. Tiada apa yang hilang — laporan ini kekal pada peranti anda."
+    },
+    "picker": {
+      "title": "Laporkan masalah di…",
+      "searchPlaceholder": "Cari mengikut nama atau alamat…",
+      "noResults": "Tiada mesin dijumpai"
+    },
+    "listReportButton": "⚠️ Lapor",
+    "reportAriaLabel": "Laporkan masalah",
+    "map": {
+      "distanceM": "{{m}}m jauh",
+      "distanceKm": "{{km}}km jauh",
+      "userReportSingular": "laporan pengguna",
+      "userReportPlural": "laporan pengguna",
+      "reportButton": "📝 Laporkan masalah"
+    }
   },
   "settings": {
     "title": "Tetapan",
