@@ -115,8 +115,10 @@ for (const f of frames) {
 
 console.log(`\nworst pass: ${worst.toFixed(1)} ms (${worstName}) — ${worst <= BUDGET_MS ? "within" : "OVER"} ${BUDGET_MS} ms budget`);
 
-// Sanity check the heuristic still reacts to a mark-like frame (a suggestion,
-// not a calibration — labelled fixtures come in the tests stage).
+// Sanity check the heuristic still reacts to a mark-like frame. This is a
+// synthetic sanity frame only — accuracy (precision/recall against the
+// labelled fixture set) is measured by `npm run measure:deposit` and recorded
+// in docs/DEPOSIT-MARK-ACCURACY.md.
 const mark = analyzeDepositMark(makeMarkFrame(256, 144));
 console.log(
   `synthetic mark-like frame: detected=${mark.detected} confidence=${mark.confidence.toFixed(2)} signals=${JSON.stringify(mark.signals)}`,

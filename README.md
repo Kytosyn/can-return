@@ -106,6 +106,26 @@ registry already installed; a daily sync that fetches the empty seed leaves a
 loaded registry in place. Nothing in the fixture is shipped —
 `public/bcrs-products.json` stays the empty seed.
 
+```bash
+# Regenerate the labelled deposit-mark fixtures and measure detector accuracy
+npm run fixtures:deposit
+npm run measure:deposit
+```
+
+`npm run measure:deposit` runs the SG Return 10c mark detector over
+`fixtures/deposit-mark/` (108 labelled 256 px frames: 56 positives composited
+from the official bcrs.sg mark artwork — sizes 40–200 px, rotations ±30°,
+blur, reduced contrast — plus 52 hard negatives across 14 classes including
+barcodes, roundel logos, coins, price stickers, a screenshot of this app's own
+UI, noise and checkerboards). It sweeps the threshold 0.20–0.80 in 0.05 steps
+and prints TP/FP/FN/TN, precision, recall and the worst false positives. The
+measured numbers, the chosen threshold and per-fixture provenance are recorded
+in `docs/DEPOSIT-MARK-ACCURACY.md` (the sweep shows the current shape/contrast
+heuristic cannot separate the mark from non-mark frames at any threshold —
+read the numbers there, they are deliberately unflattering). `npm run
+fixtures:deposit` regenerates the PNGs deterministically from
+`fixtures/deposit-mark/source/`.
+
 ### Capacitor (Android/iOS)
 
 ```bash
@@ -169,8 +189,15 @@ public/
 
 docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions
+├── DEPOSIT-MARK-ACCURACY.md  # Measured precision/recall, threshold sweep, fixture provenance
 └── PRIVACY.md                # Full privacy notice (plain language)
+
+fixtures/deposit-mark/        # Labelled accuracy fixtures (generated: npm run fixtures:deposit)
 ```
+
+Fixture generator + measurement scripts live in `scripts/make-mark-fixtures.mjs`
+and `scripts/measure-deposit-mark.mjs`; `pngjs` is a devDependency used only
+there.
 
 ## Privacy
 

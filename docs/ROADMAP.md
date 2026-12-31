@@ -31,7 +31,7 @@ config, unified camera scanner UI, manual barcode entry, eligibility verdict car
 nearby return-point map (Mapbox raster tiles when a token is set, Leaflet+OSM
 fallback) and list with geo/postal sorting, RVM issue reporting (client +
 `/api/reports` on Vercel Blob), 4 locales (en/zh/ms/ta) with a Settings switcher,
-IndexedDB persistence, docs (`ARCHITECTURE.md`, `PRIVACY.md`, `README.md`).
+IndexedDB persistence, docs (`ARCHITECTURE.md`, `DEPOSIT-MARK-ACCURACY.md`, `PRIVACY.md`, `ROADMAP.md`, `README.md`).
 
 ## Current gaps
 
@@ -40,7 +40,7 @@ IndexedDB persistence, docs (`ARCHITECTURE.md`, `PRIVACY.md`, `README.md`).
 | 1 | Eligibility data | `store.initDb` loads `getSampleDatabase()` — 6 invented barcodes (`8888001234567`…, `src/lib/eligibility/matcher.ts:92-147`) and saves them as the DB. No fetch or sync code exists, yet README / ARCHITECTURE / PRIVACY claim a daily bulk dataset sync. Every real product currently resolves to "not eligible" (not-in-DB). | 1 |
 | 2 | Barcode scan | `UnifiedScanner.tsx:135-160` uses native `BarcodeDetector` only — no polyfill branch, so live scanning silently does nothing on iOS Safari even though `barcode-detector` (zxing-wasm) is a dependency and wired in `lib/barcode/scanner.ts` (unused by the UI). A new `BarcodeDetector` is also constructed on every ~100 ms tick. | 1 |
 | 3 | Container identification | Reference embeddings are `Math.random()` vectors (`packaging-classifier.ts:178-204`), so output is meaningless. The rAF loop captures the initial `classifierState.ready = false` (stale closure: `startCamera` deps `[t]`, `startDetectionLoop` deps not propagated), so live classification never actually runs. | 1 |
-| 4 | SG Return 10c mark | `detectDepositMark` is an uncalibrated heuristic: "10c" text matching is only generic edge/transition density, threshold 0.4 is arbitrary, whole frame is scanned at up to 640 px every 1.2 s on the main thread with overlapping runs possible (stale `processing` closure). No fixture images or accuracy numbers. | 1, 2, 5 |
+| 4 | SG Return 10c mark | `detectDepositMark` is a shape/contrast heuristic: "10c" text matching is generic edge/transition density, it never reads the lettering. Measured on the labelled fixture set (`fixtures/deposit-mark`, `npm run measure:deposit`, `docs/DEPOSIT-MARK-ACCURACY.md`): at the shipped threshold 0.4 precision 0.533 / recall 1.000 with 49/52 negatives false-positive; the 0.20–0.80 sweep has no usable operating point (best precision 0.570 at 0.65, recall 0.804). Threshold calibrated to 0.4 (strictest point on the F1 plateau). Decision-rule fix (read the mark's own lettering) is open as PR #7 / `bot/t_0b1192c1`; measured against that branch on the same fixtures: precision 0.143 / recall 0.018 (1/56 marks verified). | 1, 2, 5 |
 | 5 | Scheme rules | `TRANSITION_END` is 30 Sep 2026 and the reason strings still say "until 30 Sep 2026" — dead branch as of today (31 Dec 2026). "Not in DB → not eligible" needs to be honest about dataset coverage post-transition. | 1 |
 | 6 | PWA install | Manifest lists 3 PNG icons + `apple-touch-icon.png` that are not in `public/icons/` (only `favicon.svg` exists). Install prompt / home-screen icon is broken. Offline glob only caches existing files. | 1 |
 | 7 | Engineering hygiene | No `package-lock.json` (non-reproducible installs), no test runner or tests, no lint/format config, no CI (`.github/` absent), no `LICENSE` file despite "MIT" in README. | 2, 4 |
