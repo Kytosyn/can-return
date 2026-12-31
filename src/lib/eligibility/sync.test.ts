@@ -158,6 +158,25 @@ describe("syncEligibilityRegistry", () => {
     expect((storage.state.saved as { version: number }).version).toBe(3);
   });
 
+  it("replaces a 25 h old (stale) cache with a bumped registry from the network", async () => {
+    // 25 h is just past the 24 h re-check window (CACHE_MAX_AGE_MS), so the
+    // sync must go to the network and swap in the higher remote version —
+    // this is the path an installed PWA takes once the registry is bumped.
+    storage.state.saved = cachedDb(2, [row("pet")], hoursAgo(25));
+    const fetchMock = stubRemote({ version: 3, source: "test registry", entries: [row("pp")] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/bcrs-products.json", { cache: "no-store" });
+    expect(db.version).toBe(3);
+    expect(db.entries.map((e) => e.material)).toEqual(["pp"]);
+    expect(status.version).toBe(3);
+    expect(status.origin).toBe("network");
+    expect(status.offline).toBe(false);
+    expect(storage.save).toHaveBeenCalledTimes(1);
+  });
+
   it("never downgrades to an older remote registry version", async () => {
     storage.state.saved = cachedDb(3, [row("pet")], hoursAgo(48));
     stubRemote({ version: 2, entries: [row("pp")] });
