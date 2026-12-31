@@ -1,5 +1,5 @@
 {
-  "app": { "name": "Boleh Pulang?", "tagline": "Semak sama ada bekas minuman anda mempunyai deposit BCRS 10 sen" },
+  "app": { "name": "Boleh Pulang?", "tagline": "Semak sama ada bekas minuman anda mempunyai deposit BCRS 10 sen", "loading": "Memuatkan…" },
   "nav": { "scan": "Imbas", "nearby": "Berhampiran", "settings": "Tetapan" },
   "scan": {
     "barcode": "Kod Bar",
@@ -9,7 +9,11 @@
     "privacyNote": "Semua imbasan berlaku pada peranti anda. Tiada data dimuat naik.",
     "privacyNoteIdentify": "Analisis imej berjalan pada peranti anda. Tiada apa dimuat naik.",
     "privacyNoteDeposit": "Pengesanan tanda deposit berjalan pada peranti anda. Tiada imej dimuat naik.",
-    "identify": "Kenal pasti (eksperimen)"
+    "identify": "Kenal pasti (eksperimen)",
+    "guessContainer": "Teka bekas (eksperimen)",
+    "guessHint": "Memuatkan model imej pada peranti (~14 MB) hanya apabila anda menghidupkannya. Eksperimen — bukan keputusan BCRS.",
+    "guessEnable": "Hidupkan",
+    "guessDisable": "Matikan"
   },
   "live": {
     "pointAt": "Halakan ke bekas minuman…",

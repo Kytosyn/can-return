@@ -1,5 +1,5 @@
 {
-  "app": { "name": "Can Return?", "tagline": "Check if your drink container carries a 10¢ BCRS deposit" },
+  "app": { "name": "Can Return?", "tagline": "Check if your drink container carries a 10¢ BCRS deposit", "loading": "Loading…" },
   "nav": { "scan": "Scan", "nearby": "Nearby", "settings": "Settings" },
   "scan": {
     "barcode": "Barcode",
@@ -9,7 +9,11 @@
     "depositMark": "10c Mark",
     "privacyNote": "All scanning happens on your device. Nothing is uploaded.",
     "privacyNoteIdentify": "Image analysis runs on your device. Nothing is uploaded.",
-    "privacyNoteDeposit": "Deposit mark detection runs on your device. Nothing is uploaded."
+    "privacyNoteDeposit": "Deposit mark detection runs on your device. Nothing is uploaded.",
+    "guessContainer": "Guess container (experimental)",
+    "guessHint": "Loads the on-device image model (~14 MB) only when you turn this on. Experimental — not a BCRS verdict.",
+    "guessEnable": "Turn on",
+    "guessDisable": "Turn off"
   },
   "live": {
     "pointAt": "Point at a beverage container…",

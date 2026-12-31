@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:live": "node scripts/check-live.mjs",
+    "check:first-paint": "node scripts/check-first-paint.mjs",
     "bench:deposit": "node scripts/bench-deposit-mark.mjs",
     "check:reports-api": "node scripts/check-reports-api.mjs",
     "check:registry": "node scripts/check-registry-import.mjs",

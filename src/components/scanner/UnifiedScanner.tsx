@@ -57,15 +57,29 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
     barcode: null, eligibility: null, classification: null, depositMark: null,
   });
   const [processing, setProcessing] = useState({ classify: false, deposit: false });
+  // Experimental container guess is opt-in: nothing heavy is fetched until the
+  // user turns it on (see handleToggleGuess / the "Guess container" control).
+  const [guessEnabled, setGuessEnabled] = useState(false);
+  const guessEnabledRef = useRef(false);
 
-  // Init classifier on mount
+  // Subscribe to classifier state only. initClassifier() is NOT called on
+  // mount any more: tf.js (~1.9 MB) and the MobileNet weights (~14 MB) load
+  // only when the user turns on the guess (or opens Identify mode).
   useEffect(() => {
     const unsub = subscribeClassifier((s) => {
       classifierReadyRef.current = s.ready;
       setClassifierState(s);
     });
-    initClassifier().catch(() => {});
     return unsub;
+  }, []);
+
+  // The one place scan mode starts the classifier — an explicit user action.
+  const handleToggleGuess = useCallback(() => {
+    const next = !guessEnabledRef.current;
+    guessEnabledRef.current = next;
+    setGuessEnabled(next);
+    // Errors are surfaced through classifierState.error (subscribeClassifier).
+    if (next) initClassifier().catch(() => {});
   }, []);
 
   // --- Blur detection ---
@@ -197,9 +211,11 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
       }
 
       // 2. Experimental container guess (every CLASSIFY_INTERVAL, on clear
-      //    frames, one pass in flight, never while deposit analysis runs)
+      //    frames, one pass in flight, never while deposit analysis runs).
+      //    Only runs while the user has opted in AND the model is loaded.
       if (
         now - lastClassifyRef.current > CLASSIFY_INTERVAL
+        && guessEnabledRef.current
         && classifierReadyRef.current
         && !inFlightRef.current.classify
         && !inFlightRef.current.deposit
@@ -283,7 +299,13 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
             {/* Status indicators */}
             <div className="absolute top-3 left-3 flex gap-1.5">
               <StatusDot active={cameraActive} label="Camera" />
-              <StatusDot active={classifierState.ready} label="AI (experimental)" loading={!classifierState.ready} />
+              {guessEnabled && (
+                <StatusDot
+                  active={classifierState.ready}
+                  label="AI (experimental)"
+                  loading={!classifierState.ready && !classifierState.error}
+                />
+              )}
               {processing.classify && <StatusDot active label="Scanning" pulse />}
               {processing.deposit && <StatusDot active label="Checking" pulse />}
             </div>
@@ -318,6 +340,40 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
               </Button>
             )}
           </>
+        )}
+      </div>
+
+      {/* Experimental container guess is opt-in: the tf.js bundle (~1.9 MB)
+          and the MobileNet weights (~14 MB) are only fetched when the user
+          turns this on (or opens Identify mode from the scan tabs). */}
+      <div className="rounded-xl border border-gray-800 bg-gray-900 p-3 text-left">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-white">
+              {t("scan.guessContainer", { defaultValue: "Guess container (experimental)" })}
+            </p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {t("scan.guessHint", {
+                defaultValue:
+                  "Loads the on-device image model (~14 MB) only when you turn this on. Experimental — not a BCRS verdict.",
+              })}
+            </p>
+          </div>
+          <Button onClick={handleToggleGuess} variant="secondary" size="sm" aria-pressed={guessEnabled}>
+            {guessEnabled
+              ? t("scan.guessDisable", { defaultValue: "Turn off" })
+              : t("scan.guessEnable", { defaultValue: "Turn on" })}
+          </Button>
+        </div>
+        {guessEnabled && !classifierState.ready && !classifierState.error && (
+          <p className="text-xs text-blue-300 mt-2" role="status" aria-live="polite">
+            {classifierState.loadingMessage ?? t("package.preparing")}
+          </p>
+        )}
+        {guessEnabled && classifierState.error && (
+          <p className="text-xs text-red-400 mt-2" role="alert">
+            {classifierState.error}
+          </p>
         )}
       </div>
     </div>
