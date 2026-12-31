@@ -24,7 +24,7 @@ native wrappers for the app stores.
 | **Persistence** | idb-keyval (IndexedDB) | Simple key-value wrapper over IndexedDB. Works in all modern browsers and Capacitor webviews. No server dependency. |
 | **Barcode scanning** | BarcodeDetector API + barcode-detector polyfill (zxing-wasm) | Native API where available (Chrome 83+), WASM polyfill elsewhere. Fully client-side — images never leave the device. |
 | **Image classification** | TensorFlow.js + MobileNet v2 | On-device image classification for identifying container type (can, bottle, carton). MobileNet runs as a feature extractor with cosine similarity matching against reference embeddings. ~8 MB model, cached after first load, code-split from main bundle. |
-| **Maps** | Leaflet + react-leaflet | Free, no API key required (uses OSM tiles). Lighter than Mapbox/Google Maps. |
+| **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — nothing is loaded from a CDN at runtime. |
 | **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell. Provides access to native camera, geolocation, and push notifications. Single codebase for Android + iOS. |
 | **PWA** | vite-plugin-pwa (Workbox) | Automatic service worker generation, offline caching, install prompt support. |
 

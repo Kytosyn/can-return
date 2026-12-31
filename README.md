@@ -34,7 +34,7 @@ finds the nearest RVM to return it.
 - **Zustand** for state management
 - **BarcodeDetector API** (native) + **barcode-detector** polyfill (zxing-wasm)
 - **TensorFlow.js** + **MobileNet v2** for on-device container type classification
-- **Leaflet** + **react-leaflet** for maps
+- **Leaflet** (used directly, no react-leaflet) with keyless CARTO `dark_all` raster tiles for maps
 - **Capacitor 6** for Android/iOS native wrappers
 - **idb-keyval** for IndexedDB persistence
 - **vite-plugin-pwa** for service worker and offline support
