@@ -7,8 +7,15 @@ export type {
 } from "./barcode/types";
 
 export { checkEligibility, getSeedDatabase, getSampleDatabase, isCoveredMaterial, isCoveredSize, findRegistryEntry, BCRS_MIN_ML, BCRS_MAX_ML, MARK_MANDATORY_FROM } from "./eligibility/matcher";
-export { syncEligibilityRegistry, validateRegistry, isSeedRegistry, REGISTRY_URL } from "./eligibility/sync";
-export type { RegistryStatus, RegistrySyncResult } from "./eligibility/sync";
+export { syncEligibilityRegistry, validateRegistry, inspectRegistry, installImportedRegistry, isSeedRegistry, REGISTRY_URL } from "./eligibility/sync";
+export type { RegistryStatus, RegistrySyncResult, RegistryInspection } from "./eligibility/sync";
+export { parseRegistryFile } from "./eligibility/import";
+export type {
+  RegistryImportOutcome,
+  RegistryImportSuccess,
+  RegistryImportFailure,
+  RegistryImportErrorCode,
+} from "./eligibility/import";
 export { normaliseBarcode, gtinCheckDigitValid, canonicalGtin14 } from "./barcode/gtin";
 export type { NormalisedBarcode } from "./barcode/gtin";
 export type {

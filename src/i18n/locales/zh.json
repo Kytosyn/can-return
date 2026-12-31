@@ -160,6 +160,23 @@
     "registryRefreshing": "正在刷新…",
     "registryOffline": "无法连接登记库——正在显示缓存数据。",
     "registryNever": "从未",
+    "registryImportTitle": "加载产品登记库",
+    "registryImportDesc": "选择登记库 .json 文件（版本 2 或更高，包含 entries 列表）。文件只保存在本设备上。应用未附带 BCRS 产品数据，因此这是启用条码确认的方式。",
+    "registryImport": "加载产品登记库（.json）",
+    "registryImporting": "正在加载…",
+    "registryImportSuccess": "已从 {{source}} 加载 {{n}} 个产品（登记库 v{{version}}）。现在扫码会依据该登记库确认。",
+    "registryImportSkipped": "已跳过 {{n}} 行无效数据。",
+    "registryImportErrors": {
+      "empty_file": "该文件为空，未作任何更改。",
+      "invalid_json": "该文件不是有效的 JSON，未作任何更改。",
+      "not_a_registry": "该文件不是产品登记库：需要整数 version（2 或更高）和 entries 列表。未作任何更改。",
+      "version_too_old": "该登记库版本为 {{detail}}，需要版本 2 或更高。未作任何更改。",
+      "no_products": "该文件没有任何产品——这是空的种子登记库。未作任何更改。",
+      "no_valid_rows": "该文件的 {{detail}} 行中没有任何有效产品（需要有效的 GTIN、材质、容量和押金标记字段）。未作任何更改。",
+      "duplicate_gtins": "该文件中有重复的 GTIN（{{detail}}）。请删除重复项后重试——未作任何更改。",
+      "unreadable": "无法读取该文件，未作任何更改。",
+      "persist_failed": "该登记库无法保存在本设备上，因此仍在使用之前的登记库。"
+    },
     "language": "语言"
   },
   "privacy": {

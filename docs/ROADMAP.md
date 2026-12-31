@@ -88,7 +88,7 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 
 ## Open decisions (need Eddy / COS)
 
-1. **Dataset source** for BCRS-registered products: no sync source exists in the repo; pick an approved public/curated source (no purchases or scraping sign-ups without OK).
+1. **Dataset source** for BCRS-registered products: no sync source exists in the repo; pick an approved public/curated source (no purchases or scraping sign-ups without OK). Until then the app lets a user load a registry file on-device (Settings → Load product registry, card t_d966e1a3) and the bundled `public/bcrs-products.json` stays an empty seed; deciding who curates and hosts a distributable registry is still open.
 2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right): acceptable as upstream with attribution + fallback, or switch to static snapshots?
 3. **Mapbox** token: keep optional with Leaflet fallback, or go Leaflet-only to stay keyless and lighter?
 4. **Reports feature**: keep with privacy disclosure, or hide for MVP (outside the mandate)?

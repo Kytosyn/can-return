@@ -16,7 +16,7 @@ export interface RegistryStatus {
   version: number;
   source: string;
   lastSynced: string | null;
-  origin: "network" | "cache" | "seed";
+  origin: "network" | "cache" | "seed" | "import";
   /** True when the last sync attempt failed and we served the cache or seed */
   offline: boolean;
   error?: string;
@@ -65,35 +65,75 @@ function cleanEntry(raw: unknown): DepositMarkEntry | null {
   };
 }
 
+export interface RegistryInspection {
+  /** Usable registry, or null when the document is not a valid registry at all. */
+  db: EligibilityDatabase | null;
+  /** Rows present in the document's `entries` array. */
+  totalRows: number;
+  /** Rows dropped because barcode, material, volume or deposit-mark were invalid. */
+  invalidRows: number;
+  /** Canonical GTINs listed more than once (only the first row was kept). */
+  duplicateGtins: string[];
+}
+
 /**
- * Validate a registry document. Invalid rows are dropped rather than trusted;
- * returns null when the document isn't a usable registry at all.
+ * Validate a registry document and report what was dropped on the way.
+ *
+ * Invalid rows are dropped rather than trusted; duplicates keep the first row.
+ * `db` is null when the document isn't a usable registry at all (not an object,
+ * version below the minimum, no `entries` array).
  */
-export function validateRegistry(raw: unknown, now: Date = new Date()): EligibilityDatabase | null {
-  if (!raw || typeof raw !== "object") return null;
+export function inspectRegistry(raw: unknown, now: Date = new Date()): RegistryInspection {
+  const unusable: RegistryInspection = { db: null, totalRows: 0, invalidRows: 0, duplicateGtins: [] };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return unusable;
   const r = raw as Record<string, unknown>;
   const version = Number(r.version);
-  if (!Number.isInteger(version) || version < MIN_TRUSTED_REGISTRY_VERSION) return null;
-  if (!Array.isArray(r.entries)) return null;
+  if (!Number.isInteger(version) || version < MIN_TRUSTED_REGISTRY_VERSION) return unusable;
+  if (!Array.isArray(r.entries)) return unusable;
 
   const seen = new Set<string>();
+  const duplicateGtins: string[] = [];
   const entries: DepositMarkEntry[] = [];
+  let invalidRows = 0;
   for (const item of r.entries) {
     const entry = cleanEntry(item);
-    if (!entry) continue;
+    if (!entry) {
+      invalidRows += 1;
+      continue;
+    }
     const key = looseCanonicalGtin(entry.barcode);
-    if (!key || seen.has(key)) continue; // drop duplicate GTINs
+    if (!key) {
+      invalidRows += 1;
+      continue;
+    }
+    if (seen.has(key)) {
+      duplicateGtins.push(key); // drop duplicate GTINs
+      continue;
+    }
     seen.add(key);
     entries.push(entry);
   }
 
   return {
-    version,
-    lastSynced: typeof r.lastSynced === "string" ? r.lastSynced : now.toISOString(),
-    source: typeof r.source === "string" && r.source ? r.source : `registry v${version}`,
-    ...(typeof r.notes === "string" && r.notes ? { notes: r.notes } : {}),
-    entries,
+    db: {
+      version,
+      lastSynced: typeof r.lastSynced === "string" ? r.lastSynced : now.toISOString(),
+      source: typeof r.source === "string" && r.source ? r.source : `registry v${version}`,
+      ...(typeof r.notes === "string" && r.notes ? { notes: r.notes } : {}),
+      entries,
+    },
+    totalRows: r.entries.length,
+    invalidRows,
+    duplicateGtins,
   };
+}
+
+/**
+ * Validate a registry document. Invalid rows are dropped rather than trusted;
+ * returns null when the document isn't a usable registry at all.
+ */
+export function validateRegistry(raw: unknown, now: Date = new Date()): EligibilityDatabase | null {
+  return inspectRegistry(raw, now).db;
 }
 
 function trustedCached(raw: unknown): EligibilityDatabase | null {
@@ -145,8 +185,14 @@ export async function syncEligibilityRegistry(opts: { force?: boolean } = {}): P
     const remote = await fetchRegistry();
     if (!remote) throw new Error("registry document invalid");
     if (remote.entries.length === 0) {
-      // An empty registry is the bundled seed: nothing to cache and nothing was
-      // ever synced, so `lastSynced` stays null (Settings shows "never").
+      // An empty registry is the bundled seed. It must never replace a registry
+      // the user already has on this device (e.g. one loaded from a file in
+      // Settings) — that would silently turn barcode confirmation off again.
+      if (cached && cached.entries.length > 0) {
+        return { db: cached, status: statusOf(cached, "cache", false) };
+      }
+      // Nothing to cache and nothing was ever synced, so `lastSynced` stays
+      // null (Settings shows "never").
       const seed: EligibilityDatabase = { ...remote, lastSynced: null };
       return { db: seed, status: statusOf(seed, "seed", false) };
     }
@@ -167,6 +213,23 @@ export async function syncEligibilityRegistry(opts: { force?: boolean } = {}): P
     const seed = getSeedDatabase();
     return { db: seed, status: statusOf(seed, "seed", true, message) };
   }
+}
+
+/**
+ * Install a registry the user loaded from a file (Settings → Load product
+ * registry). Persists it to IndexedDB, so it survives reloads and is preferred
+ * over the bundled empty seed, then returns it as the active registry.
+ *
+ * Throws when device storage rejects the write — callers must keep the previous
+ * registry in that case.
+ */
+export async function installImportedRegistry(
+  db: EligibilityDatabase,
+  now: Date = new Date(),
+): Promise<RegistrySyncResult> {
+  const fresh: EligibilityDatabase = { ...db, lastSynced: db.lastSynced ?? now.toISOString() };
+  await saveEligibilityDb(fresh);
+  return { db: fresh, status: statusOf(fresh, "import", false) };
 }
 
 /** True when the database is the bundled empty seed (no real registry). */
