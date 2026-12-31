@@ -112,12 +112,12 @@ export function NearbyPage() {
       {showReportPicker && (
         <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-white font-semibold text-sm">Report an issue at…</h3>
+            <h3 className="text-white font-semibold text-sm">{t("reports.picker.title")}</h3>
             <button onClick={() => { setShowReportPicker(false); setReportSearch(""); }} className="text-gray-400 hover:text-white text-sm">✕</button>
           </div>
           <input
             type="text"
-            placeholder="Search by name or address…"
+            placeholder={t("reports.picker.searchPlaceholder")}
             value={reportSearch}
             onChange={(e) => setReportSearch(e.target.value)}
             className="w-full px-3 py-2 bg-gray-900 border border-gray-700 text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-500"
@@ -135,7 +135,7 @@ export function NearbyPage() {
               </button>
             ))}
             {filteredForReport.length === 0 && (
-              <p className="text-gray-500 text-xs text-center py-2">No machines found</p>
+              <p className="text-gray-500 text-xs text-center py-2">{t("reports.picker.noResults")}</p>
             )}
           </div>
         </div>
@@ -189,7 +189,7 @@ export function NearbyPage() {
                   onClick={() => setReportTarget({ id: p.id, name: p.name })}
                   className="text-xs text-gray-500 hover:text-red-400 active:text-red-300 transition-colors px-2 py-1 rounded-lg hover:bg-gray-800"
                 >
-                  ⚠️ Report
+                  {t("reports.listReportButton")}
                 </button>
               </div>
             </div>
@@ -210,7 +210,7 @@ export function NearbyPage() {
         <button
           onClick={() => setShowReportPicker(true)}
           className="fixed bottom-24 right-4 z-50 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white w-14 h-14 rounded-full shadow-lg shadow-red-900/30 flex items-center justify-center text-xl transition-colors"
-          aria-label="Report an issue"
+          aria-label={t("reports.reportAriaLabel")}
         >
           ⚠️
         </button>

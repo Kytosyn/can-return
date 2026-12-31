@@ -23,5 +23,8 @@ jobs:
       - name: Install from lockfile
         run: npm ci
 
+      - name: Check i18n parity
+        run: npm run check:i18n
+
       - name: Typecheck and build
         run: npm run build

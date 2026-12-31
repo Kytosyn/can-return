@@ -19,7 +19,14 @@
     "depositMark": "10分标记",
     "depositSuggested": "可能检测到",
     "depositNotFound": "未检测到",
-    "depositCaveat": "提示——不能证明已付押金"
+    "depositCaveat": "提示——不能证明已付押金",
+    "cameraLabel": "相机",
+    "aiLabel": "AI（实验性）",
+    "scanningLabel": "扫描中",
+    "checkingLabel": "检测中",
+    "loadingLabel": "加载中…",
+    "stop": "停止",
+    "reset": "重置"
   },
   "barcode": {
     "tapToScan": "点击下方「开始扫描」",
@@ -123,9 +130,54 @@
     "statusError": "故障",
     "statusOffline": "离线",
     "statusMaintenance": "维护中",
+    "statusUnknown": "未知",
     "dataStale": "目前无法连接实时机器数据——正在显示上次保存的副本，可用情况和状态可能已过期。",
     "showAll": "显示全部 {{count}} 个退还点",
     "attribution": "退还点数据：BCRS BTS（bts.bcrs.sg），非官方接口——与BCRS运营商无关。地图瓦片 © OpenStreetMap 贡献者，© CARTO。"
+  },
+  "reports": {
+    "issue": {
+      "full": "机器已满",
+      "broken": "故障／无法使用",
+      "offline": "离线／未插电",
+      "damaged": "损坏／脏污",
+      "slow": "缓慢／卡住",
+      "other": "其他问题"
+    },
+    "form": {
+      "title": "报告问题",
+      "detailsPlaceholder": "补充说明（可选）",
+      "submit": "提交报告",
+      "submitting": "提交中…",
+      "cancel": "取消",
+      "footnote": "报告会保存在您的设备上。只有在设置中开启「分享报告」并确认发送后，才会发送到公共看板。",
+      "savedTitle": "报告已保存在此设备",
+      "sharedTitle": "报告已匿名分享",
+      "sharedBody": "其他用户会看到此提醒。谢谢。",
+      "shareConsent": "是否将此报告匿名分享给其他用户？将把机器编号、问题类型及您输入的文字（最多 {{max}} 个字符）发送到本应用自己的服务器。不会附带任何帐户、姓名或设备编号，并会在 7 天后删除。",
+      "sending": "发送中…",
+      "sendAnonymously": "匿名发送",
+      "keepOnDevice": "只保存在设备",
+      "savedLocalOnly": "仅保存在此设备——没有上传任何内容。如需向其他用户分享报告，请开启<1>设置 → 分享报告</1>。",
+      "done": "完成",
+      "errorBlocked": "分享功能已关闭，因此没有发送任何内容。您可以在「设置 → 分享报告」中开启。",
+      "errorRateLimited": "目前报告过多。请几分钟后再试——此报告仍保存在您的设备上。",
+      "errorNetwork": "无法连接服务器。没有丢失任何内容——此报告仍保存在您的设备上。"
+    },
+    "picker": {
+      "title": "报告某处的问题…",
+      "searchPlaceholder": "按名称或地址搜索…",
+      "noResults": "未找到机器"
+    },
+    "listReportButton": "⚠️ 报告",
+    "reportAriaLabel": "报告问题",
+    "map": {
+      "distanceM": "{{m}} 米远",
+      "distanceKm": "{{km}} 公里远",
+      "userReportSingular": "条用户报告",
+      "userReportPlural": "条用户报告",
+      "reportButton": "📝 报告问题"
+    }
   },
   "settings": {
     "title": "设置",
