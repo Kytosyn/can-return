@@ -7,6 +7,11 @@ interface Props {
   onFindNearby: () => void;
 }
 
+/**
+ * Deposit-mark result card. The detector is an uncalibrated heuristic, so the
+ * result is presented as a suggestion with an explicit caveat and no claim of
+ * BCRS eligibility or of a deposit being attached to the container.
+ */
 export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Props) {
   const { t } = useTranslation();
   const confidencePct = Math.round(result.confidence * 100);
@@ -18,6 +23,9 @@ export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Pro
         <h2 className={`text-lg font-bold ${result.detected ? "text-green-400" : "text-red-400"}`}>
           {result.detected ? t("depositResult.detected") : t("depositResult.notDetected")}
         </h2>
+        <p className="text-sm text-amber-300 mt-2 font-medium">
+          {t("depositResult.caveat", { defaultValue: "Suggested — not proof of deposit" })}
+        </p>
         <p className="text-sm text-gray-400 mt-2">{result.reason}</p>
         <p className="text-xs text-gray-500 mt-1">{t("depositResult.confidence", { pct: confidencePct })}</p>
       </div>
@@ -38,8 +46,8 @@ export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Pro
       </div>
 
       {result.detected && (
-        <div className="bg-green-950 border border-green-800 rounded-xl p-4 text-sm text-green-300">
-          <strong>{t("depositResult.likelyEligible")}</strong>
+        <div className="bg-amber-950 border border-amber-800 rounded-xl p-4 text-sm text-amber-300">
+          <strong>{t("depositResult.suggestedNote", { defaultValue: "A mark may be present, but this is a heuristic suggestion — not proof of deposit. Scan the barcode to check eligibility." })}</strong>
         </div>
       )}
 

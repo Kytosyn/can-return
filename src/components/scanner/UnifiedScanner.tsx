@@ -2,15 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { classifyPackaging, videoToCanvas, initClassifier, subscribeClassifier } from "../../lib/classifier/packaging-classifier";
 import { detectDepositMark } from "../../lib/deposit-mark/detector";
+import { getDetector } from "../../lib/barcode/scanner";
 import type { ClassificationResult, ClassifierState } from "../../lib/classifier/types";
 import type { DepositMarkDetection } from "../../lib/deposit-mark/types";
 import type { EligibilityResult } from "../../lib/eligibility/types";
 import { Button } from "../ui/Button";
 
-// Detection intervals (ms)
-const BARCODE_INTERVAL = 100;    // every frame-ish
-const CLASSIFY_INTERVAL = 800;   // every 800ms
-const DEPOSIT_INTERVAL = 1200;   // every 1.2s
+// Detection intervals (ms). Every pass is also guarded by an in-flight flag so
+// slow frames can never stack overlapping passes (important for the zxing-wasm
+// polyfill on iOS Safari and for the synchronous deposit-mark analysis).
+const BARCODE_INTERVAL = 200;    // cached detector; one detect() in flight at a time
+const CLASSIFY_INTERVAL = 1200;  // MobileNet classify
+const DEPOSIT_INTERVAL = 1500;   // raised from 1200; one pass budget < 250 ms
 const BLUR_THRESHOLD = 30;       // Laplacian variance threshold
 
 interface LiveResults {
@@ -30,6 +33,17 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animFrameRef = useRef<number>(0);
+
+  // Stale-closure fix: the rAF loop reads readiness/in-flight state from refs,
+  // never from the render-time closure values (which used to freeze at
+  // classifierState.ready === false and processing === false forever).
+  const classifierReadyRef = useRef(false);
+  const inFlightRef = useRef({ barcode: false, classify: false, deposit: false });
+  const onEligibilityResultRef = useRef(onEligibilityResult);
+  useEffect(() => {
+    onEligibilityResultRef.current = onEligibilityResult;
+  }, [onEligibilityResult]);
+
   const lastClassifyRef = useRef(0);
   const lastDepositRef = useRef(0);
   const lastBarcodeRef = useRef(0);
@@ -46,41 +60,13 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
   // Init classifier on mount
   useEffect(() => {
-    const unsub = subscribeClassifier(setClassifierState);
+    const unsub = subscribeClassifier((s) => {
+      classifierReadyRef.current = s.ready;
+      setClassifierState(s);
+    });
     initClassifier().catch(() => {});
     return unsub;
   }, []);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => stopCamera();
-  }, []);
-
-  const stopCamera = useCallback(() => {
-    cancelAnimationFrame(animFrameRef.current);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    setCameraActive(false);
-  }, []);
-
-  const startCamera = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute("playsinline", "true");
-        await videoRef.current.play();
-        setCameraActive(true);
-        startDetectionLoop();
-      }
-    } catch (err: any) {
-      setResults((r) => ({ ...r, barcode: null }));
-    }
-  }, [t]);
 
   // --- Blur detection ---
   const isFrameClear = useCallback((video: HTMLVideoElement): boolean => {
@@ -120,9 +106,79 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
     return variance > BLUR_THRESHOLD;
   }, []);
 
+  const stopCamera = useCallback(() => {
+    cancelAnimationFrame(animFrameRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCameraActive(false);
+  }, []);
+
   // --- Detection loop ---
+  // Uses only refs + stable setters, so it never captures stale render state.
   const startDetectionLoop = useCallback(() => {
-    const loop = async () => {
+    const runBarcodePass = async (video: HTMLVideoElement) => {
+      inFlightRef.current.barcode = true;
+      lastBarcodeRef.current = performance.now();
+      try {
+        // Cached detector: native BarcodeDetector where available, zxing-wasm
+        // polyfill on iOS Safari/Firefox. Constructed once, not per tick.
+        const detector = await getDetector();
+        const detected = await detector.detect(video);
+        if (detected.length > 0 && !barcodeLockRef.current) {
+          const raw = detected[0].rawValue;
+          barcodeLockRef.current = true;
+          setResults((r) => ({ ...r, barcode: raw }));
+          // Dispatch eligibility check (barcode data only — never visual guesses)
+          const { checkEligibility } = await import("../../lib/eligibility/matcher");
+          const { useAppStore } = await import("../../store");
+          const db = useAppStore.getState().eligibilityDb;
+          const eligibility = checkEligibility(raw, db);
+          setResults((r) => ({ ...r, eligibility }));
+          onEligibilityResultRef.current(raw, eligibility);
+        }
+      } catch {
+        // No barcode in frame or detector frame error — normal
+      } finally {
+        inFlightRef.current.barcode = false;
+      }
+    };
+
+    const runClassifyPass = async (video: HTMLVideoElement) => {
+      inFlightRef.current.classify = true;
+      lastClassifyRef.current = performance.now();
+      setProcessing((p) => ({ ...p, classify: true }));
+      try {
+        const canvas = videoToCanvas(video);
+        const classification = await classifyPackaging(canvas);
+        setResults((r) => ({ ...r, classification }));
+      } catch {
+        // Skip frame
+      } finally {
+        inFlightRef.current.classify = false;
+        setProcessing((p) => ({ ...p, classify: false }));
+      }
+    };
+
+    const runDepositPass = (video: HTMLVideoElement) => {
+      // Mark in flight immediately, then yield one macrotask so the "Checking"
+      // indicator can paint before the synchronous analysis runs.
+      inFlightRef.current.deposit = true;
+      lastDepositRef.current = performance.now();
+      setProcessing((p) => ({ ...p, deposit: true }));
+      setTimeout(() => {
+        try {
+          const depositMark = detectDepositMark(video);
+          setResults((r) => ({ ...r, depositMark }));
+        } catch {
+          // Skip frame
+        } finally {
+          inFlightRef.current.deposit = false;
+          setProcessing((p) => ({ ...p, deposit: false }));
+        }
+      }, 0);
+    };
+
+    const loop = () => {
       const video = videoRef.current;
       if (!video || video.readyState < 2) {
         animFrameRef.current = requestAnimationFrame(loop);
@@ -131,75 +187,67 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
       const now = performance.now();
 
-      // 1. Barcode detection (every BARCODE_INTERVAL)
-      if (now - lastBarcodeRef.current > BARCODE_INTERVAL && !barcodeLockRef.current) {
-        lastBarcodeRef.current = now;
-        try {
-          // Use native BarcodeDetector directly for speed
-          if ("BarcodeDetector" in globalThis) {
-            const detector = new (globalThis as any).BarcodeDetector({
-              formats: ["ean_13", "ean_8", "upc_a", "upc_e"],
-            });
-            const detected = await detector.detect(video);
-            if (detected.length > 0) {
-              const raw = detected[0].rawValue;
-              barcodeLockRef.current = true;
-              setResults((r) => ({ ...r, barcode: raw }));
-              // Dispatch eligibility check
-              const { checkEligibility } = await import("../../lib/eligibility/matcher");
-              const { useAppStore } = await import("../../store");
-              const db = useAppStore.getState().eligibilityDb;
-              const eligibility = checkEligibility(raw, db);
-              setResults((r) => ({ ...r, eligibility }));
-              onEligibilityResult(raw, eligibility);
-            }
-          }
-        } catch {
-          // No barcode in frame — normal
-        }
+      // 1. Barcode detection (every BARCODE_INTERVAL, one detect in flight)
+      if (
+        now - lastBarcodeRef.current > BARCODE_INTERVAL
+        && !barcodeLockRef.current
+        && !inFlightRef.current.barcode
+      ) {
+        void runBarcodePass(video);
       }
 
-      // 2. Packaging classification (every CLASSIFY_INTERVAL, on clear frames)
+      // 2. Experimental container guess (every CLASSIFY_INTERVAL, on clear
+      //    frames, one pass in flight, never while deposit analysis runs)
       if (
         now - lastClassifyRef.current > CLASSIFY_INTERVAL
-        && classifierState.ready
-        && !processing.classify
+        && classifierReadyRef.current
+        && !inFlightRef.current.classify
+        && !inFlightRef.current.deposit
         && isFrameClear(video)
       ) {
-        lastClassifyRef.current = now;
-        setProcessing((p) => ({ ...p, classify: true }));
-        try {
-          const canvas = videoToCanvas(video);
-          const classification = await classifyPackaging(canvas);
-          setResults((r) => ({ ...r, classification }));
-        } catch {
-          // Skip frame
-        }
-        setProcessing((p) => ({ ...p, classify: false }));
+        void runClassifyPass(video);
       }
 
-      // 3. Deposit mark detection (every DEPOSIT_INTERVAL, on clear frames)
+      // 3. Deposit mark heuristic (every DEPOSIT_INTERVAL, on clear frames,
+      //    at most one pass in flight, never alongside a classify pass)
       if (
         now - lastDepositRef.current > DEPOSIT_INTERVAL
-        && !processing.deposit
+        && !inFlightRef.current.deposit
+        && !inFlightRef.current.classify
         && isFrameClear(video)
       ) {
-        lastDepositRef.current = now;
-        setProcessing((p) => ({ ...p, deposit: true }));
-        try {
-          const depositMark = detectDepositMark(video);
-          setResults((r) => ({ ...r, depositMark }));
-        } catch {
-          // Skip frame
-        }
-        setProcessing((p) => ({ ...p, deposit: false }));
+        runDepositPass(video);
       }
 
       animFrameRef.current = requestAnimationFrame(loop);
     };
 
     animFrameRef.current = requestAnimationFrame(loop);
-  }, [classifierState.ready, processing.classify, processing.deposit, isFrameClear, onEligibilityResult]);
+  }, [isFrameClear]);
+
+  const startCamera = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.setAttribute("playsinline", "true");
+        await videoRef.current.play();
+        setCameraActive(true);
+        startDetectionLoop();
+      }
+    } catch {
+      setResults((r) => ({ ...r, barcode: null }));
+    }
+  }, [startDetectionLoop]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
 
   const handleReset = useCallback(() => {
     barcodeLockRef.current = false;
@@ -235,7 +283,7 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
             {/* Status indicators */}
             <div className="absolute top-3 left-3 flex gap-1.5">
               <StatusDot active={cameraActive} label="Camera" />
-              <StatusDot active={classifierState.ready} label="AI" loading={!classifierState.ready} />
+              <StatusDot active={classifierState.ready} label="AI (experimental)" loading={!classifierState.ready} />
               {processing.classify && <StatusDot active label="Scanning" pulse />}
               {processing.deposit && <StatusDot active label="Checking" pulse />}
             </div>
@@ -304,14 +352,14 @@ function LiveResultsOverlay({ results, processing, classifierReady }: {
   if (!hasAny && !processing.classify && !processing.deposit) {
     return (
       <p className="text-white/50 text-xs text-center">
-        Point at a beverage container…
+        {t("live.pointAt", { defaultValue: "Point at a beverage container…" })}
       </p>
     );
   }
 
   return (
     <div className="space-y-2">
-      {/* Barcode + eligibility */}
+      {/* Barcode + eligibility (the only source of an eligibility verdict) */}
       {results.barcode && (
         <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${
           results.eligibility?.verdict === "eligible"
@@ -337,41 +385,62 @@ function LiveResultsOverlay({ results, processing, classifierReady }: {
         </div>
       )}
 
-      {/* Classification + deposit mark row */}
+      {/* Classification (experimental hint) + deposit mark (suggested) row */}
       <div className="flex gap-2">
-        {/* Container type */}
+        {/* Container type — experimental only, never an eligibility verdict */}
         {results.classification && (
           <div className="flex-1 bg-gray-800/90 rounded-lg px-3 py-2 text-xs">
-            <p className="text-gray-400 mb-0.5">Container</p>
-            <p className="text-white font-medium">{results.classification.label}</p>
-            <p className="text-gray-500">{Math.round(results.classification.confidence * 100)}%</p>
+            <p className="text-gray-400 mb-0.5 flex items-center gap-1">
+              <span>{t("live.container", { defaultValue: "Container" })}</span>
+              <span className="px-1.5 py-px rounded bg-amber-900/80 text-amber-300 text-[10px] font-semibold uppercase">
+                {t("classification.experimental", { defaultValue: "experimental" })}
+              </span>
+            </p>
+            <p className="text-white font-medium">
+              {results.classification.matched && results.classification.label
+                ? results.classification.label
+                : t("classification.noMatch", { defaultValue: "No confident match" })}
+            </p>
+            {results.classification.matched && (
+              <p className="text-gray-500">{Math.round(results.classification.confidence * 100)}%</p>
+            )}
+            <p className="text-amber-400/90 mt-1 leading-tight">
+              {t("live.experimentalCaveat", { defaultValue: "Experimental — not a BCRS verdict" })}
+            </p>
           </div>
         )}
 
-        {/* Deposit mark */}
+        {/* Deposit mark — heuristic suggestion, not proof of deposit */}
         {results.depositMark && (
           <div className={`flex-1 rounded-lg px-3 py-2 text-xs ${
             results.depositMark.detected ? "bg-green-900/90" : "bg-gray-800/90"
           }`}>
-            <p className="text-gray-400 mb-0.5">10c Mark</p>
+            <p className="text-gray-400 mb-0.5">
+              {t("live.depositMark", { defaultValue: "10c Mark" })}
+            </p>
             <p className={`font-medium ${results.depositMark.detected ? "text-green-300" : "text-gray-300"}`}>
-              {results.depositMark.detected ? "Detected" : "Not found"}
+              {results.depositMark.detected
+                ? t("live.depositSuggested", { defaultValue: "Suggested" })
+                : t("live.depositNotFound", { defaultValue: "Not found" })}
             </p>
             <p className="text-gray-500">{Math.round(results.depositMark.confidence * 100)}%</p>
+            <p className="text-amber-300/90 mt-1 leading-tight">
+              {t("live.depositCaveat", { defaultValue: "Suggested — not proof of deposit" })}
+            </p>
           </div>
         )}
 
         {/* Loading placeholders */}
         {!results.classification && classifierReady && (
           <div className="flex-1 bg-gray-800/60 rounded-lg px-3 py-2 text-xs animate-pulse">
-            <p className="text-gray-500">Container</p>
-            <p className="text-gray-600">Scanning…</p>
+            <p className="text-gray-500">{t("live.container", { defaultValue: "Container" })}</p>
+            <p className="text-gray-600">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
           </div>
         )}
         {!results.depositMark && (
           <div className="flex-1 bg-gray-800/60 rounded-lg px-3 py-2 text-xs animate-pulse">
-            <p className="text-gray-500">10c Mark</p>
-            <p className="text-gray-600">Scanning…</p>
+            <p className="text-gray-500">{t("live.depositMark", { defaultValue: "10c Mark" })}</p>
+            <p className="text-gray-600">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
           </div>
         )}
       </div>

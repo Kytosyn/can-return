@@ -3,16 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { UnifiedScanner } from "../components/scanner/UnifiedScanner";
 import { ManualEntry } from "../components/scanner/ManualEntry";
+import { PackageScanner } from "../components/scanner/PackageScanner";
 import { EligibilityResultCard } from "../components/results/EligibilityResult";
+import { ClassificationResultCard } from "../components/results/ClassificationResult";
 import { useAppStore } from "../store";
 import type { EligibilityResult } from "../lib/eligibility/types";
 
-type ScanMode = "scan" | "manual";
+type ScanMode = "scan" | "manual" | "identify";
 
 export function ScanPage() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<ScanMode>("scan");
-  const { lastScan, scanBarcode, clearLastScan } = useAppStore();
+  const {
+    lastScan, scanBarcode, clearLastScan,
+    lastClassification, classifyContainer, clearLastClassification,
+  } = useAppStore();
   const navigate = useNavigate();
 
   const handleManual = async (barcode: string) => {
@@ -60,13 +65,34 @@ export function ScanPage() {
         >
           {t("scan.manual")}
         </button>
+        <button
+          onClick={() => setMode("identify")}
+          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
+            mode === "identify" ? "bg-gray-700 shadow text-white" : "text-gray-400"
+          }`}
+        >
+          {t("scan.identify", { defaultValue: "Identify (experimental)" })}
+        </button>
       </div>
 
       {mode === "scan" && <UnifiedScanner onEligibilityResult={handleEligibilityResult} />}
       {mode === "manual" && <ManualEntry onSubmit={handleManual} />}
+      {mode === "identify" && (
+        lastClassification ? (
+          <ClassificationResultCard
+            result={lastClassification}
+            onScanAgain={clearLastClassification}
+          />
+        ) : (
+          <PackageScanner
+            onClassified={classifyContainer}
+            onError={(message) => console.warn("Identify failed:", message)}
+          />
+        )
+      )}
 
       <p className="text-xs text-center text-gray-500">
-        {t("scan.privacyNote")}
+        {mode === "identify" ? t("scan.privacyNoteIdentify") : t("scan.privacyNote")}
       </p>
     </div>
   );

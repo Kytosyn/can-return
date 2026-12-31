@@ -15,10 +15,13 @@ finds the nearest RVM to return it.
   Runs entirely on-device; no image ever leaves your phone.
 - **Manual entry** — type the barcode number if you prefer or camera isn't
   available.
-- **Container identification** — snap a photo to identify the packaging type
-  (aluminium can, plastic bottle, glass bottle, Tetra Pak carton) using an
-  on-device AI model (MobileNet). Instantly tells you if the material is
-  BCRS-eligible — useful when a barcode isn't available or returns uncertain.
+- **Container identification (experimental)** — snap or upload a photo to get a
+  rough packaging guess from an on-device AI model (MobileNet v2, pretrained
+  ImageNet labels). Labelled experimental; it never changes the eligibility
+  verdict and cannot recognise most cans. Use the barcode for eligibility.
+- **10c Deposit Mark check (heuristic suggestion)** — the live scanner suggests
+  whether the circular "10c SG Return" mark is visible. Shown as "Suggested —
+  not proof of deposit"; uncalibrated heuristic, not a verdict.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by
@@ -53,7 +56,30 @@ npm run build
 
 # Preview production build
 npm run preview
+
+# Verify the live deploy (content types, manifest icons, data files, API)
+# Defaults to https://can-return.vercel.app; pass another base URL to override
+npm run check:live
+npm run check:live -- https://your-preview.vercel.app
 ```
+
+`npm run check:live` asserts content types and payloads, not just HTTP status
+codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
+asset still answers `200 text/html`; this script fails if any asset (app icons,
+favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
+`index.html`) does not come back with its real content type.
+
+```bash
+# Verify the hardened /api/reports endpoint (same-origin, server ids, rate limit)
+npm run check:reports-api
+```
+
+`npm run check:reports-api` posts a few `check-api-test` reports to the live
+API and checks: GET has no wildcard CORS, cross-origin and Origin-less POSTs
+are rejected (403), client-supplied `id`/`createdAt` are ignored, the
+description is capped at 200 chars, an invalid issue is rejected (400), and
+repeated posts eventually return 429 with `Retry-After`. Reports it creates are
+pruned after 7 days.
 
 ### Capacitor (Android/iOS)
 
@@ -126,6 +152,11 @@ This app is designed for privacy by default:
 - No barcode, photo, or location data is ever sent to a server.
 - The eligibility database is synced as a bulk file once per day — individual
   scans are never transmitted.
+- RVM issue reports are saved on your device first. Sharing a report with the
+  public community board is opt-in (Settings → Share reports, off by default)
+  and needs a confirmation tap for each report; shared reports are anonymous
+  (machine ID, issue type, optional text up to 200 chars) and expire after
+  7 days. Nothing is uploaded silently.
 - No accounts, cookies, analytics, or ad SDKs.
 - Full details in `docs/PRIVACY.md` and the in-app Settings → Privacy Notice.
 

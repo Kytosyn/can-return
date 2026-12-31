@@ -1,12 +1,15 @@
 /**
  * Packaging categories for BCRS eligibility classification.
  *
- * Each category maps to a BCRS material type and eligibility status:
- *   can/aluminium  → aluminium → eligible
- *   can/steel      → steel     → eligible
- *   bottle/plastic → pet       → eligible (if 150ml–3L)
- *   bottle/glass   → glass     → not eligible
- *   packet/tetrapak → other    → not eligible
+ * Each category maps to a BCRS material type:
+ *   can/aluminium  → aluminium
+ *   can/steel      → steel
+ *   bottle/plastic → pet
+ *   bottle/glass   → glass (not covered by BCRS)
+ *   packet/tetrapak → other (not covered by BCRS)
+ *
+ * NOTE: a visual guess is NOT an eligibility verdict. Eligibility comes from
+ * the barcode lookup (`checkEligibility`), never from this module.
  */
 export type PackagingCategory =
   | "can/aluminium"
@@ -15,17 +18,41 @@ export type PackagingCategory =
   | "bottle/glass"
   | "packet/tetrapak";
 
-export interface ClassificationResult {
+export type PackagingMaterial = "aluminium" | "steel" | "pet" | "glass" | "other";
+
+export interface ClassificationPrediction {
   category: PackagingCategory;
+  /** Probability MobileNet assigned to the mapped ImageNet class (0–1). */
   confidence: number;
-  /** Top-3 predictions sorted by confidence */
-  predictions: Array<{ category: PackagingCategory; confidence: number }>;
-  /** BCRS material hint derived from the visual classification */
-  materialHint: "aluminium" | "steel" | "pet" | "glass" | "other";
-  /** Whether this packaging type is eligible for BCRS (material-level only, size not checked) */
-  bcrsEligible: boolean;
-  /** Human-readable label */
-  label: string;
+  /** The ImageNet-1k class name that mapped to this category. */
+  imagenetClass: string;
+}
+
+export interface ClassificationResult {
+  /**
+   * Always true. There are no labelled BCRS reference embeddings yet, so every
+   * container guess is a heuristic from pretrained ImageNet labels and must be
+   * surfaced as experimental. It must never change an eligibility verdict.
+   */
+  experimental: true;
+  /** True when at least one top-K ImageNet label mapped to a packaging category. */
+  matched: boolean;
+  /** Provenance of the signal (real pretrained model, documented in README). */
+  source: "mobilenet-v2-imagenet-1k";
+  /** Best-mapped packaging category, or null when nothing matched. */
+  category: PackagingCategory | null;
+  /** Human-readable label, or null when nothing matched. */
+  label: string | null;
+  /** Probability of the best-mapped ImageNet class (0–1), 0 when unmatched. */
+  confidence: number;
+  /** Mapped categories sorted by confidence (top 3). */
+  predictions: ClassificationPrediction[];
+  /** Material hint derived from the guess, or null when unmatched. */
+  materialHint: PackagingMaterial | null;
+  /** Raw top ImageNet labels for transparency (unfiltered model output). */
+  rawTop: Array<{ className: string; probability: number }>;
+  /** Short explanation shown to users. */
+  reason: string;
 }
 
 export interface ClassifierState {
@@ -40,13 +67,15 @@ export interface ClassifierState {
 /** Reference embedding stored per category for few-shot classification */
 export interface ReferenceEmbedding {
   category: PackagingCategory;
-  /** 1024-dim MobileNet v2 embedding, stored as Float32Array */
+  /** 1280-dim MobileNet v2 embedding, stored as Float32Array-compatible numbers */
   embedding: number[];
 }
 
-/** Shape of the cached reference embeddings file */
+/** Shape of the cached reference embeddings file (none are shipped yet) */
 export interface ReferenceEmbeddingsStore {
   version: number;
   generatedAt: string;
+  /** Documented source of the labelled reference images used to compute these. */
+  source: string;
   embeddings: ReferenceEmbedding[];
 }

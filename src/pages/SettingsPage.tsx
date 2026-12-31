@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { PrivacyNotice } from "../components/privacy/PrivacyNotice";
 import { Button } from "../components/ui/Button";
 import { clearAllData } from "../lib/storage/local";
+import { isReportUploadEnabled, setReportUploadEnabled } from "../lib/reports/consent";
 
 const LANGUAGES = [
   { code: "en", label: "English", flag: "🇬🇧" },
@@ -16,10 +17,31 @@ export function SettingsPage() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // Report sharing is opt-in and OFF by default (see lib/reports/consent.ts).
+  const [shareReports, setShareReports] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    isReportUploadEnabled()
+      .then((on) => { if (!cancelled) setShareReports(on); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const toggleShareReports = async () => {
+    const next = !shareReports;
+    setShareReports(next);
+    try {
+      await setReportUploadEnabled(next);
+    } catch {
+      setShareReports(!next);
+    }
+  };
 
   const handleDelete = async () => {
     if (!confirming) { setConfirming(true); return; }
     await clearAllData();
+    setShareReports(false); // Delete Local Data also clears the opt-in flag
     setDeleted(true);
     setConfirming(false);
   };
@@ -72,6 +94,34 @@ export function SettingsPage() {
         </button>
 
         {showPrivacy && <PrivacyNotice />}
+
+        <div className="border border-gray-800 rounded-xl p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-medium text-white">{t("settings.shareReports")}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{t("settings.shareReportsDesc")}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={shareReports}
+              aria-label={t("settings.shareReports")}
+              onClick={toggleShareReports}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 ${
+                shareReports ? "bg-brand-600" : "bg-gray-700"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                  shareReports ? "translate-x-5" : "translate-x-0.5"
+                }`}
+              />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mt-2">
+            {shareReports ? t("settings.shareReportsOn") : t("settings.shareReportsOff")}
+          </p>
+        </div>
 
         <div className="border border-gray-800 rounded-xl p-4">
           <p className="font-medium text-white mb-1">{t("settings.deleteLocalData")}</p>

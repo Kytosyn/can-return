@@ -38,9 +38,16 @@ export type {
 } from "./deposit-mark/types";
 export { BCRS_DEPOSIT_MARK_SPEC } from "./deposit-mark/types";
 
-export { submitReport, getReportsForRvm, getRvmReportSummary, syncReportsFromApi, clearReports } from "./reports/service";
-export type { RvmReport, ReportSubmission, ReportIssueType } from "./reports/types";
-export { ISSUE_LABELS } from "./reports/types";
+export { submitReport, shareReport, getReportsForRvm, getRvmReportSummary, syncReportsFromApi, clearReports } from "./reports/service";
+export { isReportUploadEnabled, setReportUploadEnabled } from "./reports/consent";
+export type {
+  RvmReport,
+  ReportSubmission,
+  ReportIssueType,
+  ShareResult,
+  ShareBlockReason,
+} from "./reports/types";
+export { ISSUE_LABELS, MAX_DESCRIPTION_LEN } from "./reports/types";
 
 export {
   loadReturnPoints,

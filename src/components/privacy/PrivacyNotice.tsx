@@ -21,6 +21,8 @@ export function PrivacyNotice() {
         <ul className="list-disc pl-5 space-y-1">
           <li><strong>{t("privacy.databaseUpdates")}</strong> {t("privacy.databaseUpdatesDesc")}</li>
           <li><strong>{t("privacy.returnPointLocations")}</strong> {t("privacy.returnPointLocationsDesc")}</li>
+          <li><strong>{t("privacy.communityReports")}</strong> {t("privacy.communityReportsDesc")}</li>
+          <li><strong>{t("privacy.userReports")}</strong> {t("privacy.userReportsDesc")}</li>
           <li><strong>{t("privacy.geolocation")}</strong> {t("privacy.geolocationDesc")}</li>
         </ul>
       </section>

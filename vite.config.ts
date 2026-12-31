@@ -16,7 +16,7 @@ export default defineConfig({
       includeAssets: ["icons/*.png"],
       manifest: false, // we provide our own manifest.json
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,json}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,json,wasm}"],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/.*\.returnright\.sg\/.*/i,

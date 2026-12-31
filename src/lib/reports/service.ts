@@ -1,5 +1,7 @@
 import { get, set } from "idb-keyval";
-import type { RvmReport, ReportSubmission, ReportIssueType } from "./types";
+import type { RvmReport, ReportSubmission, ReportIssueType, ShareResult } from "./types";
+import { MAX_DESCRIPTION_LEN } from "./types";
+import { isReportUploadEnabled } from "./consent";
 
 const REPORTS_KEY = "bcrs:rvm-reports";
 const API_BASE = "/api/reports";
@@ -26,39 +28,95 @@ async function saveLocalReports(reports: RvmReport[]): Promise<void> {
 }
 
 /**
- * Submit a new report. Saves locally and tries to sync to API.
+ * Submit a new report. Saved on this device only — never uploaded here.
+ * Sharing to the public board is a separate, explicit step: `shareReport()`.
  */
 export async function submitReport(submission: ReportSubmission): Promise<RvmReport> {
+  const description = submission.description?.trim().slice(0, MAX_DESCRIPTION_LEN);
   const report: RvmReport = {
     id: generateId(),
     rvmId: submission.rvmId,
     issue: submission.issue,
-    description: submission.description,
+    ...(description ? { description } : {}),
     createdAt: new Date().toISOString(),
-    confirmations: 0,
   };
 
-  // Save locally
   const reports = await loadLocalReports();
   reports.unshift(report);
   await saveLocalReports(reports);
-
-  // Try to sync to API (fire and forget)
-  syncToApi(report).catch(() => {});
 
   return report;
 }
 
 /**
- * Confirm an existing report (user saw the same issue).
+ * Send one locally saved report to the public reports API.
+ *
+ * This is the ONLY code path that POSTs to /api/reports. It runs only when
+ * both conditions hold:
+ *   1. the user opted in (Settings → Share reports; default OFF), and
+ *   2. `confirmed: true` — the user tapped the send button for this report.
+ * Otherwise it returns { status: "blocked" } without any network request.
+ *
+ * Only rvmId, issue and the optional description are sent; the server
+ * assigns id and createdAt.
  */
-export async function confirmReport(reportId: string): Promise<void> {
-  const reports = await loadLocalReports();
-  const report = reports.find((r) => r.id === reportId);
-  if (report) {
-    report.confirmations++;
-    await saveLocalReports(reports);
+export async function shareReport(reportId: string, options: { confirmed: boolean }): Promise<ShareResult> {
+  if (options?.confirmed !== true) {
+    return { status: "blocked", reason: "not-confirmed" };
   }
+  if (!(await isReportUploadEnabled())) {
+    return { status: "blocked", reason: "not-opted-in" };
+  }
+
+  const reports = await loadLocalReports();
+  const local = reports.find((r) => r.id === reportId);
+  if (!local) {
+    return { status: "blocked", reason: "not-found" };
+  }
+
+  const payload: ReportSubmission = {
+    rvmId: local.rvmId,
+    issue: local.issue,
+    ...(local.description ? { description: local.description.slice(0, MAX_DESCRIPTION_LEN) } : {}),
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return { status: "error", reason: "network" };
+  }
+
+  if (!res.ok) {
+    return {
+      status: "error",
+      reason: res.status === 429 ? "rate-limited" : res.status >= 500 ? "server" : "rejected",
+      httpStatus: res.status,
+    };
+  }
+
+  let saved: RvmReport | null = null;
+  try {
+    saved = (await res.json()) as RvmReport;
+  } catch {
+    saved = null;
+  }
+  if (!saved || typeof saved.id !== "string") {
+    return { status: "error", reason: "server" };
+  }
+
+  // Adopt the server id/createdAt for the local copy so a later GET merge
+  // (syncReportsFromApi) recognises it instead of duplicating it.
+  const updated = reports.map((r) =>
+    r.id === reportId ? { ...r, id: saved.id, createdAt: saved.createdAt } : r,
+  );
+  await saveLocalReports(updated);
+
+  return { status: "shared", report: saved };
 }
 
 /**
@@ -94,23 +152,8 @@ export async function getRvmReportSummary(): Promise<Map<string, { count: number
 }
 
 /**
- * Sync a report to the API. Silently fails if offline.
- */
-async function syncToApi(report: RvmReport): Promise<void> {
-  try {
-    await fetch(API_BASE, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(report),
-    });
-  } catch {
-    // Offline — will sync on next fetch
-  }
-}
-
-/**
- * Fetch reports from API and merge with local.
- * Skips if synced recently.
+ * Fetch community reports from the API and merge with local.
+ * Download only — no user data is sent. Skips if synced recently.
  */
 export async function syncReportsFromApi(): Promise<void> {
   const now = Date.now();
@@ -120,6 +163,7 @@ export async function syncReportsFromApi(): Promise<void> {
     const res = await fetch(API_BASE);
     if (!res.ok) return;
     const remote: RvmReport[] = await res.json();
+    if (!Array.isArray(remote)) return;
 
     const local = await loadLocalReports();
     const localIds = new Set(local.map((r) => r.id));
@@ -127,7 +171,7 @@ export async function syncReportsFromApi(): Promise<void> {
     // Merge remote reports we don't have locally
     const merged = [...local];
     for (const r of remote) {
-      if (!localIds.has(r.id)) {
+      if (r && typeof r.id === "string" && !localIds.has(r.id)) {
         merged.push(r);
       }
     }

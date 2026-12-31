@@ -8,20 +8,39 @@ type BarcodeDetectorInstance = {
 
 let detector: BarcodeDetectorInstance | null = null;
 
-async function getDetector(): Promise<BarcodeDetectorInstance> {
+/**
+ * Return the process-wide cached barcode detector: native `BarcodeDetector`
+ * when the browser has it (Chrome/Edge/Android), otherwise the
+ * `barcode-detector` polyfill backed by zxing-wasm (iOS Safari/Firefox).
+ * Construct it once and reuse — never construct per frame.
+ */
+export async function getDetector(): Promise<BarcodeDetectorInstance> {
   if (detector) return detector;
 
   // Try native BarcodeDetector (Chrome 83+, Edge 83+)
   if ("BarcodeDetector" in globalThis) {
-    const native = new (globalThis as any).BarcodeDetector({
-      formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
-    });
-    detector = native;
-    return detector!;
+    try {
+      const native = new (globalThis as any).BarcodeDetector({
+        formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
+      });
+      detector = native;
+      return detector!;
+    } catch {
+      // Native constructor rejected the format list — fall through to the polyfill.
+    }
   }
 
-  // Polyfill via barcode-detector package (uses zxing-wasm)
-  const { BarcodeDetector: Polyfill } = await import("barcode-detector");
+  // Polyfill via barcode-detector package (uses zxing-wasm). Point the wasm
+  // loader at our own same-origin copy (public/zxing_reader.wasm, copied from
+  // node_modules/zxing-wasm) so no third-party CDN is contacted at runtime and
+  // the offline PWA cache can serve it.
+  const { BarcodeDetector: Polyfill, setZXingModuleOverrides } = await import("barcode-detector");
+  setZXingModuleOverrides({
+    locateFile: (path: string) =>
+      path.endsWith(".wasm")
+        ? `${import.meta.env.BASE_URL}zxing_reader.wasm`
+        : path,
+  });
   detector = new Polyfill({
     formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
   }) as unknown as BarcodeDetectorInstance;

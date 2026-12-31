@@ -1,7 +1,10 @@
 export interface DepositMarkDetection {
-  /** Whether a deposit mark was detected */
+  /**
+   * Heuristic "suggested" flag. NOT proof that the container carries a BCRS
+   * deposit: the score is uncalibrated and no labelled fixtures exist yet.
+   */
   detected: boolean;
-  /** Confidence score 0–1 */
+  /** Confidence score 0–1 (uncalibrated heuristic) */
   confidence: number;
   /** Individual signal scores */
   signals: {
