@@ -144,6 +144,12 @@ export async function syncEligibilityRegistry(opts: { force?: boolean } = {}): P
   try {
     const remote = await fetchRegistry();
     if (!remote) throw new Error("registry document invalid");
+    if (remote.entries.length === 0) {
+      // An empty registry is the bundled seed: nothing to cache and nothing was
+      // ever synced, so `lastSynced` stays null (Settings shows "never").
+      const seed: EligibilityDatabase = { ...remote, lastSynced: null };
+      return { db: seed, status: statusOf(seed, "seed", false) };
+    }
     if (cached && remote.version < cached.version) {
       // Server has an older registry than the device — never downgrade.
       return { db: cached, status: statusOf(cached, "cache", false) };
