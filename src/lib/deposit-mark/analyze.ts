@@ -1,11 +1,19 @@
 import type { DepositMarkDetection } from "./types";
+import { readMarkText } from "./mark-text.ts";
 
 /**
  * Pure, DOM-free deposit-mark analysis over already-scaled RGBA pixels.
  *
- * Split out from detector.ts so it can be benchmarked in Node with synthetic
- * frames (scripts/bench-deposit-mark.mjs) and unit-tested later without a
- * browser. Detection is an uncalibrated heuristic — see UNVALIDATED_* below.
+ * Split out from detector.ts so it can be exercised in Node with synthetic
+ * frames (scripts/bench-deposit-mark.mjs,
+ * scripts/check-deposit-mark-negatives.mjs) without a browser.
+ *
+ * Honesty rule: `detected: true` requires the mark's OWN lettering ("10c" or
+ * "SG Return") to be read inside a circular candidate region — see
+ * mark-text.ts. The shape / contrast / edge-density signals below are
+ * diagnostics only; they can never raise `detected` on their own. That is what
+ * stops barcodes, brand roundels, checkerboards and noise from claiming a
+ * deposit mark.
  *
  * Performance: the frame is expected to be <= MAX_ANALYSIS_DIM on its longest
  * side. Block scoring uses integral images (O(1) per block), circle sampling
@@ -17,24 +25,27 @@ import type { DepositMarkDetection } from "./types";
 export const MAX_ANALYSIS_DIM = 256;
 
 /**
- * Hard wall-clock budget for the candidate scan (ms). The typical worst-case
- * synthetic noise frame takes ~30-80 ms at MAX_ANALYSIS_DIM; this cap stops
- * the scan early if the device is slow so one pass cannot exceed ~250 ms.
+ * Wall-clock budget for the circular/text candidate scan (ms). The typical
+ * worst-case synthetic noise frame takes ~30-80 ms at MAX_ANALYSIS_DIM; this
+ * cap stops the scan early if the device is slow so one pass cannot exceed
+ * ~250 ms.
  */
-export const ANALYSIS_BUDGET_MS = 180;
+export const ANALYSIS_BUDGET_MS = 140;
 
 /**
- * Uncalibrated score threshold for `detected`. No labelled positive/negative
- * fixtures exist yet, so 0.4 is a placeholder kept from the original heuristic;
- * calibrate against fixtures in the tests stage and rename accordingly.
+ * Wall-clock budget (ms from the start of the pass) shared by the candidate
+ * scan and the mark-text verification. Measured by bench:deposit.
  */
-export const UNVALIDATED_CONFIDENCE_THRESHOLD = 0.4;
-
-/** Uncalibrated threshold for the text-only fallback branch. */
-const UNVALIDATED_TEXT_ONLY_THRESHOLD = 0.5;
+export const TOTAL_BUDGET_MS = 210;
 
 /** Cap on candidates kept per pass so NMS never goes quadratic on noise. */
 const MAX_CANDIDATES = 24;
+
+/** Best candidates kept per radius bucket before cross-scale NMS. */
+const PER_RADIUS_CANDIDATES = 2;
+
+/** Circular candidates handed to the mark-text verification (ranked). */
+const MAX_VERIFY_CANDIDATES = 10;
 
 /** Skip scoring circles whose bounding box has almost no edges (flat frames). */
 const MIN_BOX_AVG_EDGE = 8;
@@ -64,12 +75,15 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
       colorContrast: 0,
       proximity: 0,
     },
-    reason: "No deposit mark detected in the image.",
+    status: "unverified",
+    reason: "No deposit mark text read in the image.",
   };
 
   if (width < 8 || height < 8 || data.length < width * height * 4) {
     return none;
   }
+
+  const started = performance.now();
 
   // Convert to grayscale
   const gray = new Uint8Array(width * height);
@@ -81,8 +95,10 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
   // --- Signal 1: Edge detection (Sobel) ---
   const edges = sobelEdgeDetect(gray, width, height);
 
-  // Wall-clock budget for the candidate scan (worst-case noisy frames)
-  const deadline = performance.now() + ANALYSIS_BUDGET_MS;
+  // Wall-clock budgets (worst-case noisy frames): candidate scan first, then
+  // the mark-text verification shares the rest of the pass.
+  const deadline = started + ANALYSIS_BUDGET_MS;
+  const verifyDeadline = started + TOTAL_BUDGET_MS;
 
   // Integral images make block/circle pre-filter sums O(1)
   const iw = width + 1;
@@ -98,7 +114,7 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
     height,
   );
 
-  // --- Signal 2: Find high-contrast circular regions ---
+  // --- Signal 2: Find high-contrast circular regions (candidates) ---
   const circularRegions = findCircularRegions(
     gray,
     edges,
@@ -109,7 +125,7 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
     deadline,
   );
 
-  // --- Signal 3: Text pattern detection ---
+  // --- Signal 3: Text-like block patterns (density only — NOT reading text) ---
   const textRegions = findTextPatterns(
     width,
     height,
@@ -120,8 +136,26 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
     deadline,
   );
 
-  // --- Signal 4: Combine signals ---
-  let bestDetection: DepositMarkDetection = none;
+  // --- Signal 4: Verify the mark's OWN lettering inside each candidate ---
+  //
+  // Honesty rule: shape, contrast and text-like density are diagnostics and
+  // can never set `detected`. Only readMarkText() reading "10c" and/or
+  // "SG Return" inside a circular candidate raises `detected` (mark-text.ts).
+  if (circularRegions.length === 0) {
+    return {
+      ...none,
+      signals: {
+        circularShape: 0,
+        textPattern: textRegions.length > 0 ? textRegions[0].score : 0,
+        colorContrast: 0,
+        proximity: 0,
+      },
+    };
+  }
+
+  let bestCandidate = circularRegions[0];
+  let bestDiagnostic = -1;
+  let bestTextScore = 0;
 
   for (const circle of circularRegions) {
     const textScore = findTextNearRegion(textRegions, circle);
@@ -129,62 +163,72 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
       circle.score > 0 && textScore > 0
         ? Math.min(circle.score, textScore)
         : 0;
-
-    const overallConfidence =
+    const diagnostic =
       circle.score * 0.35 +
       textScore * 0.35 +
       circle.contrast * 0.2 +
       proximityScore * 0.1;
 
-    if (overallConfidence > bestDetection.confidence) {
-      const detected = overallConfidence > UNVALIDATED_CONFIDENCE_THRESHOLD;
-      bestDetection = {
-        detected,
-        confidence: overallConfidence,
+    if (diagnostic > bestDiagnostic) {
+      bestDiagnostic = diagnostic;
+      bestCandidate = circle;
+      bestTextScore = textScore;
+    }
+
+    const read = readMarkText(
+      gray,
+      width,
+      height,
+      { x: circle.x, y: circle.y, radius: circle.radius },
+      verifyDeadline,
+    );
+
+    if (read.verified) {
+      return {
+        detected: true,
+        confidence: read.score,
         signals: {
           circularShape: circle.score,
           textPattern: textScore,
           colorContrast: circle.contrast,
           proximity: proximityScore,
         },
-        region: {
-          x: Math.round(circle.x),
-          y: Math.round(circle.y),
+        status: "verified",
+        textRead: read.tokens,
+        region: read.region ?? {
+          x: Math.round(circle.x - circle.radius),
+          y: Math.round(circle.y - circle.radius),
           width: Math.round(circle.radius * 2),
           height: Math.round(circle.radius * 2),
         },
-        reason: detected
-          ? `Suggested deposit mark (${Math.round(overallConfidence * 100)}% heuristic score). Found circular shape with text-like pattern. Suggested — not proof of deposit.`
-          : `No clear deposit mark found. Best match: ${Math.round(overallConfidence * 100)}% heuristic score.`,
+        reason:
+          `Deposit Mark text read (${read.tokens.join(", ")}) inside a circular region of this photo. ` +
+          "Still not proof the deposit was paid — scan the barcode for a BCRS eligibility check.",
       };
     }
   }
 
-  // If no circular region but strong text signal, still flag it as a suggestion
-  if (!bestDetection.detected && textRegions.length > 0) {
-    const bestText = textRegions[0];
-    if (bestText.score > UNVALIDATED_TEXT_ONLY_THRESHOLD) {
-      bestDetection = {
-        detected: true,
-        confidence: bestText.score * 0.7,
-        signals: {
-          circularShape: 0,
-          textPattern: bestText.score,
-          colorContrast: 0.5,
-          proximity: 0,
-        },
-        region: {
-          x: Math.round(bestText.x),
-          y: Math.round(bestText.y),
-          width: Math.round(bestText.width),
-          height: Math.round(bestText.height),
-        },
-        reason: `Possible deposit mark text pattern (${Math.round(bestText.score * 100)}% heuristic score). Circular shape not confirmed — try a clearer photo. Suggested — not proof of deposit.`,
-      };
-    }
-  }
-
-  return bestDetection;
+  // Nothing verified: the strongest shape/text-like candidate is reported as
+  // diagnostics only, never as a detection and never as a bare percentage.
+  const unresolvedProximity =
+    bestCandidate.score > 0 && bestTextScore > 0
+      ? Math.min(bestCandidate.score, bestTextScore)
+      : 0;
+  return {
+    detected: false,
+    confidence: 0,
+    signals: {
+      circularShape: bestCandidate.score,
+      textPattern: bestTextScore,
+      colorContrast: bestCandidate.contrast,
+      proximity: unresolvedProximity,
+    },
+    status: "unverified",
+    reason:
+      "No deposit mark text read. Saw a circular/text-like pattern, but could not read the mark's " +
+      "\"10c\" / \"SG Return\" lettering — shape and contrast alone never count as a detection. " +
+      "Try a closer, straight-on photo of the circular mark.",
+  };
 }
 
 // --- Internal helpers ---
@@ -299,12 +343,12 @@ function circleOffsets(radius: number): Int16Array {
 }
 
 /**
- * Keep only the best MAX_CANDIDATES items without sorting in the hot loop:
- * once full, replace the current weakest candidate if the new one scores
- * higher. Avoids both quadratic NMS blow-up and repeated sorting on noise.
+ * Keep only the best `cap` items without sorting in the hot loop: once full,
+ * replace the current weakest candidate if the new one scores higher. Avoids
+ * both quadratic NMS blow-up and repeated sorting on noise.
  */
-function offerCandidate<T extends { score: number }>(list: T[], item: T): void {
-  if (list.length < MAX_CANDIDATES) {
+function offerTop<T extends { score: number }>(list: T[], item: T, cap: number): void {
+  if (list.length < cap) {
     list.push(item);
     return;
   }
@@ -315,10 +359,23 @@ function offerCandidate<T extends { score: number }>(list: T[], item: T): void {
   if (item.score > list[minIdx].score) list[minIdx] = item;
 }
 
+/** Best MAX_CANDIDATES text-like blocks. */
+function offerCandidate<T extends { score: number }>(list: T[], item: T): void {
+  offerTop(list, item, MAX_CANDIDATES);
+}
+
 /**
  * Find regions that look like the circular deposit mark.
+ *
  * Uses a sliding window over multiple radii with a cheap integral-image
  * pre-filter, then scores the circular mask with precomputed offsets.
+ *
+ * Multi-scale pooling: keeping only the global top-N by score buried every
+ * larger circle under 5px speckles on text edges (a 5px "circle" always scores
+ * 1.0 on a hard edge), so candidates are pooled per radius first, deduplicated
+ * largest-first, and then ranked by score scaled with radius. The shape score
+ * is only a candidate ranking — mark-text.ts decides whether the mark's own
+ * lettering is actually readable in a candidate.
  */
 function findCircularRegions(
   gray: Uint8Array,
@@ -329,7 +386,7 @@ function findCircularRegions(
   iw: number,
   deadline: number,
 ): Region[] {
-  const regions: Region[] = [];
+  const byRadius = new Map<number, Region[]>();
   const minRadius = Math.max(2, Math.round(Math.min(w, h) * 0.02));
   const maxRadius = Math.round(Math.min(w, h) * 0.15);
 
@@ -338,6 +395,7 @@ function findCircularRegions(
     const offsets = circleOffsets(radius);
     const step = Math.max(2, Math.round(radius * 0.5));
     const boxArea = (radius * 2) * (radius * 2);
+    const bucket: Region[] = [];
 
     let rowIdx = 0;
     for (let y = radius; y < h - radius; y += step) {
@@ -358,15 +416,29 @@ function findCircularRegions(
         if (boxEdges / boxArea < MIN_BOX_AVG_EDGE) continue;
 
         const scored = scoreCircularRegion(gray, edges, w, h, x, y, radius, offsets);
-        if (scored && scored.score > 0.3) {
-          offerCandidate(regions, scored);
+        if (scored && scored.score > 0.25) {
+          offerTop(bucket, scored, PER_RADIUS_CANDIDATES);
         }
       }
     }
+    if (bucket.length > 0) byRadius.set(radius, bucket);
   }
 
-  regions.sort((a, b) => b.score - a.score);
-  return nms(regions.slice(0, MAX_CANDIDATES), 0.3).slice(0, 5);
+  const pool: Region[] = [];
+  for (const bucket of byRadius.values()) pool.push(...bucket);
+  if (pool.length === 0) return [];
+
+  // Larger circles first so a tiny high-contrast speckle cannot suppress the
+  // logo it sits inside during non-maximum suppression.
+  pool.sort((a, b) => b.radius - a.radius || b.score - a.score);
+  const kept = nmsKeepOrder(pool, 0.3);
+
+  // Verification priority: strong circular score, weighted up with radius so
+  // a candidate big enough to hold the mark's lettering is tried first.
+  const maxR = Math.max(...kept.map((r) => r.radius));
+  const rank = (r: Region) => r.score * (0.5 + (0.5 * r.radius) / maxR);
+  kept.sort((a, b) => rank(b) - rank(a));
+  return kept.slice(0, MAX_VERIFY_CANDIDATES);
 }
 
 /**
@@ -500,10 +572,10 @@ function findTextNearRegion(
 }
 
 /**
- * Non-maximum suppression for circular regions.
+ * Non-maximum suppression for circular regions, preserving the caller's order
+ * (candidates arrive largest-first so a tiny speckle cannot suppress a logo).
  */
-function nms(regions: Region[], iouThreshold: number): Region[] {
-  regions.sort((a, b) => b.score - a.score);
+function nmsKeepOrder(regions: Region[], iouThreshold: number): Region[] {
   const kept: Region[] = [];
 
   for (const r of regions) {

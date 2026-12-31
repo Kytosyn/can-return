@@ -5,17 +5,18 @@ import { analyzeDepositMark, MAX_ANALYSIS_DIM } from "./analyze";
  * Detect the BCRS Deposit Mark in an image.
  *
  * The mark is a circular logo with "10c SG Return" text, ~11mm diameter,
- * black on white recommended. Detection is a canvas-based heuristic:
- *   1. Edge density (text/graphics regions)
- *   2. Color contrast (dark on light)
- *   3. Circular shape detection
- *   4. Text-like block detection
+ * black on white recommended. Detection is a canvas-based pipeline:
+ *   1. Edge density (text/graphics regions)      — candidate hints only
+ *   2. Color contrast (dark on light)            — candidate hints only
+ *   3. Circular shape detection                  — candidate regions
+ *   4. Text-like block detection (density)       — diagnostic only
+ *   5. Mark-text template match ("10c"/"SG Return") — the ONLY thing that can
+ *      set detected: true (see mark-text.ts)
  *
- * It is NOT proof of deposit — see analyzeDepositMark() for the unvalidated
- * threshold notes. The frame is downscaled to MAX_ANALYSIS_DIM (256 px longest
- * side) and the candidate scan has a hard ANALYSIS_BUDGET_MS ceiling so one
- * pass stays under ~250 ms on a mid-range phone; the caller must also enforce
- * a single pass in flight (see UnifiedScanner).
+ * It is NOT proof of deposit. The frame is downscaled to MAX_ANALYSIS_DIM
+ * (256 px longest side) and the pass has a hard wall-clock ceiling
+ * (TOTAL_BUDGET_MS) so it stays under ~250 ms on a mid-range phone; the caller
+ * must also enforce a single pass in flight (see UnifiedScanner).
  *
  * All processing runs client-side on a canvas — no data leaves the device.
  */
@@ -32,7 +33,8 @@ export function detectDepositMark(
       detected: false,
       confidence: 0,
       signals: { circularShape: 0, textPattern: 0, colorContrast: 0, proximity: 0 },
-      reason: "No deposit mark detected in the image.",
+      status: "unverified",
+      reason: "No deposit mark text read in the image.",
     };
   }
 
@@ -43,6 +45,7 @@ export function detectDepositMark(
       detected: false,
       confidence: 0,
       signals: { circularShape: 0, textPattern: 0, colorContrast: 0, proximity: 0 },
+      status: "unverified",
       reason: "Canvas 2D context unavailable.",
     };
   }

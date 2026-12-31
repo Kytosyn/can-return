@@ -17,9 +17,10 @@
     "scanning": "Scanning…",
     "experimentalCaveat": "Experimental — not a BCRS verdict",
     "depositMark": "10c Mark",
-    "depositSuggested": "Suggested",
-    "depositNotFound": "Not found",
-    "depositCaveat": "Suggested — not proof of deposit"
+    "depositVerified": "Text read",
+    "depositNotFound": "Text not read",
+    "depositTokens": "Read: {{tokens}}",
+    "depositCaveat": "Read from photo — not proof of deposit"
   },
   "barcode": {
     "tapToScan": "Tap \"Start Scanning\" below",
@@ -82,20 +83,20 @@
     "findReturnPoints": "Find Return Points"
   },
   "depositResult": {
-    "detected": "Deposit Mark Detected",
-    "notDetected": "No Deposit Mark Found",
-    "confidence": "Confidence: {{pct}}%",
-    "detectionSignals": "Detection signals",
+    "detected": "Deposit Mark text read",
+    "notVerified": "Mark text not read",
+    "textRead": "Read from photo: {{tokens}}",
+    "detectionSignals": "Diagnostic signals — shape and contrast only, never a verdict",
     "circularShape": "Circular shape",
-    "textPattern": "\"10c\" text pattern",
+    "textPattern": "\"10c\"-like pattern density",
     "colorContrast": "Color contrast",
     "signalsProximity": "Signals proximity",
     "aboutMark": "BCRS-eligible containers carry a circular logo with \"10c SG Return\" text, placed within 10mm of the barcode. Standard size is ~11mm diameter.",
     "transitionNote": "Since 1 Oct 2026 every regulated beverage container sold in Singapore must carry this mark. The transition period (1 Apr – 30 Sep 2026) has ended.",
-    "caveat": "Suggested — not proof of deposit",
-    "suggestedNote": "A mark may be present, but this is a heuristic suggestion — not proof of deposit. Scan the barcode to check eligibility.",
+    "caveat": "Read from the photo — still not proof of deposit",
+    "suggestedNote": "The mark's own lettering (\"10c\" / \"SG Return\") was read in this photo by an on-device template match. That is still not proof a deposit was paid — scan the barcode for a BCRS eligibility check.",
     "likelyEligible": "This container is likely eligible for a 10¢ refund. Take it to any Return Right reverse vending machine. Use DBS PayLah! \"My QR\" or tap your EZ-Link/SimplyGo card to receive your deposit.",
-    "noMarkNote": "No mark doesn't always mean ineligible — a cap or a damaged label can hide it. Try the barcode scan, or check the container's label for the circular 10c SG Return mark.",
+    "noMarkNote": "Not reading the mark doesn't mean ineligible — glare, blur or an angled shot can hide it. Try a closer, straight-on photo, or use the barcode scan. Only containers bearing the circular 10c SG Return mark are eligible.",
     "scanAgain": "Scan Again",
     "findReturnPoints": "Find Return Points"
   },

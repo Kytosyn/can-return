@@ -115,12 +115,17 @@ for (const f of frames) {
 
 console.log(`\nworst pass: ${worst.toFixed(1)} ms (${worstName}) — ${worst <= BUDGET_MS ? "within" : "OVER"} ${BUDGET_MS} ms budget`);
 
-// Sanity check the heuristic still reacts to a mark-like frame (a suggestion,
-// not a calibration — labelled fixtures come in the tests stage).
+// Shape-only sanity check: this frame has a disc, ring and 4 generic bars but
+// NO lettering, so it must NOT verify any more (the old shape/contrast
+// heuristic wrongly reported it as a detection; see check:mark-negatives).
 const mark = analyzeDepositMark(makeMarkFrame(256, 144));
 console.log(
-  `synthetic mark-like frame: detected=${mark.detected} confidence=${mark.confidence.toFixed(2)} signals=${JSON.stringify(mark.signals)}`,
+  `synthetic shape-only frame (no lettering): detected=${mark.detected} tokens=${JSON.stringify(mark.textRead ?? [])} signals=${JSON.stringify(mark.signals)}`,
 );
+if (mark.detected) {
+  console.error("FAIL: a shape-only frame with no lettering was reported as a detection.");
+  process.exit(1);
+}
 if (worst > BUDGET_MS) {
   console.error("FAIL: deposit-mark analysis exceeds budget; lower MAX_ANALYSIS_DIM or raise DEPOSIT_INTERVAL.");
   process.exit(1);

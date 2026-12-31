@@ -17,9 +17,10 @@
     "scanning": "Mengimbas…",
     "experimentalCaveat": "Eksperimen — bukan keputusan BCRS",
     "depositMark": "Tanda 10c",
-    "depositSuggested": "Dicadangkan",
-    "depositNotFound": "Tidak dijumpai",
-    "depositCaveat": "Dicadangkan — bukan bukti deposit"
+    "depositVerified": "Teks dibaca",
+    "depositNotFound": "Teks tidak dibaca",
+    "depositTokens": "Dibaca: {{tokens}}",
+    "depositCaveat": "Dibaca daripada foto — bukan bukti deposit"
   },
   "barcode": {
     "tapToScan": "Ketik \"Mula Mengimbas\" di bawah",
@@ -82,20 +83,20 @@
     "findReturnPoints": "Cari Titik Pemulangan"
   },
   "depositResult": {
-    "detected": "Tanda Deposit Dikesan",
-    "notDetected": "Tanda Deposit Tidak Dijumpai",
-    "confidence": "Keyakinan: {{pct}}%",
-    "detectionSignals": "Isyarat pengesanan",
+    "detected": "Teks Tanda Deposit dibaca",
+    "notVerified": "Teks tanda tidak dibaca",
+    "textRead": "Dibaca daripada foto: {{tokens}}",
+    "detectionSignals": "Isyarat diagnostik — bentuk dan kontras sahaja, bukan keputusan",
     "circularShape": "Bentuk bulatan",
-    "textPattern": "Corak teks \"10c\"",
+    "textPattern": "Ketumpatan corak seperti \"10c\"",
     "colorContrast": "Kontras warna",
     "signalsProximity": "Kedekatan isyarat",
     "aboutMark": "Bekas yang layak BCRS mempunyai logo bulatan dengan teks \"10c SG Return\", diletakkan dalam 10mm dari kod bar. Saiz standard ialah ~11mm diameter.",
     "transitionNote": "Sejak 1 Okt 2026, setiap bekas minuman berdaftar yang dijual di Singapura mesti membawa tanda ini. Tempoh peralihan (1 Apr – 30 Sep 2026) telah tamat.",
-    "caveat": "Dicadangkan — bukan bukti deposit",
-    "suggestedNote": "Tanda mungkin ada, tetapi ini cadangan heuristik — bukan bukti deposit. Imbas kod bar untuk menyemak kelayakan.",
+    "caveat": "Dibaca daripada foto — masih bukan bukti deposit",
+    "suggestedNote": "Teks tanda itu sendiri (\"10c\" / \"SG Return\") telah dibaca dalam foto ini melalui padanan templat pada peranti. Ini masih bukan bukti deposit telah dibayar — imbas kod bar untuk semakan kelayakan BCRS.",
     "likelyEligible": "Bekas ini mungkin layak untuk bayaran balik 10 sen. Bawa ke mana-mana mesin Return Right. Gunakan DBS PayLah! \"QR Saya\" atau kad EZ-Link/SimplyGo anda untuk menerima deposit.",
-    "noMarkNote": "Tiada tanda tidak semestinya bermakna tidak layak — penutup atau label rosak mungkin menyembunyikannya. Cuba imbas kod bar, atau semak label bekas untuk tanda bulat 10c SG Return.",
+    "noMarkNote": "Tidak membaca tanda tidak bermakna tidak layak — silau, kabur atau sudut boleh menyembunyikannya. Cuba foto lebih dekat dan lurus, atau guna imbasan kod bar. Hanya bekas dengan tanda bulat 10c SG Return yang layak.",
     "scanAgain": "Imbas Semula",
     "findReturnPoints": "Cari Titik Pemulangan"
   },

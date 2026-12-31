@@ -1,23 +1,33 @@
 export interface DepositMarkDetection {
   /**
-   * Heuristic "suggested" flag. NOT proof that the container carries a BCRS
-   * deposit: the score is uncalibrated and no labelled fixtures exist yet.
+   * True ONLY when the mark's own lettering ("10c" and/or "SG Return") was
+   * read inside a circular candidate region by the template matcher in
+   * mark-text.ts. Shape, contrast and edge-density signals can never set this
+   * on their own — they are diagnostics (see signals below).
    */
   detected: boolean;
-  /** Confidence score 0–1 (uncalibrated heuristic) */
+  /**
+   * Template-match score 0–1 for the read lettering when detected, otherwise
+   * 0. Diagnostic — not a probability that the container carries a deposit,
+   * and not presented as one in the UI.
+   */
   confidence: number;
-  /** Individual signal scores */
+  /** Individual signal scores — diagnostics only, never a verdict. */
   signals: {
-    /** Circular shape detected */
+    /** Circular-shape candidate score */
     circularShape: number;
-    /** Text-like patterns found ("10c") */
+    /** Text-like block score (edge/transition density — NOT reading text) */
     textPattern: number;
     /** Color contrast matches (dark on light) */
     colorContrast: number;
-    /** Proximity of signals (shape + text close together) */
+    /** Proximity of shape and text-like signals */
     proximity: number;
   };
-  /** Bounding box of the detected mark region, if found */
+  /** "verified" when the mark's lettering was read, otherwise "unverified". */
+  status: "verified" | "unverified";
+  /** Tokens actually read inside the candidate region, e.g. ["10c", "SG", "Return"]. */
+  textRead?: string[];
+  /** Bounding box of the read text region, if verified */
   region?: { x: number; y: number; width: number; height: number };
   /** Human-readable explanation */
   reason: string;

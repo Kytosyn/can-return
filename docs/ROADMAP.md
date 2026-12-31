@@ -58,7 +58,11 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 - Eligibility: verdicts come from a real, replaceable dataset loaded on-device (or the UI states clearly when only sample data is loaded); DB sync path exists with offline cache + versioning; barcode normalisation handles spaces, UPC-A↔EAN-13, check digit; post-transition rules correct as of 31 Dec 2026; verdict copy honest about "not in dataset".
 - Barcode: manual entry and live scan work on Android Chrome **and** iOS Safari (polyfill path), detector instance cached, one eligibility lookup per scan.
 - Container ID: returns a non-random material hint with confidence and BCRS hint, or is labelled experimental and hidden from the primary verdict until real reference embeddings exist; never blocks the verdict.
-- SG Return mark: detects the 10c "SG Return" mark on reference photos with confidence, shows caveat copy ("suggested — not proof of deposit"), no overlapping passes, bounded per-pass time.
+- SG Return mark: reads the mark's own lettering ("10c" / "SG Return") with an
+  on-device template matcher; only a text read may set detected, shape/contrast
+  are diagnostics, caveat copy ("read from photo — not proof of deposit"), no
+  overlapping passes, bounded per-pass time; negative-control suite
+  (`npm run check:mark-negatives`) proves barcodes/roundels/noise never verify.
 - Nearby: live return points with offline fallback, map renders without a Mapbox token, distance shown when located, postal search not silently truncated.
 - PWA icons present, manifest valid, installable.
 - `npm run build` (tsc + vite) passes; changes pushed to `Kytosyn/can-return`; deploy URL recorded.

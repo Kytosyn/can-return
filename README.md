@@ -19,9 +19,12 @@ finds the nearest RVM to return it.
   rough packaging guess from an on-device AI model (MobileNet v2, pretrained
   ImageNet labels). Labelled experimental; it never changes the eligibility
   verdict and cannot recognise most cans. Use the barcode for eligibility.
-- **10c Deposit Mark check (heuristic suggestion)** — the live scanner suggests
-  whether the circular "10c SG Return" mark is visible. Shown as "Suggested —
-  not proof of deposit"; uncalibrated heuristic, not a verdict.
+- **10c Deposit Mark check (text-verified)** — the live scanner reads the
+  mark's own lettering ("10c" / "SG Return") inside a circular candidate with
+  an on-device, asset-free template matcher. Only that read turns the chip
+  green ("Text read"); shape, contrast and edge-density signals are shown as
+  diagnostics and never count as a detection. "Read from photo — not proof of
+  deposit" is always shown; it is not a verdict.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by
@@ -80,6 +83,22 @@ are rejected (403), client-supplied `id`/`createdAt` are ignored, the
 description is capped at 200 chars, an invalid issue is rejected (400), and
 repeated posts eventually return 429 with `Retry-After`. Reports it creates are
 pruned after 7 days.
+
+```bash
+# Deposit-mark negative controls: frames with no mark must never be detected
+npm run check:mark-negatives
+
+# Deposit-mark pass timing budget (250 ms/pass)
+npm run bench:deposit
+```
+
+`npm run check:mark-negatives` generates every frame in code (no image assets,
+no network): barcode patch with quiet zones, barcode plus a text line, solid
+disc, thin ring, checkerboard, vertical bars, horizontal strokes, random noise,
+noisy gradient and flat white/black/grey. It asserts `detected === false` for
+all of them and exits non-zero if any one claims a mark. A clearly labelled
+*synthetic* positive control (rendered from the in-code glyph table, not a real
+photo) asserts the text-verification gate is not simply "always false".
 
 ### Capacitor (Android/iOS)
 

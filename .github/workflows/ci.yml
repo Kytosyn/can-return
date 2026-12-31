@@ -17,7 +17,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Node >= 22.6 is needed for the deposit-mark scripts, which import
+          # the TypeScript analysis modules directly (native type stripping).
+          node-version: 22
           cache: npm
 
       - name: Install from lockfile
@@ -25,3 +27,9 @@ jobs:
 
       - name: Typecheck and build
         run: npm run build
+
+      - name: Deposit-mark negative controls
+        run: npm run check:mark-negatives
+
+      - name: Deposit-mark pass timing budget
+        run: npm run bench:deposit

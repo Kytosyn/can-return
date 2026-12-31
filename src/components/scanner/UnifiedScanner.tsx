@@ -410,7 +410,7 @@ function LiveResultsOverlay({ results, processing, classifierReady }: {
           </div>
         )}
 
-        {/* Deposit mark — heuristic suggestion, not proof of deposit */}
+        {/* Deposit mark — green only when the mark's own lettering was read */}
         {results.depositMark && (
           <div className={`flex-1 rounded-lg px-3 py-2 text-xs ${
             results.depositMark.detected ? "bg-green-900/90" : "bg-gray-800/90"
@@ -420,12 +420,19 @@ function LiveResultsOverlay({ results, processing, classifierReady }: {
             </p>
             <p className={`font-medium ${results.depositMark.detected ? "text-green-300" : "text-gray-300"}`}>
               {results.depositMark.detected
-                ? t("live.depositSuggested", { defaultValue: "Suggested" })
-                : t("live.depositNotFound", { defaultValue: "Not found" })}
+                ? t("live.depositVerified", { defaultValue: "Text read" })
+                : t("live.depositNotFound", { defaultValue: "Text not read" })}
             </p>
-            <p className="text-gray-500">{Math.round(results.depositMark.confidence * 100)}%</p>
+            {results.depositMark.detected && results.depositMark.textRead && results.depositMark.textRead.length > 0 && (
+              <p className="text-green-200/90 font-mono">
+                {t("live.depositTokens", {
+                  tokens: results.depositMark.textRead.join(" "),
+                  defaultValue: "Read: {{tokens}}",
+                })}
+              </p>
+            )}
             <p className="text-amber-300/90 mt-1 leading-tight">
-              {t("live.depositCaveat", { defaultValue: "Suggested — not proof of deposit" })}
+              {t("live.depositCaveat", { defaultValue: "Read from photo — not proof of deposit" })}
             </p>
           </div>
         )}

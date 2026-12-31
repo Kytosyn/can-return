@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "check:live": "node scripts/check-live.mjs",
     "bench:deposit": "node scripts/bench-deposit-mark.mjs",
+    "check:mark-negatives": "node scripts/check-deposit-mark-negatives.mjs",
     "check:reports-api": "node scripts/check-reports-api.mjs",
     "cap:sync": "cap sync",
     "cap:android": "cap open android",
