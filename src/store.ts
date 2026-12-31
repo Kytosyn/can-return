@@ -24,8 +24,12 @@ interface AppState {
   // Last classification result
   lastClassification: ClassificationResult | null;
 
-  // Last deposit mark detection
+  // Last deposit mark detection (read by the mark → verdict card)
   lastDepositMark: DepositMarkDetection | null;
+
+  // Explicit user confirmation that the container carries the 10c SG Return
+  // Deposit Mark (the only way a detector hit can enter an eligibility verdict)
+  markConfirmed: boolean;
 
   // Return points
   returnPointsCache: ReturnPointsCache | null;
@@ -46,6 +50,8 @@ interface AppState {
   scanBarcode: (barcode: string) => Promise<EligibilityResult>;
   classifyContainer: (result: ClassificationResult) => void;
   setDepositMarkResult: (result: DepositMarkDetection) => void;
+  confirmMark: () => void;
+  clearMarkConfirmation: () => void;
   fetchReturnPoints: () => Promise<void>;
   setUserPosition: (pos: GeoPosition) => void;
   searchByPostal: (postal: string) => void;
@@ -66,6 +72,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   lastScan: null,
   lastClassification: null,
   lastDepositMark: null,
+  markConfirmed: false,
   returnPointsCache: null,
   userPosition: null,
   manualPostal: null,
@@ -194,6 +201,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   setDepositMarkResult: (result: DepositMarkDetection) => {
     set({ lastDepositMark: result });
   },
+
+  confirmMark: () => set({ markConfirmed: true }),
+  clearMarkConfirmation: () => set({ markConfirmed: false }),
 
   clearLastScan: () => set({ lastScan: null }),
   clearLastClassification: () => set({ lastClassification: null }),

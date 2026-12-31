@@ -6,10 +6,11 @@ import { ManualEntry } from "../components/scanner/ManualEntry";
 import { PackageScanner } from "../components/scanner/PackageScanner";
 import { EligibilityResultCard } from "../components/results/EligibilityResult";
 import { ClassificationResultCard } from "../components/results/ClassificationResult";
+import { MarkVerdictCard } from "../components/results/MarkVerdictCard";
 import { useAppStore } from "../store";
 import type { EligibilityResult } from "../lib/eligibility/types";
 
-type ScanMode = "scan" | "manual" | "identify";
+type ScanMode = "scan" | "manual" | "identify" | "mark";
 
 export function ScanPage() {
   const { t } = useTranslation();
@@ -17,6 +18,7 @@ export function ScanPage() {
   const {
     lastScan, scanBarcode, clearLastScan,
     lastClassification, classifyContainer, clearLastClassification,
+    confirmMark,
   } = useAppStore();
   const navigate = useNavigate();
 
@@ -73,10 +75,35 @@ export function ScanPage() {
         >
           {t("scan.identify", { defaultValue: "Identify (experimental)" })}
         </button>
+        <button
+          onClick={() => setMode("mark")}
+          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
+            mode === "mark" ? "bg-gray-700 shadow text-white" : "text-gray-400"
+          }`}
+        >
+          {t("scan.depositMark")}
+        </button>
       </div>
 
-      {mode === "scan" && <UnifiedScanner onEligibilityResult={handleEligibilityResult} />}
+      {mode === "scan" && (
+        <UnifiedScanner
+          onEligibilityResult={handleEligibilityResult}
+          onConfirmMark={() => {
+            // Explicit user action from the live overlay: confirm the 10c SG
+            // Return mark and open the verdict card, where material + volume
+            // are set and the verdict is derived.
+            confirmMark();
+            setMode("mark");
+          }}
+        />
+      )}
       {mode === "manual" && <ManualEntry onSubmit={handleManual} />}
+      {mode === "mark" && (
+        <MarkVerdictCard
+          onFindNearby={() => navigate("/nearby")}
+          onScanBarcode={() => setMode("scan")}
+        />
+      )}
       {mode === "identify" && (
         lastClassification ? (
           <ClassificationResultCard
@@ -92,7 +119,11 @@ export function ScanPage() {
       )}
 
       <p className="text-xs text-center text-gray-500">
-        {mode === "identify" ? t("scan.privacyNoteIdentify") : t("scan.privacyNote")}
+        {mode === "identify"
+          ? t("scan.privacyNoteIdentify")
+          : mode === "mark"
+            ? t("scan.privacyNoteDeposit")
+            : t("scan.privacyNote")}
       </p>
     </div>
   );

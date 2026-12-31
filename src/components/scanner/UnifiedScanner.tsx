@@ -6,6 +6,7 @@ import { getDetector } from "../../lib/barcode/scanner";
 import type { ClassificationResult, ClassifierState } from "../../lib/classifier/types";
 import type { DepositMarkDetection } from "../../lib/deposit-mark/types";
 import type { EligibilityResult } from "../../lib/eligibility/types";
+import { useAppStore } from "../../store";
 import { Button } from "../ui/Button";
 
 // Detection intervals (ms). Every pass is also guarded by an in-flight flag so
@@ -25,9 +26,11 @@ interface LiveResults {
 
 interface Props {
   onEligibilityResult: (barcode: string, result: EligibilityResult) => void;
+  /** Called when the user explicitly confirms the 10c SG Return mark on the container. */
+  onConfirmMark?: () => void;
 }
 
-export function UnifiedScanner({ onEligibilityResult }: Props) {
+export function UnifiedScanner({ onEligibilityResult, onConfirmMark }: Props) {
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,7 +133,6 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
           setResults((r) => ({ ...r, barcode: raw }));
           // Dispatch eligibility check (barcode data only — never visual guesses)
           const { checkEligibility } = await import("../../lib/eligibility/matcher");
-          const { useAppStore } = await import("../../store");
           const db = useAppStore.getState().eligibilityDb;
           const eligibility = checkEligibility(raw, db);
           setResults((r) => ({ ...r, eligibility }));
@@ -169,6 +171,9 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         try {
           const depositMark = detectDepositMark(video);
           setResults((r) => ({ ...r, depositMark }));
+          // Keep the store's lastDepositMark in step with the live candidate so
+          // the mark → verdict card can show the detector's suggestion.
+          useAppStore.getState().setDepositMarkResult(depositMark);
         } catch {
           // Skip frame
         } finally {
@@ -277,7 +282,12 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
             {/* Live results overlay */}
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
-              <LiveResultsOverlay results={results} processing={processing} classifierReady={classifierState.ready} />
+              <LiveResultsOverlay
+                results={results}
+                processing={processing}
+                classifierReady={classifierState.ready}
+                onConfirmMark={onConfirmMark}
+              />
             </div>
 
             {/* Status indicators */}
@@ -341,10 +351,11 @@ function StatusDot({ active, label, loading, pulse }: {
   );
 }
 
-function LiveResultsOverlay({ results, processing, classifierReady }: {
+function LiveResultsOverlay({ results, processing, classifierReady, onConfirmMark }: {
   results: LiveResults;
   processing: { classify: boolean; deposit: boolean };
   classifierReady: boolean;
+  onConfirmMark?: () => void;
 }) {
   const { t } = useTranslation();
   const hasAny = results.barcode || results.classification || results.depositMark;
@@ -427,6 +438,15 @@ function LiveResultsOverlay({ results, processing, classifierReady }: {
             <p className="text-amber-300/90 mt-1 leading-tight">
               {t("live.depositCaveat", { defaultValue: "Suggested — not proof of deposit" })}
             </p>
+            {results.depositMark.detected && onConfirmMark && (
+              <button
+                type="button"
+                onClick={onConfirmMark}
+                className="pointer-events-auto mt-2 w-full rounded-md bg-green-700/90 px-2 py-1.5 text-[11px] font-semibold text-white active:bg-green-800"
+              >
+                {t("live.confirmMarkButton", { defaultValue: "This mark is on my container" })}
+              </button>
+            )}
           </div>
         )}
 

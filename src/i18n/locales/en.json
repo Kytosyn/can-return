@@ -19,7 +19,8 @@
     "depositMark": "10c Mark",
     "depositSuggested": "Suggested",
     "depositNotFound": "Not found",
-    "depositCaveat": "Suggested — not proof of deposit"
+    "depositCaveat": "Suggested — not proof of deposit",
+    "confirmMarkButton": "This mark is on my container"
   },
   "barcode": {
     "tapToScan": "Tap \"Start Scanning\" below",
@@ -67,6 +68,45 @@
     "noPayment": "This app does not process payments — bring your container to a machine to complete the return.",
     "scanAgain": "Scan Again",
     "findReturnPoints": "Find Return Points"
+  },
+  "markVerdict": {
+    "heading": "Check by the 10¢ Deposit Mark",
+    "intro": "No barcode needed. Confirm the container carries the circular 10¢ \"SG Return\" Deposit Mark, then choose its material and volume — the local BCRS rules give the verdict.",
+    "candidateFound": "On-device detector: a mark may be present ({{pct}}%) — suggested, not proof of deposit.",
+    "candidateNotFound": "On-device detector: no mark candidate in the last frame — confirm the mark yourself only if you can see it on the container.",
+    "candidateNone": "No detector reading yet. Point the scanner camera at the container for a suggestion, or confirm the mark yourself if you can see it.",
+    "confirmLabel": "This 10¢ SG Return mark is on my container",
+    "confirmHint": "Only confirm if you can see \"10c SG Return\" inside a circle on the container.",
+    "materialLabel": "Container material",
+    "materialUnknown": "Choose a material…",
+    "materialGuess": "Prefilled from the on-device image guess — a guess, not a fact. Change it if it is wrong.",
+    "volumeLabel": "Container volume (ml)",
+    "volumePlaceholder": "e.g. 500",
+    "volumeHint": "BCRS covers {{min}} ml – {{max}} ml (3 L).",
+    "provenance": "This answer comes from your confirmation plus the local BCRS rules (plastic or metal, 150 ml – 3 L). It is not a product-registry record.",
+    "detectorCaveat": "The on-device mark detector is a suggestion, not proof of deposit.",
+    "notFromRegistry": "Not a product-registry lookup",
+    "scanBarcode": "Scan the barcode instead",
+    "material": {
+      "pet": "PET plastic",
+      "pp": "PP plastic",
+      "hdpe": "HDPE plastic",
+      "ldpe": "LDPE plastic",
+      "other_plastic": "Other plastic",
+      "aluminium": "Aluminium",
+      "steel": "Steel",
+      "glass": "Glass (not covered)",
+      "carton": "Beverage carton (not covered)",
+      "pouch": "Pouch (not covered)",
+      "other": "Other packaging (not covered)"
+    },
+    "reason": {
+      "user_confirmed_mark": "You confirmed the 10¢ SG Return Deposit Mark on a BCRS-covered container ({{material}}, {{volume}} ml). The deposit was paid — return it at any Return Right reverse vending machine.",
+      "user_confirmed_mark_incomplete": "Mark confirmed. Choose the container's material and enter its volume (150 ml – 3 L) to decide eligibility.",
+      "mark_not_confirmed": "Not confirmed yet. If the container carries the circular 10¢ \"SG Return\" Deposit Mark, tick the box above — then material and volume decide eligibility.",
+      "excluded_material": "{{material}} is not covered by BCRS. BCRS covers plastic (PET, PP, HDPE and other plastics) and metal (aluminium, steel); glass, cartons and pouches are excluded.",
+      "excluded_size": "{{volume}} ml is outside the 150 ml – 3 L BCRS range."
+    }
   },
   "classification": {
     "experimental": "Experimental",

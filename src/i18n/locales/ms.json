@@ -19,7 +19,8 @@
     "depositMark": "Tanda 10c",
     "depositSuggested": "Dicadangkan",
     "depositNotFound": "Tidak dijumpai",
-    "depositCaveat": "Dicadangkan — bukan bukti deposit"
+    "depositCaveat": "Dicadangkan — bukan bukti deposit",
+    "confirmMarkButton": "Tanda ini ada pada bekas saya"
   },
   "barcode": {
     "tapToScan": "Ketik \"Mula Mengimbas\" di bawah",
@@ -67,6 +68,45 @@
     "noPayment": "Aplikasi ini tidak memproses pembayaran — bawa bekas anda ke mesin untuk melengkapkan pemulangan.",
     "scanAgain": "Imbas Semula",
     "findReturnPoints": "Cari Titik Pemulangan"
+  },
+  "markVerdict": {
+    "heading": "Semak melalui Tanda Deposit 10¢",
+    "intro": "Tiada kod bar diperlukan. Sahkan bekas mempunyai Tanda Deposit \"SG Return\" 10¢ bulat, kemudian pilih bahan dan isipadunya — peraturan BCRS tempatan memberi keputusan.",
+    "candidateFound": "Pengesan pada peranti: mungkin ada tanda ({{pct}}%) — dicadangkan, bukan bukti deposit.",
+    "candidateNotFound": "Pengesan pada peranti: tiada calon tanda dalam bingkai terakhir — sahkan sendiri hanya jika anda nampak tanda itu pada bekas.",
+    "candidateNone": "Belum ada bacaan pengesan. Halakan kamera pengimbas ke bekas untuk cadangan, atau sahkan sendiri jika anda nampak tandanya.",
+    "confirmLabel": "Tanda SG Return 10¢ ini ada pada bekas saya",
+    "confirmHint": "Sahkan hanya jika anda nampak \"10c SG Return\" dalam bulatan pada bekas.",
+    "materialLabel": "Bahan bekas",
+    "materialUnknown": "Pilih bahan…",
+    "materialGuess": "Diisi awal daripada tekaan imej pada peranti — tekaan, bukan fakta. Tukar jika salah.",
+    "volumeLabel": "Isipadu bekas (ml)",
+    "volumePlaceholder": "cth. 500",
+    "volumeHint": "BCRS meliputi {{min}} ml – {{max}} ml (3 L).",
+    "provenance": "Jawapan ini berdasarkan pengesahan anda serta peraturan BCRS tempatan (plastik atau logam, 150 ml – 3 L). Ia bukan rekod pendaftaran produk.",
+    "detectorCaveat": "Pengesan tanda pada peranti ialah cadangan, bukan bukti deposit.",
+    "notFromRegistry": "Bukan carian pendaftaran produk",
+    "scanBarcode": "Imbas kod bar sebaliknya",
+    "material": {
+      "pet": "Plastik PET",
+      "pp": "Plastik PP",
+      "hdpe": "Plastik HDPE",
+      "ldpe": "Plastik LDPE",
+      "other_plastic": "Plastik lain",
+      "aluminium": "Aluminium",
+      "steel": "Keluli",
+      "glass": "Kaca (tidak diliputi)",
+      "carton": "Karton minuman (tidak diliputi)",
+      "pouch": "Pouchi (tidak diliputi)",
+      "other": "Pembungkusan lain (tidak diliputi)"
+    },
+    "reason": {
+      "user_confirmed_mark": "Anda mengesahkan Tanda Deposit SG Return 10¢ pada bekas yang diliputi BCRS ({{material}}, {{volume}} ml). Deposit telah dibayar — pulangkan di mana-mana mesin layan diri Return Right.",
+      "user_confirmed_mark_incomplete": "Tanda disahkan. Pilih bahan bekas dan masukkan isipadunya (150 ml – 3 L) untuk menentukan kelayakan.",
+      "mark_not_confirmed": "Belum disahkan. Jika bekas mempunyai Tanda Deposit \"SG Return\" 10¢ bulat, tandakan kotak di atas — kemudian bahan dan isipadu menentukan kelayakan.",
+      "excluded_material": "{{material}} tidak diliputi oleh BCRS. BCRS meliputi plastik (PET, PP, HDPE dan plastik lain) serta logam (aluminium, keluli); kaca, karton dan pouchi dikecualikan.",
+      "excluded_size": "{{volume}} ml di luar julat BCRS 150 ml – 3 L."
+    }
   },
   "classification": {
     "experimental": "Eksperimen",
