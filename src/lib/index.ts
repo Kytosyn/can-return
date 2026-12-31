@@ -1,4 +1,4 @@
-export { scanFromCamera, scanFromImage, getDetector } from "./barcode/scanner";
+export { scanFromCamera, scanFromImage } from "./barcode/scanner";
 export type {
   BarcodeResult,
   ScanOptions,
@@ -26,8 +26,6 @@ export {
 } from "./classifier/packaging-classifier";
 export type {
   PackagingCategory,
-  PackagingMaterial,
-  ClassificationPrediction,
   ClassificationResult,
   ClassifierState,
   ReferenceEmbedding,
