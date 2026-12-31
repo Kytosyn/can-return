@@ -1,9 +1,4 @@
 /// <reference types="vite/client" />
 
-interface ImportMetaEnv {
-  readonly VITE_MAPBOX_TOKEN: string;
-}
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
+// can-return is keyless: it reads no VITE_* environment variables at build
+// time (the map uses CARTO raster tiles and no API token).

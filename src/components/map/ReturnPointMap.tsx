@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import markerIconUrl from "leaflet/dist/images/marker-icon.png";
+import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import type { GeoPosition, ReturnPoint } from "../../lib/return-points/types";
 import { getRvmReportSummary, syncReportsFromApi } from "../../lib/reports/service";
 import { ISSUE_LABELS, type ReportIssueType } from "../../lib/reports/types";
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
-const SG_CENTER: [number, number] = [1.3521, 103.8198];
-
-const MAPBOX_TILE_URL = MAPBOX_TOKEN
-  ? `https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`
-  : null;
+/**
+ * Keyless map stack: Leaflet with CARTO `dark_all` raster tiles.
+ * No API key, no account, no env vars, and no Mapbox GL JS code path.
+ * Leaflet's marker images are imported above so Vite bundles them as local
+ * hashed assets — nothing is fetched from a CDN at runtime, so the map also
+ * renders offline once the PWA has precached them.
+ */
 const CARTO_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const TILE_URL = MAPBOX_TILE_URL || CARTO_TILE_URL;
-const TILE_ATTR = MAPBOX_TILE_URL
-  ? '&copy; <a href="https://www.mapbox.com/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-  : '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>';
+const TILE_ATTR =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>';
+const SG_CENTER: [number, number] = [1.3521, 103.8198];
 
 const STATUS_COLORS: Record<string, string> = {
   RUNNING: "#22c55e", FULL: "#f59e0b", ERROR: "#ef4444", OFFLINE: "#6b7280", MAINTENANCE: "#6b7280",
@@ -26,9 +29,9 @@ const STATUS_LABELS: Record<string, string> = {
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconRetinaUrl: markerIcon2xUrl,
+  iconUrl: markerIconUrl,
+  shadowUrl: markerShadowUrl,
 });
 
 interface Props {
@@ -36,130 +39,7 @@ interface Props {
   userPosition: GeoPosition | null;
 }
 
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch { return false; }
-}
-
 export function ReturnPointMap({ points, userPosition }: Props) {
-  const [useMapbox, setUseMapbox] = useState(() => hasWebGL() && !!MAPBOX_TOKEN);
-
-  if (useMapbox) {
-    return <MapboxMap points={points} userPosition={userPosition} onError={() => setUseMapbox(false)} />;
-  }
-  return <LeafletMap points={points} userPosition={userPosition} />;
-}
-
-// ==================== MAPBOX GL JS (primary) ====================
-
-function MapboxMap({ points, userPosition, onError }: Props & { onError: () => void }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const mbglRef = useRef<any>(null);
-  const [ready, setReady] = useState(false);
-  const [reportSummary, setReportSummary] = useState<Map<string, { count: number; topIssue: ReportIssueType; latest: string }>>(new Map());
-
-  const validPoints = useMemo(() => points.filter((p) => p.latitude && p.longitude), [points]);
-
-  useEffect(() => {
-    syncReportsFromApi().then(() => getRvmReportSummary()).then(setReportSummary).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const mapboxgl = (await import("mapbox-gl")).default;
-        await import("mapbox-gl/dist/mapbox-gl.css");
-        if (cancelled || !containerRef.current) return;
-        mbglRef.current = mapboxgl;
-        if (MAPBOX_TOKEN) mapboxgl.accessToken = MAPBOX_TOKEN;
-
-        const map = new mapboxgl.Map({
-          container: containerRef.current,
-          style: "mapbox://styles/mapbox/dark-v11",
-          center: userPosition ? [userPosition.longitude, userPosition.latitude] : [SG_CENTER[1], SG_CENTER[0]],
-          zoom: 12,
-          attributionControl: false,
-        });
-        map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
-        map.on("error", () => { if (!cancelled) onError(); });
-        map.on("load", () => { if (!cancelled) setReady(true); });
-        mapRef.current = map;
-      } catch { if (!cancelled) onError(); }
-    })();
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; };
-  }, []);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    const mapboxgl = mbglRef.current;
-    if (!map || !ready || !mapboxgl) return;
-
-    const geojson = {
-      type: "FeatureCollection" as const,
-      features: validPoints.map((p) => {
-        const r = reportSummary.get(p.id);
-        return {
-          type: "Feature" as const,
-          properties: { id: p.id, name: p.name, address: p.address, status: p.status || "RUNNING", hours: p.operatingHours || "", distance: p.distanceKm, reportCount: r?.count ?? 0, topIssue: r?.topIssue ?? "" },
-          geometry: { type: "Point" as const, coordinates: [p.longitude, p.latitude] },
-        };
-      }),
-    };
-
-    if (map.getSource("rvms")) {
-      (map.getSource("rvms") as any).setData(geojson);
-    } else {
-      map.addSource("rvms", { type: "geojson", data: geojson, cluster: true, clusterMaxZoom: 15, clusterRadius: 50 });
-      map.addLayer({ id: "clusters", type: "circle", source: "rvms", filter: ["has", "point_count"], paint: { "circle-color": ["step", ["get", "point_count"], "#22c55e", 20, "#f59e0b", 50, "#ef4444"], "circle-radius": ["step", ["get", "point_count"], 18, 20, 24, 50, 32], "circle-stroke-width": 2, "circle-stroke-color": "rgba(255,255,255,0.2)" } });
-      map.addLayer({ id: "cluster-count", type: "symbol", source: "rvms", filter: ["has", "point_count"], layout: { "text-field": "{point_count_abbreviated}", "text-font": ["DIN Offc Pro Medium", "Arial Unicode MS Bold"], "text-size": 13 }, paint: { "text-color": "#fff" } });
-      map.addLayer({ id: "unclustered-point", type: "circle", source: "rvms", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "status"], "RUNNING", "#22c55e", "FULL", "#f59e0b", "ERROR", "#ef4444", "#6b7280"], "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "rgba(255,255,255,0.3)" } });
-
-      map.on("click", "clusters", (e: any) => {
-        const f = map.queryRenderedFeatures(e.point, { layers: ["clusters"] }) as any[];
-        if (!f.length) return;
-        (map.getSource("rvms") as any).getClusterExpansionZoom(f[0].properties.cluster_id, (err: any, zoom: number) => {
-          if (!err && zoom) map.easeTo({ center: f[0].geometry.coordinates, zoom: zoom + 0.5, duration: 400 });
-        });
-      });
-
-      map.on("click", "unclustered-point", (e: any) => {
-        if (!e.features?.length) return;
-        const f = e.features[0];
-        const coords = (f.geometry as any).coordinates.slice();
-        new mapboxgl.Popup({ offset: 12, closeButton: true, closeOnClick: false, maxWidth: "320px" })
-          .setLngLat(coords)
-          .setHTML(buildPopupHtml(f.properties))
-          .addTo(map);
-      });
-
-      map.on("mouseenter", "clusters", () => { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "clusters", () => { map.getCanvas().style.cursor = ""; });
-      map.on("mouseenter", "unclustered-point", () => { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "unclustered-point", () => { map.getCanvas().style.cursor = ""; });
-    }
-
-    if (!userPosition && validPoints.length > 0) {
-      const bounds = new mapboxgl.LngLatBounds();
-      validPoints.forEach((p) => bounds.extend([p.longitude, p.latitude]));
-      map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
-    }
-  }, [ready, validPoints, userPosition, reportSummary]);
-
-  return (
-    <div className="w-full h-80 rounded-2xl overflow-hidden border border-gray-800 relative">
-      <div ref={containerRef} className="w-full h-full" />
-      <Legend />
-    </div>
-  );
-}
-
-// ==================== LEAFLET (fallback) ====================
-
-function LeafletMap({ points, userPosition }: Props) {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
@@ -176,7 +56,7 @@ function LeafletMap({ points, userPosition }: Props) {
     if (!mapRef.current || leafletMap.current) return;
     const center: [number, number] = userPosition ? [userPosition.latitude, userPosition.longitude] : SG_CENTER;
     leafletMap.current = L.map(mapRef.current, { center, zoom: 12, zoomControl: false });
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(leafletMap.current);
+    L.tileLayer(CARTO_TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(leafletMap.current);
     L.control.zoom({ position: "topright" }).addTo(leafletMap.current);
     markersLayer.current = L.layerGroup().addTo(leafletMap.current);
     return () => { leafletMap.current?.remove(); leafletMap.current = null; };
@@ -227,8 +107,6 @@ function LeafletMap({ points, userPosition }: Props) {
     </div>
   );
 }
-
-// ==================== SHARED ====================
 
 function Legend() {
   return (
