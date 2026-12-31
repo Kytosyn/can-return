@@ -142,7 +142,9 @@ API and checks: GET has no wildcard CORS, cross-origin and Origin-less POSTs
 are rejected (403), client-supplied `id`/`createdAt` are ignored, the
 description is capped at 200 chars, an invalid issue is rejected (400), and
 repeated posts eventually return 429 with `Retry-After`. Reports it creates are
-pruned after 7 days.
+pruned after 7 days. `docs/API.md` documents the storage model, the 7-day
+prune, the 2000-report cap, the per-instance rate limit and the residual
+lost-update risk of keeping all reports in one Blob file.
 
 ```bash
 # Check that a user-loaded registry turns barcode confirmation on (offline, fixture)
@@ -232,6 +234,7 @@ public/
 
 docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions
+├── API.md                    # /api/reports: storage, limits, concurrency risk
 └── PRIVACY.md                # Full privacy notice (plain language)
 ```
 
