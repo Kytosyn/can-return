@@ -8,7 +8,18 @@
     "depositMark": "Tanda 10sen",
     "privacyNote": "Semua imbasan berlaku pada peranti anda. Tiada data dimuat naik.",
     "privacyNoteIdentify": "Analisis imej berjalan pada peranti anda. Tiada apa dimuat naik.",
-    "privacyNoteDeposit": "Pengesanan tanda deposit berjalan pada peranti anda. Tiada imej dimuat naik."
+    "privacyNoteDeposit": "Pengesanan tanda deposit berjalan pada peranti anda. Tiada imej dimuat naik.",
+    "identify": "Kenal pasti (eksperimen)"
+  },
+  "live": {
+    "pointAt": "Halakan ke bekas minuman…",
+    "container": "Bekas",
+    "scanning": "Mengimbas…",
+    "experimentalCaveat": "Eksperimen — bukan keputusan BCRS",
+    "depositMark": "Tanda 10c",
+    "depositSuggested": "Dicadangkan",
+    "depositNotFound": "Tidak dijumpai",
+    "depositCaveat": "Dicadangkan — bukan bukti deposit"
   },
   "barcode": {
     "tapToScan": "Ketik \"Mula Mengimbas\" di bawah",
@@ -30,6 +41,7 @@
     "openCamera": "Buka Kamera",
     "uploadPhoto": "Muat Naik Foto",
     "identifyContainer": "Kenal Pasti Bekas",
+    "experimentalNote": "Eksperimen: ini tekaan berdasarkan label ImageNet, bukan keputusan kelayakan BCRS. Imbas kod bar untuk menyemak kelayakan.",
     "privacyNote": "Analisis imej dijalankan sepenuhnya pada peranti anda menggunakan AI — tiada apa dimuat naik."
   },
   "depositMark": {
@@ -45,7 +57,8 @@
   "eligibility": {
     "eligible": "Layak untuk deposit 10 sen",
     "notEligible": "Tidak layak",
-    "uncertain": "Belum didaftarkan (tidak pasti)",
+    "uncertain": "Tidak pasti — semak Tanda Deposit",
+    "uncertainHint": "Tiada dalam daftar produk setempat, jadi kod bar ini tidak dapat mengesahkan apa-apa. Cari Tanda Deposit bulat 10¢ \"SG Return\" pada bekas: bekas yang mempunyai tanda ini telah membayar deposit dan boleh dipulangkan. Layak hanya jika PET, aluminium atau keluli antara 150 ml dan 3 L.",
     "howToRedeem": "Cara menebus 10 sen anda",
     "paylah": "DBS PayLah!:",
     "paylahSteps": "Buka aplikasi → \"QR Saya\" → imbas QR di mesin Return Right.",
@@ -56,6 +69,10 @@
     "findReturnPoints": "Cari Titik Pemulangan"
   },
   "classification": {
+    "experimental": "Eksperimen",
+    "experimentalCaveat": "Eksperimen — tekaan berdasarkan label ImageNet, bukan keputusan kelayakan BCRS. Ia tidak boleh menandakan bekas layak atau tidak. Imbas kod bar untuk semakan kelayakan.",
+    "noMatch": "Tiada padanan bekas yang meyakinkan",
+    "labelProbability": "Kebarangkalian label ImageNet: {{pct}}%",
     "confidence": "Keyakinan: {{pct}}%",
     "eligibleNote": "Jenis bungkusan ini ({{material}}) layak untuk BCRS — jika antara 150ml dan 3L dan mempunyai Tanda Deposit.",
     "notEligibleNote": "Jenis bungkusan ini ({{material}}) <1>tidak diliputi</1> oleh BCRS. Hanya bekas PET plastik, aluminium, dan keluli (150ml–3L) yang layak.",
@@ -74,9 +91,11 @@
     "colorContrast": "Kontras warna",
     "signalsProximity": "Kedekatan isyarat",
     "aboutMark": "Bekas yang layak BCRS mempunyai logo bulatan dengan teks \"10c SG Return\", diletakkan dalam 10mm dari kod bar. Saiz standard ialah ~11mm diameter.",
-    "transitionNote": "Dari 1 Okt 2026, semua minuman berdaftar mesti membawa tanda ini. Semasa tempoh peralihan (Apr–Sep 2026), sesetengah produk layak mungkin belum mempunyainya.",
+    "transitionNote": "Sejak 1 Okt 2026, setiap bekas minuman berdaftar yang dijual di Singapura mesti membawa tanda ini. Tempoh peralihan (1 Apr – 30 Sep 2026) telah tamat.",
+    "caveat": "Dicadangkan — bukan bukti deposit",
+    "suggestedNote": "Tanda mungkin ada, tetapi ini cadangan heuristik — bukan bukti deposit. Imbas kod bar untuk menyemak kelayakan.",
     "likelyEligible": "Bekas ini mungkin layak untuk bayaran balik 10 sen. Bawa ke mana-mana mesin Return Right. Gunakan DBS PayLah! \"QR Saya\" atau kad EZ-Link/SimplyGo anda untuk menerima deposit.",
-    "noMarkNote": "Tiada tanda tidak semestinya bermakna tidak layak. Semasa tempoh peralihan, sesetengah produk didaftarkan tetapi belum menambah tanda. Cuba imbas kod bar untuk semakan muktamad.",
+    "noMarkNote": "Tiada tanda tidak semestinya bermakna tidak layak — penutup atau label rosak mungkin menyembunyikannya. Cuba imbas kod bar, atau semak label bekas untuk tanda bulat 10c SG Return.",
     "scanAgain": "Imbas Semula",
     "findReturnPoints": "Cari Titik Pemulangan"
   },
@@ -126,7 +145,18 @@
     "bcrsInfoText1": "Dari <strong>1 April 2026</strong>, pengeluar minuman di Singapura mesti mendaftarkan bekas yang layak (PET plastik, aluminium, keluli; 150ml–3L) dengan Tanda Deposit.",
     "bcrsInfoText2": "Pengguna membayar deposit 10 sen semasa pembelian dan menuntutnya semula dengan memulangkan bekas di mesin Return Right.",
     "transitionPeriod": "Tempoh peralihan:",
-    "transitionPeriodText": "1 Apr – 30 Sep 2026. Tidak semua produk mungkin membawa tanda ini pada masa ini.",
+    "transitionPeriodText": "1 Apr – 30 Sep 2026 (tamat). Sejak 1 Okt 2026 setiap bekas berdaftar mesti membawa Tanda Deposit.",
+    "registryTitle": "Daftar kelayakan",
+    "registryInstalled": "Daftar produk setempat dipasang",
+    "registryMissing": "Tiada daftar produk pada peranti ini — semakan kod bar memulangkan \"tidak pasti\" dan merujuk anda kepada Tanda Deposit.",
+    "registryEntries": "{{n}} produk",
+    "registryVersion": "Versi {{version}}",
+    "registrySource": "Sumber: {{source}}",
+    "registryLastSynced": "Penyegerakan terakhir: {{when}}",
+    "registryRefresh": "Muat semula daftar",
+    "registryRefreshing": "Memuat semula…",
+    "registryOffline": "Tidak dapat mencapai daftar — memaparkan data cache.",
+    "registryNever": "tidak pernah",
     "language": "Bahasa"
   },
   "privacy": {

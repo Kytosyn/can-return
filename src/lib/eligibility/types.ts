@@ -1,15 +1,38 @@
-export type Material = "pet" | "aluminium" | "steel" | "glass" | "other";
+export type Material = "pet" | "aluminium" | "steel" | "glass" | "carton" | "pouch" | "other";
 
 export type EligibilityVerdict = "eligible" | "not_eligible" | "uncertain";
 
+/**
+ * Why a verdict came out the way it did. Stable machine-readable codes so
+ * tests and the UI don't have to parse the human-readable reason.
+ *
+ * - eligible:                    confirmed registered product, covered material/size, Deposit Mark recorded
+ * - excluded_material:           confirmed exclusion — glass/carton/pouch/other is not regulated
+ * - excluded_size:               confirmed exclusion — outside 150 ml–3 L
+ * - registered_no_mark:          registered but no Deposit Mark on record (post-transition)
+ * - registered_no_mark_transition: registered, transition period (mark not mandatory yet)
+ * - not_in_registry:             a registry is installed, barcode not found → uncertain
+ * - no_registry:                 no registry installed on this device → uncertain
+ * - invalid_barcode:             not a valid GTIN (length or check digit)
+ */
+export type EligibilityCode =
+  | "eligible"
+  | "excluded_material"
+  | "excluded_size"
+  | "registered_no_mark"
+  | "registered_no_mark_transition"
+  | "not_in_registry"
+  | "no_registry"
+  | "invalid_barcode";
+
 export interface DepositMarkEntry {
-  /** EAN-13 or UPC-A barcode */
+  /** EAN-13 / UPC-A / EAN-8 / GTIN-14 barcode (any printed form of the same GTIN matches) */
   barcode: string;
   /** Container material */
   material: Material;
   /** Volume in millilitres */
   volumeMl: number;
-  /** Whether the producer has registered a Deposit Mark */
+  /** Whether the producer's container carries the BCRS Deposit Mark */
   hasDepositMark: boolean;
   /** Brand / product name for display */
   productName?: string;
@@ -21,13 +44,32 @@ export interface EligibilityResult {
   verdict: EligibilityVerdict;
   /** Human-readable reason */
   reason: string;
-  /** The matched DB entry, if any */
+  /** Machine-readable reason code */
+  code?: EligibilityCode;
+  /** The matched registry entry, if any */
   entry?: DepositMarkEntry;
+  /** Canonical 14-digit GTIN the verdict was computed for, when the input was valid */
+  gtin14?: string;
+  /** Whether a product registry with at least one entry is loaded */
+  registryLoaded?: boolean;
 }
 
+/**
+ * A replaceable, versioned product registry.
+ *
+ * Shipped empty (see `public/bcrs-products.json`): no public bulk registry of
+ * BCRS-registered products exists and we do not invent barcodes. Dropping a
+ * real registry file at the same URL with a higher `version` is all that is
+ * needed — no code change.
+ */
 export interface EligibilityDatabase {
+  /** Registry version; a higher version replaces a cached copy */
   version: number;
-  /** ISO 8601 timestamp of last sync */
-  lastSynced: string;
+  /** ISO 8601 timestamp of last sync, or null when the bundled seed is used */
+  lastSynced: string | null;
+  /** Human-readable provenance, shown in Settings */
+  source: string;
+  /** Optional free-text notes from the registry author */
+  notes?: string;
   entries: DepositMarkEntry[];
 }

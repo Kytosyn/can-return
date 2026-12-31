@@ -31,6 +31,12 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
         <p className="text-xs text-gray-500 mt-2 font-mono">{barcode}</p>
       </div>
 
+      {result.verdict === "uncertain" && (
+        <div className="bg-amber-950/60 border border-amber-800 rounded-2xl p-4">
+          <p className="text-sm text-amber-200">{t("eligibility.uncertainHint")}</p>
+        </div>
+      )}
+
       {result.verdict === "eligible" && (
         <div className="bg-blue-950 border border-blue-800 rounded-2xl p-4">
           <h3 className="font-semibold text-blue-300 mb-2">{t("eligibility.howToRedeem")}</h3>

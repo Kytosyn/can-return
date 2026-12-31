@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "source": "seed — no registry installed",
+  "lastSynced": null,
+  "notes": "Replace this file with a real BCRS registered-product registry to enable barcode confirmation. Shape: { version, source, lastSynced, entries: [{ barcode, material: pet|aluminium|steel|glass|carton|pouch|other, volumeMl, hasDepositMark, productName?, producer? }] }. No invented barcodes are shipped; with entries empty every lookup returns \"uncertain\" and points at the 10c SG Return Deposit Mark.",
+  "entries": []
+}
