@@ -26,6 +26,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Locale parity gate (en/zh/ms/ta)
+        run: npm run check:i18n
+
       - name: Typecheck and build
         run: npm run build
 

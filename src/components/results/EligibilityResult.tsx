@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { EligibilityResult as Result } from "../../lib/eligibility/types";
+import { eligibilityReasonMessage } from "../../lib/eligibility/copy";
 
 const verdictKeys = {
   eligible: { bg: "bg-green-950", border: "border-green-800", icon: "✅", color: "text-green-400" },
@@ -18,13 +19,14 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
   const { t } = useTranslation();
   const config = verdictKeys[result.verdict];
   const titleKey = result.verdict === "eligible" ? "eligible" : result.verdict === "not_eligible" ? "notEligible" : "uncertain";
+  const reason = eligibilityReasonMessage(result, (key, options) => t(key, options));
 
   return (
     <div className="flex flex-col gap-4 px-4">
       <div className={`${config.bg} ${config.border} border rounded-2xl p-5 text-center`}>
         <span className="text-4xl block mb-2">{config.icon}</span>
         <h2 className={`text-lg font-bold ${config.color}`}>{t(`eligibility.${titleKey}`)}</h2>
-        <p className="text-sm text-gray-400 mt-2">{result.reason}</p>
+        <p className="text-sm text-gray-400 mt-2">{reason}</p>
         {result.entry?.productName && (
           <p className="text-sm font-medium text-gray-200 mt-1">{result.entry.productName}</p>
         )}

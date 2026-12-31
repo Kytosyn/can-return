@@ -84,11 +84,23 @@ asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
 `index.html`) does not come back with its real content type.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run build` on
-every pull request. On a push to `main`, the `post-deploy` job waits for Vercel's
-production deployment of that commit (GitHub Deployments API, environment
-`Production`) to report success, then runs `npm run check:live` against
-https://can-return.vercel.app.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`, `npm run check:i18n`
+and `npm run build` on every pull request. On a push to `main`, the `post-deploy`
+job waits for Vercel's production deployment of that commit (GitHub Deployments
+API, environment `Production`) to report success, then runs
+`npm run check:live` against https://can-return.vercel.app.
+
+```bash
+# Locale parity gate: en/zh/ms/ta must share the same keys and {{params}}
+npm run check:i18n
+```
+
+`npm run check:i18n` flattens `src/i18n/locales/*.json` and fails when a locale
+is missing a key en has, carries a key en does not, has an empty string, or
+drops/renames a `{{parameter}}`. The eligibility verdict body is rendered from
+`EligibilityResult.code` via `eligibility.codes.<code>` keys (see
+`src/lib/eligibility/copy.ts`); `result.reason` remains the English fallback for
+tests and API consumers.
 
 ```bash
 # Verify the hardened /api/reports endpoint (same-origin, server ids, rate limit)

@@ -78,7 +78,8 @@ export function checkEligibility(
   now: Date = new Date(),
 ): EligibilityResult {
   const norm = normaliseBarcode(barcode);
-  const registryLoaded = db.entries.length > 0;
+  const registryCount = db.entries.length;
+  const registryLoaded = registryCount > 0;
 
   if (!norm.ok || !norm.gtin14) {
     return {
@@ -86,6 +87,7 @@ export function checkEligibility(
       code: "invalid_barcode",
       reason: `That doesn't look like a valid product barcode — ${norm.error ?? "check the digits."} Check the number printed under the barcode and try again.`,
       registryLoaded,
+      registryCount,
     };
   }
 
@@ -98,6 +100,7 @@ export function checkEligibility(
         code: "no_registry",
         gtin14: norm.gtin14,
         registryLoaded,
+        registryCount,
         reason:
           "No product registry is installed on this device, so this barcode can't be confirmed. Look for the circular 10¢ \"SG Return\" Deposit Mark on the container: if it carries the mark, the deposit was paid and the container is returnable.",
       };
@@ -107,6 +110,7 @@ export function checkEligibility(
       code: "not_in_registry",
       gtin14: norm.gtin14,
       registryLoaded,
+      registryCount,
       reason: `This barcode is not in the local product registry (${db.entries.length} products), so it can't be confirmed. It may still carry a 10¢ deposit — check the container for the SG Return Deposit Mark.`,
     };
   }
@@ -118,6 +122,7 @@ export function checkEligibility(
       gtin14: norm.gtin14,
       entry,
       registryLoaded,
+      registryCount,
       reason: `Container material (${entry.material}) is not covered by BCRS. BCRS covers plastic (PET, PP, HDPE and other plastics) and metal (aluminium, steel) containers; glass, cartons and pouches are excluded.`,
     };
   }
@@ -129,6 +134,7 @@ export function checkEligibility(
       gtin14: norm.gtin14,
       entry,
       registryLoaded,
+      registryCount,
       reason: `Container size (${entry.volumeMl} ml) is outside the 150 ml–3 L BCRS range.`,
     };
   }
@@ -142,6 +148,7 @@ export function checkEligibility(
         gtin14: norm.gtin14,
         entry,
         registryLoaded,
+        registryCount,
         reason: `${name} is registered but has no Deposit Mark on record yet. During the transition period (1 Apr – 30 Sep 2026) it should still be returnable — check the container for the mark.`,
       };
     }
@@ -151,6 +158,7 @@ export function checkEligibility(
       gtin14: norm.gtin14,
       entry,
       registryLoaded,
+      registryCount,
       reason: `${name} is registered but has no Deposit Mark on record. Since 1 Oct 2026 every regulated container must carry the SG Return mark — check the container; if the mark is missing, ask the retailer.`,
     };
   }
@@ -161,6 +169,7 @@ export function checkEligibility(
     gtin14: norm.gtin14,
     entry,
     registryLoaded,
+    registryCount,
     reason: `${entry.productName ?? "This container"} is in the BCRS registry and carries a 10¢ deposit. Return it to any Return Right reverse vending machine.`,
   };
 }

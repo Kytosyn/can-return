@@ -201,4 +201,12 @@ describe("checkEligibility verdicts", () => {
       expect(result.reason, material).toMatch(/10¢ deposit/);
     }
   });
+
+  it("records the registry entry count on every verdict (t_4ae791c9)", () => {
+    const e = entry("pet", 500);
+    expect(checkEligibility(e.barcode, db([e]), NOW).registryCount).toBe(1);
+    expect(checkEligibility(ean13("957501999999"), db([e, entry("pp", 500)]), NOW).registryCount).toBe(2);
+    expect(checkEligibility(e.barcode, db([]), NOW).registryCount).toBe(0);
+    expect(checkEligibility("12345", db([e]), NOW).registryCount).toBe(1);
+  });
 });
