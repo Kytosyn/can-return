@@ -122,7 +122,10 @@
     "statusFull": "Penuh",
     "statusError": "Ralat",
     "statusOffline": "Luar Talian",
-    "statusMaintenance": "Penyelenggaraan"
+    "statusMaintenance": "Penyelenggaraan",
+    "dataStale": "Data mesin langsung tidak dapat dicapai sekarang — memaparkan salinan terakhir yang disimpan, jadi ketersediaan dan status mungkin lapuk.",
+    "showAll": "Tunjukkan semua {{count}} titik pemulangan",
+    "attribution": "Data titik pemulangan: BCRS BTS (bts.bcrs.sg), titik akhir tidak rasmi — tidak berkaitan dengan pengendali BCRS. Jubin peta © penyumbang OpenStreetMap, © CARTO."
   },
   "settings": {
     "title": "Tetapan",

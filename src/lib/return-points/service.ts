@@ -4,8 +4,11 @@ import type { GeoPosition, ReturnPoint, ReturnPointsCache } from "./types";
 const CACHE_KEY = "bcrs:return-points";
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-// BCRS BTS backend — same API that powers the official Return Right map
-// at https://returnright.sg/p/find-my-nearest-rvm
+// Upstream: BCRS BTS (bts.bcrs.sg/api/v1) — the same data source that powers
+// the official Return Right "find my nearest RVM" map (returnright.sg). It is
+// an unofficial, undocumented endpoint with no SLA, so the bundled snapshot
+// (public/rvm-locations.json) is kept as an offline fallback and any fallback
+// result is flagged `stale` for the UI.
 const API_BASE = "https://bts.bcrs.sg/api/v1";
 
 /**
@@ -96,27 +99,39 @@ async function loadStaticFallback(): Promise<ReturnPoint[]> {
  */
 export async function loadReturnPoints(): Promise<ReturnPointsCache> {
   const cached = await get<ReturnPointsCache>(CACHE_KEY);
+  const cachedPoints = cached && Array.isArray(cached.points) && cached.points.length > 0 ? cached.points : null;
 
-  if (cached) {
+  if (cached && cachedPoints) {
     const age = Date.now() - new Date(cached.lastSynced).getTime();
     if (age < CACHE_MAX_AGE_MS) {
-      return cached;
+      return { ...cached, source: "cache", stale: false };
     }
   }
 
   try {
     const points = await fetchReturnPoints();
+    if (points.length === 0) throw new Error("empty upstream response");
     const fresh: ReturnPointsCache = {
       lastSynced: new Date().toISOString(),
       points,
+      source: "network",
+      stale: false,
     };
     await set(CACHE_KEY, fresh);
     return fresh;
   } catch {
-    if (cached) return cached;
-    // Use the static scraped data as offline fallback
+    if (cached && cachedPoints) {
+      // Stale cache beats an empty screen — but say so.
+      return { ...cached, points: cachedPoints, source: "cache", stale: true };
+    }
+    // Use the bundled snapshot as the offline fallback
     const fallback = await loadStaticFallback();
-    return { lastSynced: new Date().toISOString(), points: fallback };
+    return {
+      lastSynced: new Date().toISOString(),
+      points: fallback,
+      source: "snapshot",
+      stale: true,
+    };
   }
 }
 
@@ -170,14 +185,25 @@ export function sortByDistance(
 }
 
 /**
- * Filter return points by postal code prefix (first 2 digits = sector).
+ * Filter return points by Singapore postal code.
+ *
+ * An exact 6-digit match wins; if no machine sits at that block we widen to the
+ * 3-digit postal sector (the delivery district) rather than the old 2-digit
+ * prefix, which spanned unrelated districts.
  */
 export function filterByPostal(
   points: ReturnPoint[],
   postalCode: string,
 ): ReturnPoint[] {
-  const prefix = postalCode.replace(/\s/g, "").slice(0, 2);
-  return points.filter((p) => p.postalCode.replace(/\s/g, "").startsWith(prefix));
+  const digits = String(postalCode ?? "").replace(/\D/g, "");
+  if (digits.length < 3) return points;
+  const norm = (p: ReturnPoint) => String(p.postalCode ?? "").replace(/\D/g, "");
+  if (digits.length === 6) {
+    const exact = points.filter((p) => norm(p) === digits);
+    if (exact.length > 0) return exact;
+  }
+  const sector = digits.slice(0, 3);
+  return points.filter((p) => norm(p).startsWith(sector));
 }
 
 /**

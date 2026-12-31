@@ -19,7 +19,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,json,wasm}"],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.returnright\.sg\/.*/i,
+            urlPattern: /^https:\/\/bts\.bcrs\.sg\/.*/i,
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "return-points-api",

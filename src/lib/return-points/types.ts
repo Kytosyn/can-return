@@ -20,7 +20,13 @@ export interface ReturnPoint {
 export interface ReturnPointsCache {
   lastSynced: string;
   points: ReturnPoint[];
+  /** Where this copy came from: live API, on-device cache, or the bundled snapshot */
+  source?: ReturnPointsSource;
+  /** True when the live upstream could not be reached — data may be stale */
+  stale?: boolean;
 }
+
+export type ReturnPointsSource = "network" | "cache" | "snapshot";
 
 export interface GeoPosition {
   latitude: number;
