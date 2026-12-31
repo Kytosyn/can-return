@@ -53,7 +53,18 @@ npm run build
 
 # Preview production build
 npm run preview
+
+# Verify the live deploy (content types, manifest icons, data files, API)
+# Defaults to https://can-return.vercel.app; pass another base URL to override
+npm run check:live
+npm run check:live -- https://your-preview.vercel.app
 ```
+
+`npm run check:live` asserts content types and payloads, not just HTTP status
+codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
+asset still answers `200 text/html`; this script fails if any asset (app icons,
+favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
+`index.html`) does not come back with its real content type.
 
 ### Capacitor (Android/iOS)
 
