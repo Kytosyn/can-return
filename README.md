@@ -66,6 +66,18 @@ asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
 `index.html`) does not come back with its real content type.
 
+```bash
+# Verify the hardened /api/reports endpoint (same-origin, server ids, rate limit)
+npm run check:reports-api
+```
+
+`npm run check:reports-api` posts a few `check-api-test` reports to the live
+API and checks: GET has no wildcard CORS, cross-origin and Origin-less POSTs
+are rejected (403), client-supplied `id`/`createdAt` are ignored, the
+description is capped at 200 chars, an invalid issue is rejected (400), and
+repeated posts eventually return 429 with `Retry-After`. Reports it creates are
+pruned after 7 days.
+
 ### Capacitor (Android/iOS)
 
 ```bash
@@ -137,6 +149,11 @@ This app is designed for privacy by default:
 - No barcode, photo, or location data is ever sent to a server.
 - The eligibility database is synced as a bulk file once per day — individual
   scans are never transmitted.
+- RVM issue reports are saved on your device first. Sharing a report with the
+  public community board is opt-in (Settings → Share reports, off by default)
+  and needs a confirmation tap for each report; shared reports are anonymous
+  (machine ID, issue type, optional text up to 200 chars) and expire after
+  7 days. Nothing is uploaded silently.
 - No accounts, cookies, analytics, or ad SDKs.
 - Full details in `docs/PRIVACY.md` and the in-app Settings → Privacy Notice.
 

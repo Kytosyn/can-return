@@ -12,8 +12,6 @@ export interface RvmReport {
   issue: ReportIssueType;
   description?: string;
   createdAt: string;
-  /** Whether this report has been confirmed by other users */
-  confirmations: number;
 }
 
 export interface ReportSubmission {
@@ -21,6 +19,15 @@ export interface ReportSubmission {
   issue: ReportIssueType;
   description?: string;
 }
+
+export type ShareBlockReason = "not-opted-in" | "not-confirmed" | "not-found";
+
+export type ShareResult =
+  | { status: "shared"; report: RvmReport }
+  | { status: "blocked"; reason: ShareBlockReason }
+  | { status: "error"; reason: "network" | "rate-limited" | "rejected" | "server"; httpStatus?: number };
+
+export const MAX_DESCRIPTION_LEN = 200;
 
 export const ISSUE_LABELS: Record<ReportIssueType, { label: string; icon: string; color: string }> = {
   full: { label: "Machine Full", icon: "🔴", color: "#ef4444" },
