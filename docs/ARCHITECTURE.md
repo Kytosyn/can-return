@@ -208,7 +208,8 @@ remains the empty seed.
 ```typescript
 interface DepositMarkEntry {
   barcode: string;        // EAN-13 or UPC-A
-  material: "pet" | "aluminium" | "steel" | "glass" | "other";
+  material: "pet" | "pp" | "hdpe" | "ldpe" | "other_plastic" | "aluminium" | "steel" | "glass" | "carton" | "pouch" | "other";
+  // plastics and metals are covered; glass, carton, pouch and other are excluded
   volumeMl: number;       // 150–3000 for BCRS range
   hasDepositMark: boolean;
   productName?: string;

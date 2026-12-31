@@ -2,6 +2,6 @@
   "version": 2,
   "source": "seed — no registry installed",
   "lastSynced": null,
-  "notes": "Replace this file with a real BCRS registered-product registry to enable barcode confirmation. Shape: { version, source, lastSynced, entries: [{ barcode, material: pet|aluminium|steel|glass|carton|pouch|other, volumeMl, hasDepositMark, productName?, producer? }] }. No invented barcodes are shipped; with entries empty every lookup returns \"uncertain\" and points at the 10c SG Return Deposit Mark.",
+  "notes": "Replace this file with a real BCRS registered-product registry to enable barcode confirmation. Shape: { version, source, lastSynced, entries: [{ barcode, material: pet|pp|hdpe|ldpe|other_plastic|aluminium|steel|glass|carton|pouch|other, volumeMl, hasDepositMark, productName?, producer? }] }. BCRS covers every plastic (pet, pp, hdpe, ldpe, other_plastic) and metal (aluminium, steel) container of 150-3000 ml; glass, carton, pouch and other are excluded. Unknown material strings are dropped by validation. No invented barcodes are shipped; with entries empty every lookup returns \"uncertain\" and points at the 10c SG Return Deposit Mark.",
   "entries": []
 }

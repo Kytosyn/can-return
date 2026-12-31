@@ -21,7 +21,21 @@ export const MARK_MANDATORY_FROM = new Date("2026-10-01T00:00:00+08:00");
 export const SEED_REGISTRY_VERSION = 2;
 export const MIN_TRUSTED_REGISTRY_VERSION = 2;
 
-const COVERED_MATERIALS = new Set(["pet", "aluminium", "steel"]);
+/**
+ * BCRS covers any plastic or metal container (Resource Sustainability
+ * (Beverage Container Return Scheme) Regulations 2026, reg 3): PET, PP, HDPE,
+ * LDPE and other plastics, plus aluminium and steel. Glass, beverage cartons,
+ * pouches and unclassified "other" packaging are excluded.
+ */
+const COVERED_MATERIALS = new Set([
+  "pet",
+  "pp",
+  "hdpe",
+  "ldpe",
+  "other_plastic",
+  "aluminium",
+  "steel",
+]);
 
 export function isCoveredMaterial(material: string): boolean {
   return COVERED_MATERIALS.has(material);
@@ -51,7 +65,8 @@ export function findRegistryEntry(
  *     mark + material + size is the eligibility signal.
  *   - No registry installed on this device ⇒ `uncertain` (no_registry).
  *   - `not_eligible` only for confirmed exclusions: material not covered
- *     (glass/carton/pouch/other) or volume outside 150 ml–3 L.
+ *     (glass/carton/pouch/other — all plastics and metals are covered) or
+ *     volume outside 150 ml–3 L.
  *   - Registered but no mark on record ⇒ `uncertain` (with transition-aware copy).
  *   - `eligible` only when a registry entry confirms material, size and the mark.
  *
@@ -103,7 +118,7 @@ export function checkEligibility(
       gtin14: norm.gtin14,
       entry,
       registryLoaded,
-      reason: `Container material (${entry.material}) is not covered by BCRS. Only PET plastic, aluminium and steel containers are eligible.`,
+      reason: `Container material (${entry.material}) is not covered by BCRS. BCRS covers plastic (PET, PP, HDPE and other plastics) and metal (aluminium, steel) containers; glass, cartons and pouches are excluded.`,
     };
   }
 

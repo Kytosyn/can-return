@@ -3,8 +3,10 @@
 **Check if your drink container carries a 10-cent BCRS deposit — and find the nearest return machine in Singapore.**
 
 Singapore's Beverage Container Return Scheme (BCRS) launches 1 April 2026.
-Consumers pay a 10-cent deposit on eligible PET plastic, aluminium, and steel
-containers (150ml–3L) and reclaim it at Return Right reverse vending machines.
+Consumers pay a 10-cent deposit on eligible plastic (PET, HDPE, PP and other
+plastics) and metal (aluminium, steel) containers (150ml–3L) and reclaim it at
+Return Right reverse vending machines. Glass, beverage cartons and pouches are
+not covered.
 
 **Can Return?** helps you instantly check whether a container is eligible, and
 finds the nearest RVM to return it.
