@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest";
-import { validateRegistry } from "./sync";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const storage = vi.hoisted(() => {
+  const state: { saved: unknown } = { saved: null };
+  return {
+    state,
+    load: vi.fn(async () => state.saved),
+    save: vi.fn(async (value: unknown) => {
+      state.saved = value;
+    }),
+  };
+});
+
+vi.mock("../storage/local", () => ({
+  loadEligibilityDb: storage.load,
+  saveEligibilityDb: storage.save,
+}));
+
+import { syncEligibilityRegistry, validateRegistry } from "./sync";
 
 function ean13(base12: string): string {
   const sum = base12
@@ -68,5 +85,155 @@ describe("validateRegistry material schema", () => {
     };
     const db = validateRegistry(doc);
     expect(db!.entries.map((e) => e.material)).toEqual(["pp", "pet", "hdpe"]);
+  });
+
+  it("drops duplicate GTIN rows (any printed form) and keeps the first", () => {
+    const first = row("pet", { barcode: "0036000291452" });
+    const dupUpca = row("pp", { barcode: "036000291452" });
+    const db = validateRegistry({ version: 2, entries: [first, dupUpca] });
+    expect(db!.entries).toHaveLength(1);
+    expect(db!.entries[0].material).toBe("pet");
+  });
+});
+
+// --- syncEligibilityRegistry: cache / network / seed behaviour -------------
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
+
+function cachedDb(version: number, entries: unknown[], lastSynced: string): ReturnType<typeof validateRegistry> & object {
+  const db = validateRegistry({ version, source: "cached registry", lastSynced, entries });
+  if (!db) throw new Error("test fixture did not validate");
+  return db;
+}
+
+function stubRemote(doc: unknown, ok = true) {
+  const fetchMock = vi.fn(async () => ({
+    ok,
+    status: ok ? 200 : 503,
+    json: async () => doc,
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("syncEligibilityRegistry", () => {
+  beforeEach(() => {
+    storage.state.saved = null;
+    storage.load.mockClear();
+    storage.save.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("serves a fresh cached registry without going to the network", async () => {
+    storage.state.saved = cachedDb(2, [row("pet")], hoursAgo(1));
+    const fetchMock = stubRemote({ version: 3, entries: [row("pp")] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.version).toBe(2);
+    expect(db.entries.map((e) => e.material)).toEqual(["pet"]);
+    expect(status.origin).toBe("cache");
+    expect(status.offline).toBe(false);
+    expect(status.installed).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("replaces a stale device registry when the remote version is higher", async () => {
+    const cached = cachedDb(2, [row("pet")], hoursAgo(48));
+    storage.state.saved = cached;
+    stubRemote({ version: 3, source: "test registry", entries: [row("pp"), row("hdpe")] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.version).toBe(3);
+    expect(db.entries.map((e) => e.material)).toEqual(["pp", "hdpe"]);
+    expect(status.origin).toBe("network");
+    expect(status.offline).toBe(false);
+    expect(db.lastSynced).not.toBe(cached.lastSynced);
+    expect(Number.isFinite(Date.parse(db.lastSynced!))).toBe(true);
+    expect(storage.save).toHaveBeenCalledTimes(1);
+    expect((storage.state.saved as { version: number }).version).toBe(3);
+  });
+
+  it("never downgrades to an older remote registry version", async () => {
+    storage.state.saved = cachedDb(3, [row("pet")], hoursAgo(48));
+    stubRemote({ version: 2, entries: [row("pp")] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.version).toBe(3);
+    expect(db.entries.map((e) => e.material)).toEqual(["pet"]);
+    expect(status.origin).toBe("cache");
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  it("refetches even a fresh cache when force is true", async () => {
+    storage.state.saved = cachedDb(2, [row("pet")], hoursAgo(1));
+    const fetchMock = stubRemote({ version: 3, entries: [row("hdpe")] });
+
+    const { db, status } = await syncEligibilityRegistry({ force: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(db.version).toBe(3);
+    expect(db.entries.map((e) => e.material)).toEqual(["hdpe"]);
+    expect(status.origin).toBe("network");
+  });
+
+  it("an empty remote seed keeps lastSynced null and is not cached", async () => {
+    stubRemote({ version: 2, source: "seed — no registry installed", entries: [] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.entries).toEqual([]);
+    expect(db.lastSynced).toBeNull();
+    expect(status.origin).toBe("seed");
+    expect(status.installed).toBe(false);
+    expect(status.entries).toBe(0);
+    expect(status.lastSynced).toBeNull();
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  it("an empty remote seed never replaces a registry already on the device", async () => {
+    storage.state.saved = cachedDb(2, [row("pet")], hoursAgo(48));
+    stubRemote({ version: 2, entries: [] });
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.entries.map((e) => e.material)).toEqual(["pet"]);
+    expect(status.origin).toBe("cache");
+    expect(status.installed).toBe(true);
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a stale cache offline and flags it stale + offline", async () => {
+    storage.state.saved = cachedDb(2, [row("pp")], hoursAgo(48));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network unreachable");
+      }),
+    );
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.entries.map((e) => e.material)).toEqual(["pp"]);
+    expect(status.origin).toBe("cache");
+    expect(status.offline).toBe(true);
+    expect(status.error).toContain("network unreachable");
+  });
+
+  it("falls back to the empty seed offline when nothing is cached", async () => {
+    stubRemote({}, false); // HTTP 503
+
+    const { db, status } = await syncEligibilityRegistry();
+
+    expect(db.entries).toEqual([]);
+    expect(db.lastSynced).toBeNull();
+    expect(status.origin).toBe("seed");
+    expect(status.offline).toBe(true);
+    expect(status.error).toContain("503");
   });
 });
