@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "Point at a beverage container…",
+    "pointAtNext": "Point at the next container…",
+    "nextContainer": "Scanning for the next container…",
+    "scanNext": "Scan next",
     "container": "Container",
     "scanning": "Scanning…",
     "experimentalCaveat": "Experimental — not a BCRS verdict",
