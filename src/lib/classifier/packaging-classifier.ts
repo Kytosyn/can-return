@@ -1,6 +1,7 @@
 import type {
   PackagingCategory,
   PackagingMaterial,
+  ClassificationPrediction,
   ClassificationResult,
   ClassifierState,
 } from "./types";
@@ -11,7 +12,6 @@ const CATEGORY_META: Record<
   PackagingCategory,
   { material: PackagingMaterial; label: string }
 > = {
-  "can/aluminium": { material: "aluminium", label: "Aluminium Can" },
   "can/steel": { material: "steel", label: "Steel Can" },
   "bottle/plastic": { material: "pet", label: "Plastic Bottle (PET)" },
   "bottle/glass": { material: "glass", label: "Glass Bottle" },
@@ -24,12 +24,18 @@ const CATEGORY_META: Record<
  * trained on ImageNet-1k) mapped to a packaging category.
  *
  * This is a heuristic label map, NOT a trained BCRS classifier:
- *  - ImageNet has no "aluminium drinks can" class, so cans other than
- *    "milk can" cannot be recognised. That limitation is surfaced in the UI.
+ *  - ImageNet-1k has no drinks-can class, so a drinks can cannot be identified
+ *    from an ImageNet label. "milk can" is the only can class and maps to
+ *    can/steel; there is no aluminium can category for that reason.
  *  - Some classes are ambiguous in the real world (beer bottles can be glass
  *    or aluminium; "pop bottle" is usually PET).
- *  - The probabilities are ImageNet class probabilities, not calibrated
- *    packaging probabilities.
+ *  - The probabilities are pretrained ImageNet class probabilities, not
+ *    calibrated packaging probabilities.
+ *
+ * Every PackagingCategory must have at least one source ImageNet class here,
+ * and no class may contradict the category's material:
+ * `npm run check:classifier-map` enforces both
+ * (`scripts/check-classifier-map.mjs`).
  *
  * Reference embeddings computed from labelled container photos are still the
  * intended long-term path; until they exist this map is the only signal and
@@ -45,11 +51,19 @@ const IMAGENET_CLASS_TO_CATEGORY: Record<string, PackagingCategory> = {
 };
 
 /**
- * Minimum ImageNet probability for a mapped label to count as a match.
- * Uncalibrated heuristic: top-10 always contains something, so a low-probability
- * mapped label is treated as "no confident match" instead of a guess.
+ * Confidence bar for trusting the model's top-1 ImageNet label as a container
+ * guess. A mapped label anywhere else in the top-K is never accepted, no
+ * matter how high its probability: MobileNet's top-10 on an ordinary object
+ * photo almost always contains "water bottle" or "beer bottle" somewhere in
+ * the 3–10% band, and a 5% top-10 hit must not be shown as the container type.
+ *
+ * UNCALIBRATED: 0.15 is a heuristic bar, not measured against labelled
+ * container photos. It is expected to be replaced by a fixture measurement
+ * (requested in t_e2acc0c7, whose fixtures currently measure the SG Return
+ * deposit mark, not this ImageNet classifier bar) before `materialHint` is
+ * wired into any verdict.
  */
-const MIN_MATCH_PROBABILITY = 0.05;
+export const CONFIDENT_MATCH_PROBABILITY = 0.15;
 
 const TOP_K = 10;
 
@@ -64,6 +78,108 @@ export const MOBILENET_MODEL_URL =
   "https://storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224/model.json";
 /** Input range of the GCS-hosted model (TF-Hub classification signature). */
 export const MOBILENET_INPUT_RANGE: [number, number] = [0, 1];
+
+// --- Pure prediction mapping ---
+
+export interface RawPrediction {
+  className: string;
+  probability: number;
+}
+
+/**
+ * Turn raw MobileNet top-K ImageNet predictions into a ClassificationResult.
+ *
+ * Pure and model-free so it can be unit-tested with no model and no DOM;
+ * `classifyPackaging` just calls it.
+ *
+ * Decision rule: accept a container guess only when the model's top-1 label
+ * (`rawTop[0]`) is a mapped ImageNet class AND its probability is at least
+ * CONFIDENT_MATCH_PROBABILITY. A mapped label lower in the top-K is never a
+ * match. `predictions` (top 3 mapped) and `rawTop` are still filled in for
+ * transparency, even when unmatched.
+ */
+export function mapPredictions(rawTop: RawPrediction[]): ClassificationResult {
+  const rawTopCopy = rawTop.map((p) => ({
+    className: p.className,
+    probability: p.probability,
+  }));
+
+  const byCategory = new Map<
+    PackagingCategory,
+    { confidence: number; imagenetClass: string }
+  >();
+  for (const pred of rawTopCopy) {
+    const category = IMAGENET_CLASS_TO_CATEGORY[pred.className];
+    if (!category) continue;
+    const existing = byCategory.get(category);
+    if (!existing || pred.probability > existing.confidence) {
+      byCategory.set(category, {
+        confidence: pred.probability,
+        imagenetClass: pred.className,
+      });
+    }
+  }
+
+  const predictions: ClassificationPrediction[] = Array.from(byCategory.entries())
+    .map(([category, v]) => ({
+      category,
+      confidence: v.confidence,
+      imagenetClass: v.imagenetClass,
+    }))
+    .sort((a, b) => b.confidence - a.confidence);
+
+  const unmatched = (reason: string): ClassificationResult => ({
+    experimental: true,
+    matched: false,
+    source: "mobilenet-v2-imagenet-1k",
+    category: null,
+    label: null,
+    confidence: 0,
+    predictions: predictions.slice(0, 3),
+    materialHint: null,
+    rawTop: rawTopCopy,
+    reason,
+  });
+
+  const top = rawTopCopy[0];
+  if (!top) {
+    return unmatched(
+      "The model returned no ImageNet labels — this photo cannot be classified as a container this build recognises. Experimental guess only.",
+    );
+  }
+
+  const topPct = `${Math.round(top.probability * 100)}%`;
+  const topCategory = IMAGENET_CLASS_TO_CATEGORY[top.className];
+
+  if (!topCategory) {
+    return unmatched(
+      `The model's top ImageNet label is "${top.className}" (${topPct}) — not a container this build can classify. Experimental guess only.`,
+    );
+  }
+
+  if (top.probability < CONFIDENT_MATCH_PROBABILITY) {
+    return unmatched(
+      `The model's top ImageNet label is "${top.className}" at ${topPct}, below the ${Math.round(
+        CONFIDENT_MATCH_PROBABILITY * 100,
+      )}% confidence bar — not a container this build can confidently classify. Experimental guess only.`,
+    );
+  }
+
+  const meta = CATEGORY_META[topCategory];
+
+  return {
+    experimental: true,
+    matched: true,
+    source: "mobilenet-v2-imagenet-1k",
+    category: topCategory,
+    label: meta.label,
+    confidence: top.probability,
+    predictions: predictions.slice(0, 3),
+    materialHint: meta.material,
+    rawTop: rawTopCopy,
+    reason: `Experimental guess from the ImageNet label "${top.className}". Not a BCRS eligibility verdict.`,
+  };
+}
 
 // --- Singleton state ---
 
@@ -147,78 +263,25 @@ export async function computeEmbedding(
 /**
  * Experimental container guess from real pretrained ImageNet labels.
  *
- * No random vectors: output is the MobileNet v2 ImageNet softmax, mapped through
- * IMAGENET_CLASS_TO_CATEGORY above. Always marked `experimental: true` and
- * carries no BCRS eligibility field — callers must not use it for a verdict.
+ * No random vectors: output is the MobileNet v2 ImageNet softmax, mapped by
+ * `mapPredictions()` through IMAGENET_CLASS_TO_CATEGORY above. Only the top-1
+ * label is trusted, and only at >= CONFIDENT_MATCH_PROBABILITY. Always marked
+ * `experimental: true` and carries no BCRS eligibility field — callers must
+ * not use it for a verdict.
  */
 export async function classifyPackaging(
   image: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
 ): Promise<ClassificationResult> {
   if (!state.ready) throw new Error("Classifier not initialised — call initClassifier() first");
 
-  const classified: Array<{ className: string; probability: number }> =
-    await mobilenetModel.classify(image, TOP_K);
+  const classified: RawPrediction[] = await mobilenetModel.classify(image, TOP_K);
 
-  const rawTop = classified.map((p) => ({
-    className: p.className,
-    probability: p.probability,
-  }));
-
-  const byCategory = new Map<
-    PackagingCategory,
-    { confidence: number; imagenetClass: string }
-  >();
-  for (const pred of rawTop) {
-    const category = IMAGENET_CLASS_TO_CATEGORY[pred.className];
-    if (!category || pred.probability < MIN_MATCH_PROBABILITY) continue;
-    const existing = byCategory.get(category);
-    if (!existing || pred.probability > existing.confidence) {
-      byCategory.set(category, {
-        confidence: pred.probability,
-        imagenetClass: pred.className,
-      });
-    }
-  }
-
-  if (byCategory.size === 0) {
-    return {
-      experimental: true,
-      matched: false,
-      source: "mobilenet-v2-imagenet-1k",
-      category: null,
-      label: null,
-      confidence: 0,
-      predictions: [],
-      materialHint: null,
-      rawTop,
-      reason:
-        "No ImageNet label matched a beverage container. This is an experimental guess only.",
-    };
-  }
-
-  const predictions = Array.from(byCategory.entries())
-    .map(([category, v]) => ({
-      category,
-      confidence: v.confidence,
-      imagenetClass: v.imagenetClass,
-    }))
-    .sort((a, b) => b.confidence - a.confidence);
-
-  const best = predictions[0];
-  const meta = CATEGORY_META[best.category];
-
-  return {
-    experimental: true,
-    matched: true,
-    source: "mobilenet-v2-imagenet-1k",
-    category: best.category,
-    label: meta.label,
-    confidence: best.confidence,
-    predictions: predictions.slice(0, 3),
-    materialHint: meta.material,
-    rawTop,
-    reason: `Experimental guess from the ImageNet label "${best.imagenetClass}". Not a BCRS eligibility verdict.`,
-  };
+  return mapPredictions(
+    classified.map((p) => ({
+      className: p.className,
+      probability: p.probability,
+    })),
+  );
 }
 
 // --- Utilities ---

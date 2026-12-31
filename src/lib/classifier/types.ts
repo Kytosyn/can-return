@@ -2,17 +2,20 @@
  * Packaging categories for BCRS eligibility classification.
  *
  * Each category maps to a BCRS material type:
- *   can/aluminium  → aluminium
- *   can/steel      → steel
- *   bottle/plastic → pet
- *   bottle/glass   → glass (not covered by BCRS)
+ *   can/steel       → steel
+ *   bottle/plastic  → pet
+ *   bottle/glass    → glass (not covered by BCRS)
  *   packet/tetrapak → other (not covered by BCRS)
+ *
+ * There is deliberately no "can/aluminium" category: ImageNet-1k has no
+ * drinks-can class and no ImageNet class maps to an aluminium can, so such a
+ * category could never be reached from the on-device model. A drinks can
+ * cannot be identified from an ImageNet label.
  *
  * NOTE: a visual guess is NOT an eligibility verdict. Eligibility comes from
  * the barcode lookup (`checkEligibility`), never from this module.
  */
 export type PackagingCategory =
-  | "can/aluminium"
   | "can/steel"
   | "bottle/plastic"
   | "bottle/glass"
@@ -35,17 +38,24 @@ export interface ClassificationResult {
    * surfaced as experimental. It must never change an eligibility verdict.
    */
   experimental: true;
-  /** True when at least one top-K ImageNet label mapped to a packaging category. */
+  /**
+   * True only when the model's top-1 ImageNet label maps to a packaging
+   * category and its probability is at least CONFIDENT_MATCH_PROBABILITY
+   * (0.15). A mapped label lower in the top-K is never a match.
+   */
   matched: boolean;
   /** Provenance of the signal (real pretrained model, documented in README). */
   source: "mobilenet-v2-imagenet-1k";
-  /** Best-mapped packaging category, or null when nothing matched. */
+  /** Top-1-mapped packaging category when matched, or null otherwise. */
   category: PackagingCategory | null;
   /** Human-readable label, or null when nothing matched. */
   label: string | null;
-  /** Probability of the best-mapped ImageNet class (0–1), 0 when unmatched. */
+  /** Probability of the top-1-mapped ImageNet class (0–1), 0 when unmatched. */
   confidence: number;
-  /** Mapped categories sorted by confidence (top 3). */
+  /**
+   * Mapped categories sorted by confidence (top 3). Kept for transparency even
+   * when unmatched — a mapped label below the bar is never a match.
+   */
   predictions: ClassificationPrediction[];
   /** Material hint derived from the guess, or null when unmatched. */
   materialHint: PackagingMaterial | null;
