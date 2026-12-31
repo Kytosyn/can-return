@@ -57,10 +57,11 @@ export interface EligibilityResult {
 /**
  * A replaceable, versioned product registry.
  *
- * Shipped empty (see `public/bcrs-products.json`): no public bulk registry of
- * BCRS-registered products exists and we do not invent barcodes. Dropping a
- * real registry file at the same URL with a higher `version` is all that is
- * needed — no code change.
+ * The bundled one (`public/bcrs-products.json`) is an empty seed: no public bulk
+ * registry of BCRS-registered products exists and we do not invent barcodes. A
+ * real registry can be dropped at the same URL with a higher `version`, or the
+ * user can load a registry JSON file from their device in Settings → Load
+ * product registry (see `import.ts`).
  */
 export interface EligibilityDatabase {
   /** Registry version; a higher version replaces a cached copy */

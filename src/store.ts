@@ -5,7 +5,8 @@ import type { GeoPosition, ReturnPoint, ReturnPointsCache } from "./lib/return-p
 import type { ClassificationResult } from "./lib/classifier/types";
 import type { DepositMarkDetection } from "./lib/deposit-mark/types";
 import { checkEligibility, getSeedDatabase } from "./lib/eligibility/matcher";
-import { syncEligibilityRegistry, type RegistryStatus } from "./lib/eligibility/sync";
+import { installImportedRegistry, syncEligibilityRegistry, type RegistryStatus } from "./lib/eligibility/sync";
+import { parseRegistryFile, type RegistryImportOutcome } from "./lib/eligibility/import";
 import { normaliseBarcode } from "./lib/barcode/gtin";
 import { loadReturnPoints, sortByDistance, filterByPostal } from "./lib/return-points/service";
 import { addScanRecord } from "./lib/storage/local";
@@ -35,6 +36,13 @@ interface AppState {
   // Actions
   initDb: () => Promise<void>;
   refreshRegistry: () => Promise<RegistryStatus | null>;
+  /**
+   * Load a product registry the user picked from a file (Settings → Load
+   * product registry). Refuses untrustworthy files and leaves the current
+   * registry untouched; on success the imported registry answers scans at once
+   * and is persisted for later launches.
+   */
+  importRegistryFile: (text: string) => Promise<RegistryImportOutcome>;
   scanBarcode: (barcode: string) => Promise<EligibilityResult>;
   classifyContainer: (result: ClassificationResult) => void;
   setDepositMarkResult: (result: DepositMarkDetection) => void;
@@ -87,6 +95,26 @@ export const useAppStore = create<AppState>((set, get) => ({
       return get().registryStatus;
     } finally {
       set({ registrySyncing: false });
+    }
+  },
+
+  importRegistryFile: async (text: string) => {
+    const outcome = parseRegistryFile(text);
+    if (!outcome.ok) return outcome;
+    try {
+      // Persist first: if storage rejects the write the previous registry stays
+      // active in memory too, so "nothing changed" holds on both sides.
+      const { db, status } = await installImportedRegistry(outcome.db);
+      set({ eligibilityDb: db, registryStatus: status, dbReady: true });
+      return { ...outcome, db };
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : undefined;
+      return {
+        ok: false,
+        code: "persist_failed",
+        message: "The registry could not be saved on this device, so the previous registry is still active.",
+        ...(detail ? { detail } : {}),
+      };
     }
   },
 

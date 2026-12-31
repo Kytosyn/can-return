@@ -160,6 +160,23 @@
     "registryRefreshing": "Memuat semula…",
     "registryOffline": "Tidak dapat mencapai daftar — memaparkan data cache.",
     "registryNever": "tidak pernah",
+    "registryImportTitle": "Muat daftar produk",
+    "registryImportDesc": "Pilih fail daftar .json (versi 2 atau lebih tinggi, dengan senarai entries). Ia disimpan pada peranti ini sahaja. Tiada data produk BCRS disertakan, jadi ini cara pengesahan barcode dihidupkan.",
+    "registryImport": "Muat daftar produk (.json)",
+    "registryImporting": "Memuatkan…",
+    "registryImportSuccess": "Memuatkan {{n}} produk daripada {{source}} (daftar v{{version}}). Imbasan barcode kini disahkan dengan daftar ini.",
+    "registryImportSkipped": "{{n}} baris tidak sah dilangkau.",
+    "registryImportErrors": {
+      "empty_file": "Fail itu kosong, jadi tiada apa-apa diubah.",
+      "invalid_json": "Fail itu bukan JSON yang sah, jadi tiada apa-apa diubah.",
+      "not_a_registry": "Fail itu bukan daftar produk: ia memerlukan version nombor bulat (2 atau lebih tinggi) dan senarai entries. Tiada apa-apa diubah.",
+      "version_too_old": "Daftar itu versi {{detail}}; versi 2 atau lebih tinggi diperlukan. Tiada apa-apa diubah.",
+      "no_products": "Fail ini tiada produk — ia adalah daftar benih kosong. Tiada apa-apa diubah.",
+      "no_valid_rows": "Tiada satu pun daripada {{detail}} baris dalam fail ini ialah produk sah (GTIN, bahan, isipadu dan bendera tanda deposit diperlukan). Tiada apa-apa diubah.",
+      "duplicate_gtins": "Fail ini menyenaraikan GTIN yang sama lebih daripada sekali ({{detail}}). Buang pertindihan dan cuba lagi — tiada apa-apa diubah.",
+      "unreadable": "Fail itu tidak dapat dibaca, jadi tiada apa-apa diubah.",
+      "persist_failed": "Daftar itu tidak dapat disimpan pada peranti ini, jadi daftar sebelumnya masih aktif."
+    },
     "language": "Bahasa"
   },
   "privacy": {

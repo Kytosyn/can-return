@@ -160,6 +160,23 @@
     "registryRefreshing": "Refreshing…",
     "registryOffline": "Couldn't reach the registry — showing cached data.",
     "registryNever": "never",
+    "registryImportTitle": "Load product registry",
+    "registryImportDesc": "Pick a registry .json file (version 2 or higher, with an entries list). It is stored on this device only. No BCRS product data is bundled, so this is how barcode confirmation is turned on.",
+    "registryImport": "Load product registry (.json)",
+    "registryImporting": "Loading…",
+    "registryImportSuccess": "Loaded {{n}} products from {{source}} (registry v{{version}}). Barcode scans now confirm against this registry.",
+    "registryImportSkipped": "{{n}} invalid row(s) were skipped.",
+    "registryImportErrors": {
+      "empty_file": "That file is empty, so nothing was changed.",
+      "invalid_json": "That file is not valid JSON, so nothing was changed.",
+      "not_a_registry": "That file isn't a product registry: it needs a whole-number version (2 or higher) and an entries list. Nothing was changed.",
+      "version_too_old": "That registry is version {{detail}}; version 2 or higher is required. Nothing was changed.",
+      "no_products": "This file has no products — it is the empty seed registry. Nothing was changed.",
+      "no_valid_rows": "None of the {{detail}} rows in this file is a valid product (a valid GTIN, material, volume and deposit-mark flag are required). Nothing was changed.",
+      "duplicate_gtins": "This file lists the same GTIN more than once ({{detail}}). Remove the duplicates and try again — nothing was changed.",
+      "unreadable": "That file could not be read, so nothing was changed.",
+      "persist_failed": "The registry could not be saved on this device, so the previous registry is still active."
+    },
     "language": "Language"
   },
   "privacy": {

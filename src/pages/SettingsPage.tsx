@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { PrivacyNotice } from "../components/privacy/PrivacyNotice";
 import { Button } from "../components/ui/Button";
@@ -24,6 +24,9 @@ export function SettingsPage() {
   const registryStatus = useAppStore((s) => s.registryStatus);
   const registrySyncing = useAppStore((s) => s.registrySyncing);
   const refreshRegistry = useAppStore((s) => s.refreshRegistry);
+  const importRegistryFile = useAppStore((s) => s.importRegistryFile);
+  const [importing, setImporting] = useState(false);
+  const [importNote, setImportNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const locale = i18n.language === "zh" ? "zh-CN" : i18n.language === "ms" ? "ms-MY" : i18n.language === "ta" ? "ta-IN" : "en-SG";
   const syncedLabel = eligibilityDb.lastSynced
     ? new Date(eligibilityDb.lastSynced).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })
@@ -44,6 +47,49 @@ export function SettingsPage() {
       await setReportUploadEnabled(next);
     } catch {
       setShareReports(!next);
+    }
+  };
+
+  // Load a product registry from a .json file on this device. Refusals leave the
+  // registry already installed untouched (see lib/eligibility/import.ts).
+  const handleRegistryFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = ""; // allow picking the same file again after editing it
+    if (!file) return;
+    setImporting(true);
+    setImportNote(null);
+    try {
+      const outcome = await importRegistryFile(await file.text());
+      if (outcome.ok) {
+        const skipped =
+          outcome.invalidRows > 0 ? ` ${t("settings.registryImportSkipped", { n: outcome.invalidRows })}` : "";
+        setImportNote({
+          tone: "ok",
+          text: `${t("settings.registryImportSuccess", {
+            n: outcome.db.entries.length,
+            source: outcome.db.source,
+            version: outcome.db.version,
+          })}${skipped}`,
+        });
+      } else {
+        setImportNote({
+          tone: "error",
+          text: t(`settings.registryImportErrors.${outcome.code}`, {
+            detail: outcome.detail ?? "",
+            defaultValue: outcome.message,
+          }),
+        });
+      }
+    } catch {
+      setImportNote({
+        tone: "error",
+        text: t("settings.registryImportErrors.unreadable", {
+          defaultValue: "That file could not be read, so nothing was changed.",
+        }),
+      });
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -173,6 +219,37 @@ export function SettingsPage() {
           >
             {registrySyncing ? t("settings.registryRefreshing") : t("settings.registryRefresh")}
           </Button>
+
+          <div className="pt-3 mt-3 border-t border-gray-800 space-y-2">
+            <p className="font-medium text-white">{t("settings.registryImportTitle")}</p>
+            <p className="text-xs text-gray-400">{t("settings.registryImportDesc")}</p>
+            <button
+              type="button"
+              disabled={importing}
+              onClick={() => document.getElementById("registry-file-input")?.click()}
+              className="rounded-xl font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-gray-800 text-brand-400 border border-gray-700 hover:bg-gray-700 active:bg-gray-600 px-3 py-1.5 text-sm"
+            >
+              {importing ? t("settings.registryImporting") : t("settings.registryImport")}
+            </button>
+            <input
+              id="registry-file-input"
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              disabled={importing}
+              aria-label={t("settings.registryImport")}
+              onChange={handleRegistryFile}
+            />
+            {importNote && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`text-xs ${importNote.tone === "ok" ? "text-green-400" : "text-red-400"}`}
+              >
+                {importNote.text}
+              </p>
+            )}
+          </div>
         </div>
       </section>
 

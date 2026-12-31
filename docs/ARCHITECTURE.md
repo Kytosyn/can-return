@@ -134,9 +134,63 @@ eligible or ineligible. For a definitive answer, scan the barcode.
 1. User taps "Start Scanning" → camera stream opens via `getUserMedia`.
 2. `BarcodeDetector` (native or polyfill) runs on each video frame.
 3. First detected barcode is returned as a string (EAN-13/UPC-A).
-4. The barcode is matched against the local IndexedDB eligibility database.
+4. The barcode is normalised to a canonical 14-digit GTIN and matched against
+   the on-device product registry (IndexedDB).
 5. A verdict is returned: **Eligible** / **Not eligible** / **Uncertain**.
 6. The scan is recorded to local history (never leaves the device).
+
+### Product Registry: empty bundled seed + user-loaded registry
+
+Barcode confirmation needs a registry of BCRS-registered products. **No bulk
+public BCRS registry exists** (NEA tells consumers to look for the Deposit Mark
+on the container), and we do not invent barcodes, so:
+
+- **Bundled seed** — `public/bcrs-products.json` ships `version: 2`,
+  `source: "seed — no registry installed"`, `entries: []`. With it,
+  `checkEligibility()` answers `uncertain / no_registry` for every valid GTIN
+  and the copy points the user at the SG Return Deposit Mark. That is the honest
+  state of a fresh install: barcode confirmation is off until a registry exists.
+- **Network sync** (`syncEligibilityRegistry()` in `src/lib/eligibility/sync.ts`)
+  prefers a fresh IndexedDB cache (< 24 h), then `/bcrs-products.json`, then the
+  stale cache, then the seed. An empty document from the network is treated as
+  the seed and **never replaces a registry already on the device** — otherwise a
+  loaded registry would silently switch off again on the next daily sync. A
+  server registry with a lower `version` than the device's is never applied.
+- **User-loaded registry** (Settings → *Load product registry*) — a file
+  `<input type="file" accept=".json">`; `parseRegistryFile()` in
+  `src/lib/eligibility/import.ts` parses the JSON and applies the same rules as
+  the network sync (`inspectRegistry()` / `validateRegistry()`). On success
+  `installImportedRegistry()` saves it with `saveEligibilityDb()` and it
+  becomes the active registry immediately, so scans answer against it. On
+  failure **nothing changes** — the file is not saved and the previous registry
+  stays active.
+
+Refusal rules for an imported file, surfaced in Settings as the reason:
+
+| Refusal code | When |
+|---|---|
+| `empty_file` | the file is empty |
+| `invalid_json` | `JSON.parse` fails |
+| `not_a_registry` | not an object, no whole-number `version`, or `entries` is not a list |
+| `version_too_old` | `version` < 2 (the old sample database, invented barcodes) |
+| `no_products` | `entries: []` — the empty seed / a file with no products |
+| `no_valid_rows` | rows exist but none has a valid GTIN, material, volume and boolean `hasDepositMark` |
+| `duplicate_gtins` | the same GTIN (any printed form) appears on more than one row — refused rather than guessing which row is right |
+| `persist_failed` | IndexedDB rejected the write (store action), so the previous registry stays active |
+
+Rows that are individually invalid are skipped with a count when other rows are
+valid (`invalidRows` in the success message). Registry version, `source`,
+`lastSynced` (the file's value, or the import time) and the entry count are
+shown in Settings; `RegistryStatus.origin` is `"import"` for a loaded file.
+
+`npm run check:registry` (`scripts/check-registry-import.mjs` +
+`scripts/check-registry-import.ts`) exercises this path offline against a
+3-entry fixture with synthetic test-only GTINs: PET 500 ml and aluminium 330 ml
+→ `eligible`, glass 500 ml → `not_eligible / excluded_material`, EAN-13 / UPC-A /
+GTIN-14 forms of the same GTIN all resolve, every refusal above leaves the
+installed registry untouched, and a sync that fetches the empty seed keeps a
+loaded registry (origin `cache`, verdicts unchanged). `public/bcrs-products.json`
+remains the empty seed.
 
 ### Return Point Lookup
 
@@ -162,8 +216,10 @@ interface DepositMarkEntry {
 }
 
 interface EligibilityDatabase {
-  version: number;
-  lastSynced: string;     // ISO 8601
+  version: number;        // >= 2 (version 1 = retired sample data)
+  lastSynced: string | null;  // ISO 8601, null for the bundled empty seed
+  source: string;         // provenance, shown in Settings
+  notes?: string;
   entries: DepositMarkEntry[];
 }
 ```
