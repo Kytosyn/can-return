@@ -265,7 +265,7 @@ export function SettingsPage() {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">{t("settings.bcrsInfo")}</h2>
         <div className="border border-gray-800 rounded-xl p-4 text-sm text-gray-300 space-y-2">
-          <p><Trans i18nKey="settings.bcrsInfoText1">From <strong>1 April 2026</strong>, beverage producers in Singapore must register eligible containers (PET plastic, aluminium, steel; 150ml–3L) with a Deposit Mark.</Trans></p>
+          <p><Trans i18nKey="settings.bcrsInfoText1">From <strong>1 April 2026</strong>, beverage producers in Singapore must register eligible containers (plastic — PET, HDPE, PP — and metal — aluminium, steel; 150ml–3L) with a Deposit Mark.</Trans></p>
           <p>{t("settings.bcrsInfoText2")}</p>
           <p><strong>{t("settings.transitionPeriod")}</strong> {t("settings.transitionPeriodText")}</p>
         </div>

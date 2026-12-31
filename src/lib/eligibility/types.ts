@@ -1,4 +1,22 @@
-export type Material = "pet" | "aluminium" | "steel" | "glass" | "carton" | "pouch" | "other";
+/**
+ * Container materials a registry row can record.
+ *
+ * BCRS covers any plastic (PET, PP, HDPE, LDPE and other plastics) and any
+ * metal (aluminium, steel). Glass, beverage cartons, pouches and unclassified
+ * "other" packaging are excluded.
+ */
+export type Material =
+  | "pet"
+  | "pp"
+  | "hdpe"
+  | "ldpe"
+  | "other_plastic"
+  | "aluminium"
+  | "steel"
+  | "glass"
+  | "carton"
+  | "pouch"
+  | "other";
 
 export type EligibilityVerdict = "eligible" | "not_eligible" | "uncertain";
 
@@ -7,7 +25,7 @@ export type EligibilityVerdict = "eligible" | "not_eligible" | "uncertain";
  * tests and the UI don't have to parse the human-readable reason.
  *
  * - eligible:                    confirmed registered product, covered material/size, Deposit Mark recorded
- * - excluded_material:           confirmed exclusion — glass/carton/pouch/other is not regulated
+ * - excluded_material:           confirmed exclusion — glass/carton/pouch/other is not regulated (plastics and metals are)
  * - excluded_size:               confirmed exclusion — outside 150 ml–3 L
  * - registered_no_mark:          registered but no Deposit Mark on record (post-transition)
  * - registered_no_mark_transition: registered, transition period (mark not mandatory yet)

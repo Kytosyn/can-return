@@ -7,7 +7,33 @@ import { gtinCheckDigitValid, looseCanonicalGtin } from "../barcode/gtin";
 export const REGISTRY_URL = "/bcrs-products.json";
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-check daily, like the return-point cache
 
-const MATERIALS = new Set<Material>(["pet", "aluminium", "steel", "glass", "carton", "pouch", "other"]);
+export const MATERIALS = new Set<Material>([
+  "pet",
+  "pp",
+  "hdpe",
+  "ldpe",
+  "other_plastic",
+  "aluminium",
+  "steel",
+  "glass",
+  "carton",
+  "pouch",
+  "other",
+]);
+
+/** Registry authors write plastic variants several ways; normalise to one value. */
+const MATERIAL_ALIASES: Record<string, Material> = {
+  plastic_other: "other_plastic",
+};
+
+function normaliseMaterial(raw: unknown): Material | null {
+  const cleaned = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  const canonical = MATERIAL_ALIASES[cleaned] ?? cleaned;
+  return MATERIALS.has(canonical as Material) ? (canonical as Material) : null;
+}
 
 export interface RegistryStatus {
   /** True when at least one product entry is loaded (barcode lookups can confirm) */
@@ -50,8 +76,8 @@ function cleanEntry(raw: unknown): DepositMarkEntry | null {
   const r = raw as Record<string, unknown>;
   const digits = String(r.barcode ?? "").replace(/\D/g, "");
   if (digits.length < 8 || digits.length > 14 || !gtinCheckDigitValid(digits)) return null;
-  const material = String(r.material ?? "").toLowerCase() as Material;
-  if (!MATERIALS.has(material)) return null;
+  const material = normaliseMaterial(r.material);
+  if (!material) return null;
   const volumeMl = Number(r.volumeMl);
   if (!Number.isFinite(volumeMl) || volumeMl <= 0) return null;
   if (typeof r.hasDepositMark !== "boolean") return null;

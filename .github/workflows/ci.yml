@@ -23,5 +23,63 @@ jobs:
       - name: Install from lockfile
         run: npm ci
 
+      - name: Unit tests
+        run: npm test
+
       - name: Typecheck and build
         run: npm run build
+
+  # Post-deploy verification: only on a push to main, and only after the Vercel
+  # production deployment for that exact commit succeeds. Vercel reports each
+  # deployment through the GitHub Deployments API (environment "Production",
+  # sha = the pushed commit), so wait for that deployment's status and then
+  # assert the live site with scripts/check-live.mjs — content types and payload
+  # shapes, not just HTTP status codes (vercel.json rewrites missing assets to
+  # index.html, so a 200 can still be a broken deploy).
+  post-deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Wait for the Vercel production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 900 ))
+          while :; do
+            id=$(gh api "repos/$REPO/deployments?sha=$SHA&environment=Production&per_page=1" --jq '.[0].id // empty' || true)
+            if [ -n "$id" ]; then
+              state=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" --jq '.[0].state // empty' || true)
+              echo "Vercel production deployment $id state: ${state:-pending}"
+              case "$state" in
+                success) exit 0 ;;
+                failure|error)
+                  echo "Vercel production deployment for $SHA failed"
+                  exit 1
+                  ;;
+              esac
+            else
+              echo "No Vercel production deployment for $SHA yet"
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "Timed out after 15 min waiting for the Vercel production deployment of $SHA"
+              exit 1
+            fi
+            sleep 15
+          done
+
+      - name: Check the live site (npm run check:live)
+        run: npm run check:live -- https://can-return.vercel.app

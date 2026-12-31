@@ -3,8 +3,10 @@
 **Check if your drink container carries a 10-cent BCRS deposit — and find the nearest return machine in Singapore.**
 
 Singapore's Beverage Container Return Scheme (BCRS) launches 1 April 2026.
-Consumers pay a 10-cent deposit on eligible PET plastic, aluminium, and steel
-containers (150ml–3L) and reclaim it at Return Right reverse vending machines.
+Consumers pay a 10-cent deposit on eligible plastic (PET, HDPE, PP and other
+plastics) and metal (aluminium, steel) containers (150ml–3L) and reclaim it at
+Return Right reverse vending machines. Glass, beverage cartons and pouches are
+not covered.
 
 **Can Return?** helps you instantly check whether a container is eligible, and
 finds the nearest RVM to return it.
@@ -64,6 +66,9 @@ npm run dev
 # Build for production
 npm run build
 
+# Run unit tests (Vitest: GTIN, eligibility matcher, registry sync, postal filter)
+npm test
+
 # Preview production build
 npm run preview
 
@@ -78,6 +83,12 @@ codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
 asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
 `index.html`) does not come back with its real content type.
+
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run build` on
+every pull request. On a push to `main`, the `post-deploy` job waits for Vercel's
+production deployment of that commit (GitHub Deployments API, environment
+`Production`) to report success, then runs `npm run check:live` against
+https://can-return.vercel.app.
 
 ```bash
 # Verify the hardened /api/reports endpoint (same-origin, server ids, rate limit)
