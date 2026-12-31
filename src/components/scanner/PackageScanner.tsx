@@ -62,6 +62,13 @@ export function PackageScanner({ onClassified, onError }: Props) {
         </div>
       )}
 
+      <div className="w-full bg-amber-950 border border-amber-800 rounded-xl p-3 text-sm text-amber-300 text-center">
+        {t("package.experimentalNote", {
+          defaultValue:
+            "Experimental: this is a guess from ImageNet labels, not a BCRS eligibility verdict. Scan the barcode to check eligibility.",
+        })}
+      </div>
+
       <div className="relative w-full aspect-[4/3] bg-gray-900 rounded-2xl overflow-hidden">
         <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
         {!cameraActive && (

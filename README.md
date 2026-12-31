@@ -15,10 +15,13 @@ finds the nearest RVM to return it.
   Runs entirely on-device; no image ever leaves your phone.
 - **Manual entry** — type the barcode number if you prefer or camera isn't
   available.
-- **Container identification** — snap a photo to identify the packaging type
-  (aluminium can, plastic bottle, glass bottle, Tetra Pak carton) using an
-  on-device AI model (MobileNet). Instantly tells you if the material is
-  BCRS-eligible — useful when a barcode isn't available or returns uncertain.
+- **Container identification (experimental)** — snap or upload a photo to get a
+  rough packaging guess from an on-device AI model (MobileNet v2, pretrained
+  ImageNet labels). Labelled experimental; it never changes the eligibility
+  verdict and cannot recognise most cans. Use the barcode for eligibility.
+- **10c Deposit Mark check (heuristic suggestion)** — the live scanner suggests
+  whether the circular "10c SG Return" mark is visible. Shown as "Suggested —
+  not proof of deposit"; uncalibrated heuristic, not a verdict.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by

@@ -23,7 +23,7 @@ native wrappers for the app stores.
 | **State** | Zustand | 1.1 KB, no boilerplate, hooks-based. Works outside React for service-worker or Capacitor bridge scenarios. |
 | **Persistence** | idb-keyval (IndexedDB) | Simple key-value wrapper over IndexedDB. Works in all modern browsers and Capacitor webviews. No server dependency. |
 | **Barcode scanning** | BarcodeDetector API + barcode-detector polyfill (zxing-wasm) | Native API where available (Chrome 83+), WASM polyfill elsewhere. Fully client-side — images never leave the device. |
-| **Image classification** | TensorFlow.js + MobileNet v2 | On-device image classification for identifying container type (can, bottle, carton). MobileNet runs as a feature extractor with cosine similarity matching against reference embeddings. ~8 MB model, cached after first load, code-split from main bundle. |
+| **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~8 MB model, cached after first load, code-split from main bundle. |
 | **Maps** | Leaflet + react-leaflet | Free, no API key required (uses OSM tiles). Lighter than Mapbox/Google Maps. |
 | **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell. Provides access to native camera, geolocation, and push notifications. Single codebase for Android + iOS. |
 | **PWA** | vite-plugin-pwa (Workbox) | Automatic service worker generation, offline caching, install prompt support. |
@@ -94,33 +94,40 @@ native wrappers for the app stores.
 
 ### Packaging Identification (Image Classifier)
 
-A secondary, optional flow lets users photograph a container to identify its
-packaging type using an on-device AI model. This helps when a barcode lookup
-returns "uncertain" or when a container has no scannable barcode.
+A secondary, optional, **experimental** flow lets users photograph a container
+to get a rough packaging-type guess. Eligibility is never derived from it.
 
 **How it works:**
 
-1. User opens the "Identify" tab and either captures a photo or uploads one.
-2. TensorFlow.js loads MobileNet v2 (~8 MB, cached after first load) as a
-   feature extractor, producing a 1280-dim embedding from the image.
-3. The embedding is compared via cosine similarity against stored reference
-   embeddings for five categories:
-   - `can/aluminium` → BCRS eligible (aluminium)
-   - `can/steel` → BCRS eligible (steel)
-   - `bottle/plastic` → BCRS eligible (PET)
-   - `bottle/glass` → **not eligible**
-   - `packet/tetrapak` → **not eligible**
-4. The classifier returns the top-3 predictions with confidence scores and a
-   BCRS eligibility hint based on the identified material.
+1. User opens the "Identify (experimental)" tab and either captures a photo or
+   uploads one.
+2. TensorFlow.js loads MobileNet v2 (~8 MB, cached after first load) with its
+   pretrained ImageNet-1k weights (`@tensorflow-models/mobilenet`, Apache-2.0).
+3. `mobilenet.classify(image, 10)` returns the real top-10 ImageNet labels and
+   softmax probabilities. A documented heuristic map
+   (`IMAGENET_CLASS_TO_CATEGORY` in `src/lib/classifier/packaging-classifier.ts`)
+   maps labels such as `pop bottle, soda bottle`, `beer bottle`, `wine bottle`,
+   `water bottle`, `milk can` and `carton` to the categories
+   `bottle/plastic`, `bottle/glass`, `can/steel` and `packet/tetrapak`.
+   ImageNet has no general "aluminium drinks can" class, so most cans cannot be
+   recognised — this is surfaced in the UI.
+4. Every result is marked **experimental** (`experimental: true`) and carries
+   no BCRS eligibility field. The UI shows the ImageNet label probability and
+   the caveat "Experimental — not a BCRS verdict".
+
+**What is not shipped yet:** labelled BCRS reference embeddings. Earlier builds
+filled reference vectors with `Math.random()`, which produced meaningless
+similarity scores; that path has been removed. `computeEmbedding()` remains for
+a future reference-embedding dataset, which must ship as a JSON asset with a
+documented, licensed image source before real similarity matching is enabled.
 
 **Privacy:** The model and all inference run entirely on-device. The image
 never leaves the browser. The MobileNet model weights are downloaded once from
 a CDN and cached by the service worker.
 
-**Limitations:** This is a material/shape classifier, not a product
-identifier. It tells you the *type* of container (can vs bottle vs carton),
-not whether a specific product is registered with BCRS. For a definitive
-answer, scan the barcode.
+**Limitations:** This is an experimental ImageNet-landmark guess, not a
+material classifier and not a product identifier. It cannot mark a container
+eligible or ineligible. For a definitive answer, scan the barcode.
 
 ### Barcode Scan → Eligibility Check
 
