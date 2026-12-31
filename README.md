@@ -73,6 +73,8 @@ npm run check:live
 npm run check:live -- https://your-preview.vercel.app
 ```
 
+After any `zxing-wasm` or `barcode-detector` bump, run `npm run sync:wasm` to regenerate the vendored `public/zxing_reader.wasm` and verify its sha256 against the version pinned in `scripts/sync-wasm.mjs`.
+
 `npm run check:live` asserts content types and payloads, not just HTTP status
 codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
 asset still answers `200 text/html`; this script fails if any asset (app icons,

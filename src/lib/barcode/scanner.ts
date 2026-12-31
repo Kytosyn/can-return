@@ -31,9 +31,10 @@ export async function getDetector(): Promise<BarcodeDetectorInstance> {
   }
 
   // Polyfill via barcode-detector package (uses zxing-wasm). Point the wasm
-  // loader at our own same-origin copy (public/zxing_reader.wasm, copied from
-  // node_modules/zxing-wasm) so no third-party CDN is contacted at runtime and
-  // the offline PWA cache can serve it.
+  // loader at our own same-origin copy (public/zxing_reader.wasm, regenerated
+  // from the pinned zxing-wasm devDependency by `npm run sync:wasm`) so no
+  // third-party CDN is contacted at runtime and the offline PWA cache can
+  // serve it. Bump zxing-wasm only via sync:wasm so glue and wasm stay in step.
   const { BarcodeDetector: Polyfill, setZXingModuleOverrides } = await import("barcode-detector");
   setZXingModuleOverrides({
     locateFile: (path: string) =>
