@@ -26,6 +26,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Check classifier label map
+        run: npm run check:classifier-map
+
       - name: Typecheck and build
         run: npm run build
 

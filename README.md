@@ -30,7 +30,10 @@ finds the nearest RVM to return it.
 - **Container identification (experimental)** — snap or upload a photo to get a
   rough packaging guess from an on-device AI model (MobileNet v2, pretrained
   ImageNet labels). Labelled experimental; it never changes the eligibility
-  verdict and cannot recognise most cans. Use the barcode for eligibility.
+  verdict. Only the model's **top-1** label counts, and only when it is one of
+  the 6 mapped ImageNet classes at ≥ 15% probability. ImageNet has no
+  drinks-can class, so a drinks can cannot be identified. Use the barcode for
+  eligibility.
 - **10c Deposit Mark check (heuristic suggestion)** — the live scanner suggests
   whether the circular "10c SG Return" mark is visible. Shown as "Suggested —
   not proof of deposit"; uncalibrated heuristic, not a verdict.
@@ -41,6 +44,44 @@ finds the nearest RVM to return it.
 - **Redemption guidance** — how to use DBS PayLah! QR or EZ-Link at the machine.
 - **Full privacy** — no account, no cookies, no data uploaded. Delete all local
   data with one tap.
+
+## What Identify (experimental) can and cannot recognise
+
+Identify runs MobileNet v2 locally on pretrained ImageNet-1k weights and maps
+only these 6 ImageNet class names to a packaging category
+(`src/lib/classifier/packaging-classifier.ts`):
+
+| ImageNet-1k label | Category | Material hint |
+|---|---|---|
+| `beer bottle` | `bottle/glass` | glass |
+| `wine bottle` | `bottle/glass` | glass |
+| `pop bottle, soda bottle` | `bottle/plastic` | pet |
+| `water bottle` | `bottle/plastic` | pet |
+| `milk can` | `can/steel` | steel |
+| `carton` | `packet/tetrapak` | other |
+
+- **Top-1 only.** A result is `matched` only when the model's top-1 label is
+  one of those 6 classes and its probability is ≥ 15%
+  (`CONFIDENT_MATCH_PROBABILITY`). A mapped label lower in the top-10 is never
+  a match — MobileNet's top-10 on an ordinary photo almost always contains
+  "water bottle" or "beer bottle" somewhere in the 3–10% band. The top 3
+  mapped labels and the raw top-10 are still shown for transparency.
+- **Probabilities are pretrained ImageNet probabilities, not calibrated
+  container probabilities.** A 40% "water bottle" means 40% that the image is
+  the ImageNet class, not 40% certainty about the container in your hand. The
+  15% bar is uncalibrated (tracked for replacement by a fixture measurement,
+  `t_e2acc0c7`) until labelled container photos are measured.
+- **A drinks can cannot be identified.** ImageNet-1k has no drinks-can class,
+  so an aluminium drinks can will normally come back "No confident container
+  match". `milk can` is the only can class and maps to `can/steel`. There is
+  no `can/aluminium` category: it was removed because no ImageNet class could
+  ever reach it.
+- **`npm run check:classifier-map`** guards the map: it fails if any
+  `PackagingCategory` has no source ImageNet class, or if an ImageNet class
+  contradicts its category's material (two classes with contradictory
+  materials cannot share a category). It runs in CI.
+- **Never an eligibility verdict.** Identify carries no BCRS eligibility field.
+  Scan the barcode or check the SG Return deposit mark.
 
 ## Tech Stack
 
@@ -84,10 +125,11 @@ asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
 `index.html`) does not come back with its real content type.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run build` on
-every pull request. On a push to `main`, the `post-deploy` job waits for Vercel's
-production deployment of that commit (GitHub Deployments API, environment
-`Production`) to report success, then runs `npm run check:live` against
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
+`npm run check:classifier-map` and `npm run build` on every pull request. On a
+push to `main`, the `post-deploy` job waits for Vercel's production deployment
+of that commit (GitHub Deployments API, environment `Production`) to report
+success, then runs `npm run check:live` against
 https://can-return.vercel.app.
 
 ```bash
@@ -116,6 +158,16 @@ no-valid-rows and duplicate-GTIN files are all refused without touching the
 registry already installed; a daily sync that fetches the empty seed leaves a
 loaded registry in place. Nothing in the fixture is shipped —
 `public/bcrs-products.json` stays the empty seed.
+
+```bash
+# Guard the ImageNet label -> packaging category map (no model, no DOM)
+npm run check:classifier-map
+```
+
+`npm run check:classifier-map` parses the classifier sources and fails if any
+`PackagingCategory` has no source ImageNet class, or if an ImageNet class
+contradicts the material of the category it maps to (so two classes with
+contradictory materials can never share a category).
 
 ### Capacitor (Android/iOS)
 
