@@ -11,8 +11,9 @@ import { analyzeDepositMark, MAX_ANALYSIS_DIM } from "./analyze";
  *   3. Circular shape detection
  *   4. Text-like block detection
  *
- * It is NOT proof of deposit — see analyzeDepositMark() for the unvalidated
- * threshold notes. The frame is downscaled to MAX_ANALYSIS_DIM (256 px longest
+ * It is NOT proof of deposit — see analyzeDepositMark() and
+ * docs/DEPOSIT-MARK-ACCURACY.md for the measured precision/recall (the score
+ * threshold in analyze.ts was calibrated against fixtures/deposit-mark). The frame is downscaled to MAX_ANALYSIS_DIM (256 px longest
  * side) and the candidate scan has a hard ANALYSIS_BUDGET_MS ceiling so one
  * pass stays under ~250 ms on a mid-range phone; the caller must also enforce
  * a single pass in flight (see UnifiedScanner).

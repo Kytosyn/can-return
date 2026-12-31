@@ -3,9 +3,11 @@ import type { DepositMarkDetection } from "./types";
 /**
  * Pure, DOM-free deposit-mark analysis over already-scaled RGBA pixels.
  *
- * Split out from detector.ts so it can be benchmarked in Node with synthetic
- * frames (scripts/bench-deposit-mark.mjs) and unit-tested later without a
- * browser. Detection is an uncalibrated heuristic — see UNVALIDATED_* below.
+ * Split out from detector.ts so it can be measured/benchmarked in Node with
+ * the labelled fixture set (scripts/measure-deposit-mark.mjs, fixtures/
+ * deposit-mark) and synthetic frames (scripts/bench-deposit-mark.mjs).
+ * Detection is still a heuristic; see CONFIDENCE_THRESHOLD and
+ * docs/DEPOSIT-MARK-ACCURACY.md for the measured accuracy numbers.
  *
  * Performance: the frame is expected to be <= MAX_ANALYSIS_DIM on its longest
  * side. Block scoring uses integral images (O(1) per block), circle sampling
@@ -24,14 +26,22 @@ export const MAX_ANALYSIS_DIM = 256;
 export const ANALYSIS_BUDGET_MS = 180;
 
 /**
- * Uncalibrated score threshold for `detected`. No labelled positive/negative
- * fixtures exist yet, so 0.4 is a placeholder kept from the original heuristic;
- * calibrate against fixtures in the tests stage and rename accordingly.
+ * Score threshold for `detected` (the score is the shape/contrast/text-density
+ * heuristic below, not a calibrated probability).
+ *
+ * Calibrated 1 Jan 2027 against the labelled fixture set in
+ * fixtures/deposit-mark (56 positives composited from the bcrs.sg mark
+ * artwork, 52 negatives across 14 classes) with `npm run measure:deposit`;
+ * the sweep table and provenance are in docs/DEPOSIT-MARK-ACCURACY.md.
+ * Measured sweep 0.20-0.80: F1 peaks on a flat plateau at 0.20-0.40
+ * (precision 0.533, recall 1.000, 49/52 negatives false-positive) and falls
+ * above it (0.65 -> precision 0.570/recall 0.804; 0.70 -> recall 0.268).
+ * 0.40 is kept because it is the strictest point on that plateau — NOT because
+ * it is a good operating point: no threshold separates the SG Return mark from
+ * barcodes, roundels, checkerboards, noise or the app's own UI. The decision
+ * rule itself has to read the mark's own lettering (see t_217ba0fa / PR #7).
  */
-export const UNVALIDATED_CONFIDENCE_THRESHOLD = 0.4;
-
-/** Uncalibrated threshold for the text-only fallback branch. */
-const UNVALIDATED_TEXT_ONLY_THRESHOLD = 0.5;
+export const CONFIDENCE_THRESHOLD = 0.4;
 
 /** Cap on candidates kept per pass so NMS never goes quadratic on noise. */
 const MAX_CANDIDATES = 24;
@@ -51,8 +61,14 @@ export interface DepositMarkPixels {
  *
  * Pure computation, no DOM. Region coordinates in the returned detection are
  * in analysis-pixel coordinates; detector.ts maps them back to the source image.
+ *
+ * `threshold` overrides CONFIDENCE_THRESHOLD for calibration sweeps
+ * (scripts/measure-deposit-mark.mjs); the app always uses the default.
  */
-export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetection {
+export function analyzeDepositMark(
+  input: DepositMarkPixels,
+  threshold: number = CONFIDENCE_THRESHOLD,
+): DepositMarkDetection {
   const { data, width, height } = input;
 
   const none: DepositMarkDetection = {
@@ -137,7 +153,7 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
       proximityScore * 0.1;
 
     if (overallConfidence > bestDetection.confidence) {
-      const detected = overallConfidence > UNVALIDATED_CONFIDENCE_THRESHOLD;
+      const detected = overallConfidence > threshold;
       bestDetection = {
         detected,
         confidence: overallConfidence,
@@ -163,10 +179,11 @@ export function analyzeDepositMark(input: DepositMarkPixels): DepositMarkDetecti
   // If no circular region but strong text signal, still flag it as a suggestion
   if (!bestDetection.detected && textRegions.length > 0) {
     const bestText = textRegions[0];
-    if (bestText.score > UNVALIDATED_TEXT_ONLY_THRESHOLD) {
+    const fallbackConfidence = bestText.score * 0.7;
+    if (fallbackConfidence > threshold) {
       bestDetection = {
         detected: true,
-        confidence: bestText.score * 0.7,
+        confidence: fallbackConfidence,
         signals: {
           circularShape: 0,
           textPattern: bestText.score,

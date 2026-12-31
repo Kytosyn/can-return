@@ -1,10 +1,12 @@
 export interface DepositMarkDetection {
   /**
    * Heuristic "suggested" flag. NOT proof that the container carries a BCRS
-   * deposit: the score is uncalibrated and no labelled fixtures exist yet.
+   * deposit: the score is a shape/contrast heuristic that does not separate
+   * the mark from barcodes, roundels or noise — measured in
+   * docs/DEPOSIT-MARK-ACCURACY.md (fixtures/deposit-mark).
    */
   detected: boolean;
-  /** Confidence score 0–1 (uncalibrated heuristic) */
+  /** Heuristic score 0–1; not a calibrated probability */
   confidence: number;
   /** Individual signal scores */
   signals: {
