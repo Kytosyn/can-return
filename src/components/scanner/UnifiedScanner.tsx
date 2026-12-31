@@ -3,6 +3,13 @@ import { useTranslation } from "react-i18next";
 import { classifyPackaging, videoToCanvas, initClassifier, subscribeClassifier } from "../../lib/classifier/packaging-classifier";
 import { detectDepositMark } from "../../lib/deposit-mark/detector";
 import { getDetector } from "../../lib/barcode/scanner";
+import {
+  initialBarcodeLockState,
+  noteBarcodeSeen,
+  noteFrameWithoutBarcode,
+  shouldAcceptBarcode,
+  type BarcodeLockState,
+} from "../../lib/scanner/lock";
 import type { ClassificationResult, ClassifierState } from "../../lib/classifier/types";
 import type { DepositMarkDetection } from "../../lib/deposit-mark/types";
 import type { EligibilityResult } from "../../lib/eligibility/types";
@@ -27,6 +34,14 @@ interface Props {
   onEligibilityResult: (barcode: string, result: EligibilityResult) => void;
 }
 
+/**
+ * Live overlay lock stage:
+ * - "idle": nothing scanned yet, show the first-scan hint;
+ * - "locked": a verdict is held, show "Scan next";
+ * - "released": the lock timed out after a barcode-free frame, hint returns.
+ */
+type BarcodeStage = "idle" | "locked" | "released";
+
 export function UnifiedScanner({ onEligibilityResult }: Props) {
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -47,7 +62,10 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   const lastClassifyRef = useRef(0);
   const lastDepositRef = useRef(0);
   const lastBarcodeRef = useRef(0);
-  const barcodeLockRef = useRef(false);
+  // Barcode lock state machine (src/lib/scanner/lock.ts): accepts one verdict,
+  // holds it while the barcode stays in frame, releases it after
+  // RELEASE_AFTER_MS of barcode-free frames so the next container scans.
+  const barcodeLockRef = useRef<BarcodeLockState>(initialBarcodeLockState());
 
   const [cameraActive, setCameraActive] = useState(false);
   const [classifierState, setClassifierState] = useState<ClassifierState>({
@@ -57,6 +75,7 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
     barcode: null, eligibility: null, classification: null, depositMark: null,
   });
   const [processing, setProcessing] = useState({ classify: false, deposit: false });
+  const [barcodeStage, setBarcodeStage] = useState<BarcodeStage>("idle");
 
   // Init classifier on mount
   useEffect(() => {
@@ -116,6 +135,19 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   // --- Detection loop ---
   // Uses only refs + stable setters, so it never captures stale render state.
   const startDetectionLoop = useCallback(() => {
+    // A frame with no barcode: let the lock release once the frame has been
+    // barcode-free for RELEASE_AFTER_MS. On release only the live overlay's
+    // verdict is cleared — the stored verdict (store / result card) stays.
+    const noteEmptyFrame = (now: number) => {
+      const before = barcodeLockRef.current;
+      const after = noteFrameWithoutBarcode(before, now);
+      barcodeLockRef.current = after;
+      if (before.locked && !after.locked) {
+        setBarcodeStage("released");
+        setResults((r) => ({ ...r, barcode: null, eligibility: null }));
+      }
+    };
+
     const runBarcodePass = async (video: HTMLVideoElement) => {
       inFlightRef.current.barcode = true;
       lastBarcodeRef.current = performance.now();
@@ -124,20 +156,32 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         // polyfill on iOS Safari/Firefox. Constructed once, not per tick.
         const detector = await getDetector();
         const detected = await detector.detect(video);
-        if (detected.length > 0 && !barcodeLockRef.current) {
-          const raw = detected[0].rawValue;
-          barcodeLockRef.current = true;
-          setResults((r) => ({ ...r, barcode: raw }));
-          // Dispatch eligibility check (barcode data only — never visual guesses)
-          const { checkEligibility } = await import("../../lib/eligibility/matcher");
-          const { useAppStore } = await import("../../store");
-          const db = useAppStore.getState().eligibilityDb;
-          const eligibility = checkEligibility(raw, db);
-          setResults((r) => ({ ...r, eligibility }));
-          onEligibilityResultRef.current(raw, eligibility);
+        const now = performance.now();
+        if (detected.length > 0) {
+          const accept = shouldAcceptBarcode(barcodeLockRef.current, now);
+          // Always recorded: refreshes lastSeenAt while locked so holding the
+          // same barcode in frame keeps its verdict; lockedAt only moves on
+          // acceptance.
+          barcodeLockRef.current = noteBarcodeSeen(barcodeLockRef.current, now);
+          if (accept) {
+            const raw = detected[0].rawValue;
+            setBarcodeStage("locked");
+            setResults((r) => ({ ...r, barcode: raw }));
+            // Dispatch eligibility check (barcode data only — never visual guesses)
+            const { checkEligibility } = await import("../../lib/eligibility/matcher");
+            const { useAppStore } = await import("../../store");
+            const db = useAppStore.getState().eligibilityDb;
+            const eligibility = checkEligibility(raw, db);
+            setResults((r) => ({ ...r, eligibility }));
+            onEligibilityResultRef.current(raw, eligibility);
+          }
+        } else {
+          noteEmptyFrame(now);
         }
       } catch {
-        // No barcode in frame or detector frame error — normal
+        // No barcode in frame or detector frame error — normal. Count it as a
+        // barcode-free frame so a broken detector can never hold the lock.
+        noteEmptyFrame(performance.now());
       } finally {
         inFlightRef.current.barcode = false;
       }
@@ -187,12 +231,11 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
       const now = performance.now();
 
-      // 1. Barcode detection (every BARCODE_INTERVAL, one detect in flight)
-      if (
-        now - lastBarcodeRef.current > BARCODE_INTERVAL
-        && !barcodeLockRef.current
-        && !inFlightRef.current.barcode
-      ) {
+      // 1. Barcode detection (every BARCODE_INTERVAL, one detect in flight).
+      //    The pass keeps running while the lock is held: barcode-free frames
+      //    are what release the lock after RELEASE_AFTER_MS. (Skipping the pass
+      //    while locked is what froze the scanner on the first barcode.)
+      if (now - lastBarcodeRef.current > BARCODE_INTERVAL && !inFlightRef.current.barcode) {
         void runBarcodePass(video);
       }
 
@@ -250,7 +293,8 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   }, [stopCamera]);
 
   const handleReset = useCallback(() => {
-    barcodeLockRef.current = false;
+    barcodeLockRef.current = initialBarcodeLockState();
+    setBarcodeStage("released");
     setResults({ barcode: null, eligibility: null, classification: null, depositMark: null });
   }, []);
 
@@ -277,7 +321,12 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
             {/* Live results overlay */}
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
-              <LiveResultsOverlay results={results} processing={processing} classifierReady={classifierState.ready} />
+              <LiveResultsOverlay
+                results={results}
+                processing={processing}
+                classifierReady={classifierState.ready}
+                barcodeStage={barcodeStage}
+              />
             </div>
 
             {/* Status indicators */}
@@ -312,9 +361,9 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
             <Button onClick={stopCamera} variant="secondary" className="flex-1">
               Stop
             </Button>
-            {results.barcode && (
-              <Button onClick={handleReset} variant="ghost" className="flex-1">
-                Reset
+            {barcodeStage === "locked" && (
+              <Button onClick={handleReset} variant="secondary" className="flex-1">
+                {t("live.scanNext")}
               </Button>
             )}
           </>
@@ -341,24 +390,44 @@ function StatusDot({ active, label, loading, pulse }: {
   );
 }
 
-function LiveResultsOverlay({ results, processing, classifierReady }: {
+function LiveResultsOverlay({ results, processing, classifierReady, barcodeStage }: {
   results: LiveResults;
   processing: { classify: boolean; deposit: boolean };
   classifierReady: boolean;
+  barcodeStage: BarcodeStage;
 }) {
   const { t } = useTranslation();
   const hasAny = results.barcode || results.classification || results.depositMark;
+  // One hint line per lock stage: while the lock is held the overlay says it
+  // is waiting for the next container and "Scan next" is available; once the
+  // lock releases (or after "Scan next") the scanning hint returns.
+  const hint =
+    barcodeStage === "locked"
+      ? t("live.nextContainer")
+      : barcodeStage === "released"
+        ? t("live.pointAtNext")
+        : t("live.pointAt", { defaultValue: "Point at a beverage container…" });
 
   if (!hasAny && !processing.classify && !processing.deposit) {
     return (
       <p className="text-white/50 text-xs text-center">
-        {t("live.pointAt", { defaultValue: "Point at a beverage container…" })}
+        {hint}
       </p>
     );
   }
 
   return (
     <div className="space-y-2">
+      <p
+        className={`text-xs text-center ${
+          barcodeStage === "locked" ? "text-white/70" : "text-white/50"
+        }`}
+        role="status"
+        aria-live="polite"
+      >
+        {hint}
+      </p>
+
       {/* Barcode + eligibility (the only source of an eligibility verdict) */}
       {results.barcode && (
         <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${

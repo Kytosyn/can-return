@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "Halakan ke bekas minuman…",
+    "pointAtNext": "Halakan ke bekas seterusnya…",
+    "nextContainer": "Mengimbas bekas seterusnya…",
+    "scanNext": "Imbas seterusnya",
     "container": "Bekas",
     "scanning": "Mengimbas…",
     "experimentalCaveat": "Eksperimen — bukan keputusan BCRS",

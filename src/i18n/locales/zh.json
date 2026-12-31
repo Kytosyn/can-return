@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "将镜头对准饮料容器…",
+    "pointAtNext": "将镜头对准下一个容器…",
+    "nextContainer": "正在扫描下一个容器…",
+    "scanNext": "扫描下一个",
     "container": "容器",
     "scanning": "扫描中…",
     "experimentalCaveat": "实验性——不构成BCRS判定",

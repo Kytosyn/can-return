@@ -52,4 +52,11 @@ describe("i18n locale parity", () => {
       expect(values[key], `${locale} ${key}`).not.toMatch(/only pet/i);
     }
   });
+
+  it.each(Object.keys(LOCALES))("%s has the live scanner lock strings", (locale) => {
+    const values = flatValues(LOCALES[locale]);
+    for (const key of ["live.scanNext", "live.nextContainer", "live.pointAtNext"]) {
+      expect(values[key], `${locale} ${key}`).toBeTruthy();
+    }
+  });
 });
