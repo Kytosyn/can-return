@@ -32,6 +32,9 @@ export type EligibilityVerdict = "eligible" | "not_eligible" | "uncertain";
  * - not_in_registry:             a registry is installed, barcode not found → uncertain
  * - no_registry:                 no registry installed on this device → uncertain
  * - invalid_barcode:             not a valid GTIN (length or check digit)
+ * - user_confirmed_mark:         user confirmed the SG Return Deposit Mark + covered material + covered size (not a registry record)
+ * - user_confirmed_mark_incomplete: mark confirmed, but material or volume still unknown → uncertain
+ * - mark_not_confirmed:          mark not confirmed by the user yet → uncertain
  */
 export type EligibilityCode =
   | "eligible"
@@ -41,7 +44,10 @@ export type EligibilityCode =
   | "registered_no_mark_transition"
   | "not_in_registry"
   | "no_registry"
-  | "invalid_barcode";
+  | "invalid_barcode"
+  | "user_confirmed_mark"
+  | "user_confirmed_mark_incomplete"
+  | "mark_not_confirmed";
 
 export interface DepositMarkEntry {
   /** EAN-13 / UPC-A / EAN-8 / GTIN-14 barcode (any printed form of the same GTIN matches) */

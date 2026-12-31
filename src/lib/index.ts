@@ -7,6 +7,8 @@ export type {
 } from "./barcode/types";
 
 export { checkEligibility, getSeedDatabase, getSampleDatabase, isCoveredMaterial, isCoveredSize, findRegistryEntry, BCRS_MIN_ML, BCRS_MAX_ML, MARK_MANDATORY_FROM } from "./eligibility/matcher";
+export { checkMarkVerdict, parseVolumeMl } from "./eligibility/mark-verdict";
+export type { MarkVerdictInput } from "./eligibility/mark-verdict";
 export { syncEligibilityRegistry, validateRegistry, inspectRegistry, installImportedRegistry, isSeedRegistry, REGISTRY_URL } from "./eligibility/sync";
 export type { RegistryStatus, RegistrySyncResult, RegistryInspection } from "./eligibility/sync";
 export { parseRegistryFile } from "./eligibility/import";

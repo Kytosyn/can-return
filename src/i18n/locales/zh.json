@@ -19,7 +19,8 @@
     "depositMark": "10分标记",
     "depositSuggested": "可能检测到",
     "depositNotFound": "未检测到",
-    "depositCaveat": "提示——不能证明已付押金"
+    "depositCaveat": "提示——不能证明已付押金",
+    "confirmMarkButton": "我的容器上有这个标记"
   },
   "barcode": {
     "tapToScan": "点击下方「开始扫描」",
@@ -67,6 +68,45 @@
     "noPayment": "此应用不处理付款——请将容器带到机器旁完成退还。",
     "scanAgain": "重新扫描",
     "findReturnPoints": "查找退还点"
+  },
+  "markVerdict": {
+    "heading": "通过10分押金标记检查",
+    "intro": "无需条码。确认容器上带有圆形的 10¢「SG Return」押金标记，然后选择材质和容量——本地 BCRS 规则会给出判定。",
+    "candidateFound": "设备端检测器：可能检测到标记（{{pct}}%）——仅为提示，不能证明已付押金。",
+    "candidateNotFound": "设备端检测器：上一帧未发现标记候选——只有当您确实在容器上看到标记时才自行确认。",
+    "candidateNone": "尚无检测器读数。请用扫描相机对准容器获取提示，或者如果您能看到标记就自行确认。",
+    "confirmLabel": "我的容器上有这个 10 分 SG Return 标记",
+    "confirmHint": "只有当您能在容器上看到圆圈内的「10c SG Return」字样时才确认。",
+    "materialLabel": "容器材质",
+    "materialUnknown": "选择材质…",
+    "materialGuess": "由设备端图像猜测预填——只是猜测，并非事实。如有误请更改。",
+    "volumeLabel": "容器容量（毫升）",
+    "volumePlaceholder": "例如 500",
+    "volumeHint": "BCRS 覆盖 {{min}} 毫升 – {{max}} 毫升（3 升）。",
+    "provenance": "此结果来自您的确认以及本地 BCRS 规则（塑料或金属，150 毫升 – 3 升），并非产品登记库记录。",
+    "detectorCaveat": "设备端标记检测器只是提示，不能证明已付押金。",
+    "notFromRegistry": "并非产品登记库查询",
+    "scanBarcode": "改为扫描条码",
+    "material": {
+      "pet": "PET 塑料",
+      "pp": "PP 塑料",
+      "hdpe": "HDPE 塑料",
+      "ldpe": "LDPE 塑料",
+      "other_plastic": "其他塑料",
+      "aluminium": "铝",
+      "steel": "钢",
+      "glass": "玻璃（不覆盖）",
+      "carton": "饮料纸盒（不覆盖）",
+      "pouch": "软袋（不覆盖）",
+      "other": "其他包装（不覆盖）"
+    },
+    "reason": {
+      "user_confirmed_mark": "您确认了 BCRS 覆盖范围内的容器（{{material}}，{{volume}} 毫升）带有 10¢ SG Return 押金标记。押金已付——请带到任何 Return Right 自动退瓶机退还。",
+      "user_confirmed_mark_incomplete": "已确认标记。请选择容器材质并输入容量（150 毫升 – 3 升）以判定资格。",
+      "mark_not_confirmed": "尚未确认。如果容器上有圆形的 10¢「SG Return」押金标记，请勾选上方方框——然后材质和容量决定资格。",
+      "excluded_material": "{{material}}不在 BCRS 覆盖范围内。BCRS 覆盖塑料（PET、PP、HDPE 及其他塑料）和金属（铝、钢）；玻璃、纸盒和软袋不在范围内。",
+      "excluded_size": "{{volume}} 毫升超出 150 毫升 – 3 升的 BCRS 范围。"
+    }
   },
   "classification": {
     "experimental": "实验性",
