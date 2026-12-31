@@ -9,6 +9,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "check:live": "node scripts/check-live.mjs",
+    "check:precache": "node scripts/check-precache.mjs",
     "bench:deposit": "node scripts/bench-deposit-mark.mjs",
     "check:reports-api": "node scripts/check-reports-api.mjs",
     "check:registry": "node scripts/check-registry-import.mjs",

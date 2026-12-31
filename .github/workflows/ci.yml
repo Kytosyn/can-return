@@ -29,6 +29,11 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      # The replaceable registry (/bcrs-products.json) must stay out of the SW
+      # precache manifest, or a bumped version never reaches installed PWAs.
+      - name: Service worker precache gate
+        run: npm run check:precache
+
   # Post-deploy verification: only on a push to main, and only after the Vercel
   # production deployment for that exact commit succeeds. Vercel reports each
   # deployment through the GitHub Deployments API (environment "Production",
