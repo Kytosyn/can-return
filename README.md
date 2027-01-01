@@ -171,13 +171,17 @@ npm run check:live
 npm run check:live -- https://your-preview.vercel.app
 ```
 
-`npm run check:live` asserts content types and payloads, not just HTTP status
-codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
-asset still answers `200 text/html`; this script fails if any asset (app icons,
-favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
-`index.html`) does not come back with its real content type. For the
-return-point snapshot it also asserts `/rvm-locations.json` carries a valid
-`scrapedAt` timestamp and that `count === locations.length`.
+`npm run check:live` asserts statuses, content types and payloads. `vercel.json`
+rewrites only the app routes (`/`, `/nearby`, `/settings`) to `/index.html`, so an
+unknown path or a missing asset is a real 404 (served with the noindex
+`public/404.html`) instead of a `200` app shell. The script fails if an asset
+(app icons, favicon, `/rvm-locations.json`, anything referenced by `index.html`)
+does not come back with its real content type, if `/api/reports` is not the JSON
+API, if `/robots.txt` or `/sitemap.xml` is missing, or if an unknown path answers
+with the app shell. For the return-point snapshot it also asserts
+`/rvm-locations.json` carries a valid `scrapedAt` timestamp and that
+`count === locations.length`. Deploy path, env vars, and rollback are in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
 `npm run check:classifier-map`, `npm run check:mark-template`,
