@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // Live deploy verifier for Can Return?.
 //
-// vercel.json rewrites /(.*) -> /index.html, so any MISSING asset answers
-// HTTP 200 with content-type text/html. Status-code checks cannot see that.
-// This script therefore asserts content types and payload shapes, not statuses.
+// vercel.json rewrites ONLY the app routes (src/router.tsx: /, /nearby,
+// /settings) to /index.html. Everything else — missing assets, /robots.txt,
+// unknown paths, unmatched /api/* — is answered by the static handler, so a
+// missing asset is a real 404 and never a 200 app shell. This script asserts
+// statuses, content types and payload shapes: a 200 text/html answer is only
+// accepted where an HTML page is expected (the shell for an app route, the
+// noindex 404 page for an unknown path).
 //
 // Usage:
 //   node scripts/check-live.mjs [base-url]
@@ -83,12 +87,99 @@ async function expectAsset(label, path, opts) {
   return r;
 }
 
+// Assert a path answers with an exact status code (used for 404s and to prove
+// the SPA rewrite does not swallow unknown paths or /api/*).
+async function expectStatus(label, path, wantStatus, opts = {}) {
+  let r;
+  try {
+    r = await get(path);
+  } catch (err) {
+    record(label, false, `request failed: ${err?.message || err}`);
+    return null;
+  }
+  if (r.res.status !== wantStatus) {
+    record(label, false, `expected ${wantStatus}, got ${describe(r)}`);
+    return r;
+  }
+  if (opts.test) {
+    let problem = null;
+    try {
+      problem = opts.test(r);
+    } catch (err) {
+      problem = `payload check threw: ${err?.message || err}`;
+    }
+    if (problem) {
+      record(label, false, `${problem} — ${describe(r)}`);
+      return r;
+    }
+  }
+  record(label, true, describe(r));
+  return r;
+}
+
 async function main() {
   console.log(`check:live target ${base}`);
   const started = Date.now();
 
   // 1. Root document.
-  await expectAsset('GET /', '/', { wantCt: 'text/html', wantCtLabel: 'text/html' });
+  await expectAsset('GET /', '/', {
+    wantCt: 'text/html',
+    wantCtLabel: 'text/html',
+    test: (r) => (r.buf.toString('utf8').includes('id="root"') ? null : 'not the app shell'),
+  });
+
+  // 1a. Every other app route answers with the shell (vercel.json rewrites the
+  //     routes in src/router.tsx; src/router.test.ts keeps the two in sync).
+  for (const route of ['/nearby', '/settings']) {
+    await expectAsset(`SPA route ${route}`, route, {
+      wantCt: 'text/html',
+      wantCtLabel: 'text/html',
+      test: (r) => (r.buf.toString('utf8').includes('id="root"') ? null : 'not the app shell'),
+    });
+  }
+
+  // 1b. Unknown paths are real 404s with the noindex 404 page — not a 200 app
+  //     shell (the soft-404 the old catch-all rewrite produced).
+  for (const unknown of ['/nope-12345', '/nearby/nope-12345']) {
+    await expectStatus(`unknown path ${unknown} -> 404`, unknown, 404, {
+      test: (r) => {
+        const body = r.buf.toString('utf8');
+        if (body.includes('id="root"')) return 'served the app shell (soft 404)';
+        if (!/<meta name="robots" content="noindex"/.test(body)) return 'no noindex meta';
+        return null;
+      },
+    });
+  }
+
+  // 1c. /api/* is not rewritten to the app shell: an unmatched API path is a
+  //     404 from the function layer, never index.html.
+  await expectStatus('/api/* is not swallowed by the SPA rewrite', '/api/nope-12345', 404, {
+    test: (r) => (r.buf.toString('utf8').includes('id="root"') ? 'served the app shell' : null),
+  });
+
+  // 1d. Crawler files: robots.txt as text/plain with the API disallowed and a
+  //     sitemap pointer; sitemap.xml as XML listing the app root.
+  await expectAsset('GET /robots.txt', '/robots.txt', {
+    wantCt: 'text/plain',
+    wantCtLabel: 'text/plain',
+    test: (r) => {
+      const body = r.buf.toString('utf8');
+      if (!/^User-agent: \*$/m.test(body)) return 'no User-agent: *';
+      if (!/^Disallow: \/api\/$/m.test(body)) return 'does not disallow /api/';
+      if (!/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m.test(body)) return 'no Sitemap line';
+      return null;
+    },
+  });
+  await expectAsset('GET /sitemap.xml', '/sitemap.xml', {
+    wantCt: (ct) => ct === 'application/xml' || ct === 'text/xml',
+    wantCtLabel: 'application/xml',
+    test: (r) => {
+      const body = r.buf.toString('utf8');
+      if (!body.includes('<urlset')) return 'no <urlset>';
+      if (!/<loc>https?:\/\/[^<]+\/<\/loc>/.test(body)) return 'no <loc> entry for the app root';
+      return null;
+    },
+  });
 
   // 2. Web app manifest + every icon it advertises.
   let manifest = null;

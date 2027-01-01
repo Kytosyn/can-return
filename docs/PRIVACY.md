@@ -1,6 +1,6 @@
 # Privacy Notice — Can Return?
 
-_Last updated: 1 January 2027_
+_Last updated: 2 January 2027 (SGT)_
 
 ## Plain-Language Summary
 
@@ -19,17 +19,21 @@ anonymously for up to 7 days. Nothing is ever uploaded silently.
 
 ## What Stays on Your Device
 
-- **Camera images.** When you scan a barcode, the image is processed entirely
-  on your device using the BarcodeDetector API. No photo, frame, or visual
-  data ever leaves your phone or browser.
+- **Camera images.** When you scan a barcode, the image is decoded entirely
+  on your device — with the browser's built-in BarcodeDetector where it
+  exists, otherwise with a bundled WebAssembly decoder (zxing-wasm, served
+  from this site as `/zxing_reader.wasm`, no third-party CDN). No photo,
+  frame, or visual data ever leaves your phone or browser.
 
 - **Your barcodes.** The decoded barcode number is matched against a local
   eligibility database stored in your browser. The barcode is never sent to
   any server.
 
-- **Scan history.** A short list of recent scans is kept locally so you can
-  revisit results. This data exists only on your device and can be deleted
-  at any time via Settings → Delete Local Data.
+- **Scan history.** A short list of recent scans (last 50: barcode, verdict,
+  product name, timestamp) is stored locally so results can be revisited. The
+  list is written on this device only; a history screen is not shown in the
+  app yet (card `t_659dee63`). It can be deleted at any time via Settings →
+  Delete Local Data.
 
 - **Your location.** If you grant location permission, your coordinates stay
   on your device and are used to sort return points by distance and to centre
@@ -65,10 +69,12 @@ anonymously for up to 7 days. Nothing is ever uploaded silently.
   location information leaving your device to CARTO. The map attribution
   credits OpenStreetMap and CARTO. Tiles are not cached for offline use.
 
-- **Eligibility database sync.** Once per day (or when you open the app after
-  being away), the app downloads a bulk list of registered barcodes over
-  HTTPS. This request contains no user data — it is a one-way download of a
-  public dataset.
+- **Eligibility registry refresh (same site).** The product registry is a
+  static file served from this app's own domain, `/bcrs-products.json` (the
+  curated starter list, see `docs/STARTER-REGISTRY.md`). It is re-read over
+  HTTPS after 24 hours and cached on the device; there is no external
+  dataset API. The request contains no user data — no barcode you scanned is
+  ever sent with it.
 
 - **Return point data (bundled — no network request).** Return Right machine
   locations ship with the app as a bundled snapshot (`/rvm-locations.json`,
@@ -135,10 +141,10 @@ anonymously for up to 7 days. Nothing is ever uploaded silently.
 | Control | How |
 |---|---|
 | **Share reports (opt-in)** | Settings → Share reports. Off by default. Even when on, each report still needs a tap on *Send anonymously*. |
-| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. Return-point data is a bundled snapshot and is not stored locally. |
+| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports and the Share reports setting (which resets to off). The bundled starter registry reloads on your next visit. Return-point data is a bundled snapshot and is not stored locally. |
 | **Camera permission** | Revoke via browser settings or OS settings at any time. Manual barcode entry is always available as an alternative. |
 | **Location permission** | Revoke via browser settings or OS settings at any time. Postal code search works without location access. |
-| **Offline use** | Barcode checks work offline after the first sync (the eligibility database is cached on your device). The container classifier works offline after its model has been downloaded once (cached by the service worker). The Nearby list is read from the bundled snapshot in the app, so it works offline; the map needs a network connection because the CARTO tiles are fetched live. |
+| **Offline use** | Barcode checks work offline after the registry has loaded once (the starter registry is cached on your device). The container classifier works offline after its model has been downloaded once (cached by the service worker). The Nearby list is read from the bundled snapshot in the app, so it works offline; the map needs a network connection because the CARTO tiles are fetched live. |
 
 ## Data Storage Details
 
@@ -147,7 +153,7 @@ key prefix:
 
 | Key | Contents | Retention |
 |---|---|---|
-| `bcrs:eligibility-db` | The full eligibility database (barcode → material/size/status) | Replaced on each sync (~daily) |
+| `bcrs:eligibility-db` | The product registry loaded on this device (barcode → material/size/status) | Reloaded from the same-site starter list `/bcrs-products.json` after 24 h, or replaced by a file you import in Settings |
 | `bcrs:scan-history` | Last 50 scans (barcode, verdict, product name, timestamp) | Until you delete it |
 | `bcrs:rvm-reports` | Community RVM reports downloaded from the API plus reports you submitted locally (machine ID, issue, optional text, timestamp) | Remote reports expire after 7 days; local copies until you delete local data |
 | `bcrs:report-upload-opt-in` | Whether *Share reports* is on (`true`) or off (`false`/unset) | Until you change it or delete local data |

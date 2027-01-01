@@ -1,6 +1,6 @@
 # Roadmap — Can Return? (production-ready)
 
-_Last updated: 1 January 2027 (SGT)_
+_Last updated: 2 January 2027 (SGT)_
 
 Umbrella card: `t_5c641698`. Stage cards: 1 MVP, 2 Tests, 3 Deploy, 4 Docs, 5 Polish.
 
@@ -10,45 +10,84 @@ SG Return 10-cent mark detection — lightweight, on-device processing.
 
 **Live site:** https://can-return.vercel.app (Vercel project `can-return`,
 `prj_x62ufpHnCqaPXkUYDruTBwQBHdyU`, team `kytosyns-projects`).
-Repo: `Kytosyn/can-return`, checkout `/home/hermes/others/can-return`, `main`
-at `2b0e5e9` (4 Sep 2026).
+Repo: `Kytosyn/can-return`, checkout `/home/hermes/others/can-return`.
 
-## Snapshot (verified 31 Dec 2026)
+**Reviewed state:** this revision was written on branch `bot/t_11cd52d3`
+(head `f90a44f` + the Docs-stage commits, i.e. open PR #33 stacked on open
+PR #32, on top of merged `main` at `4cef685`). Production
+https://can-return.vercel.app was serving the build of `main` `4cef685`
+(merged 1 Jan 2027 13:07 SGT) during the checks below; PR #32 and PR #33 are
+built and CI-green but deploy to production only when they merge
+(see [`docs/DEPLOY.md`](DEPLOY.md)).
 
-Live checks against https://can-return.vercel.app:
+## Snapshot (re-run 2 Jan 2027 SGT against production `4cef685`)
 
-| Path | Result |
+`curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' <url>`
+for each path, plus `npm run check:live` (16 passed, 5 failed — the 5 failures
+are the routing fixes that ship with unmerged PR #33, listed below).
+
+| Path | Result on production (`4cef685`) |
 |---|---|
-| `/` | 200, Vite bundle, `modulepreload` of the `tf-*.js` chunk on first paint |
-| `/manifest.json` | 200 `application/json` |
-| `/rvm-locations.json` | 200 `application/json`, 303,884 bytes |
-| `/api/reports` | 200 `application/json` → `[]` |
-| `/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png` | **200 `text/html` 1,109 bytes — SPA fallback, files do not exist** |
-| `/icons/favicon.svg` | 200 `image/svg+xml` |
+| `/` | 200 `text/html` 1,109 B — app shell; `modulepreload` of the `tf` chunk (1,954,400 B) and the `map` chunk (149,580 B) on first paint |
+| `/assets/index-CA3tY1B3.js` | 200 `application/javascript` 465,491 B |
+| `/assets/index-3hkY9WRS.css` | 200 `text/css` 38,536 B |
+| `/manifest.json` | 200 `application/json` 772 B |
+| `/icons/icon-192.png` | 200 `image/png` 17,748 B |
+| `/icons/icon-512.png` | 200 `image/png` 47,264 B |
+| `/icons/icon-512-maskable.png` | 200 `image/png` 31,682 B |
+| `/icons/apple-touch-icon.png` | 200 `image/png` 13,555 B |
+| `/icons/favicon.svg` | 200 `image/svg+xml` 261 B |
+| `/rvm-locations.json` | 200 `application/json` 303,884 B (`scrapedAt` 2026-08-31T17:57:33Z, `count` 1287) |
+| `/bcrs-products.json` | 200 `application/json` 18,629 B (version 3, 46 entries) |
+| `/api/reports` | 200 `application/json` 1,297 B — JSON array (7 reports, `check-api-test` probes from `check:reports-api`) |
+| `/robots.txt` | **200 `text/html` 1,109 B** — SPA fallback; `public/robots.txt` exists in PR #33, not deployed yet |
+| `/sitemap.xml` | **200 `text/html` 1,109 B** — same (PR #33) |
+| `/nope-12345`, `/nearby/nope-12345`, `/api/nope-12345`, `/nonexistent.js` | **200 `text/html` 1,109 B** — SPA fallback; real 404s (explicit `vercel.json` rewrites + `public/404.html`) ship with PR #33 |
 
-What exists and works today: React 18 + TypeScript + Vite PWA with Capacitor 6
-config, unified camera scanner UI, manual barcode entry, eligibility verdict card,
-nearby return-point map (Mapbox raster tiles when a token is set, Leaflet+OSM
-fallback) and list with geo/postal sorting, RVM issue reporting (client +
-`/api/reports` on Vercel Blob), 4 locales (en/zh/ms/ta) with a Settings switcher,
-IndexedDB persistence, docs (`ARCHITECTURE.md`, `PRIVACY.md`, `README.md`).
+The five `check:live` failures on production are exactly those rows
+(`/nope-12345`, `/nearby/nope-12345`, `/api/nope-12345` → expected 404;
+`/robots.txt` → expected `text/plain`; `/sitemap.xml` → expected
+`application/xml`). They clear when PR #33 merges; the CI `post-deploy` job
+runs `check:live` again for the merge commit.
+
+What exists and works today (branch `bot/t_11cd52d3`, base `f90a44f`):
+React 18 + TypeScript + Vite PWA with a Capacitor 6 config (`android/` and
+`ios/` are gitignored and no native build is published); unified live scanner
+(cached native `BarcodeDetector`, `zxing-wasm` polyfill with same-origin
+`/zxing_reader.wasm`, throttled, one detect in flight) plus manual entry;
+eligibility verdicts from an on-device registry — the bundled curated starter
+list (46 FairPrice-sourced plastic bottles) and a user-loaded registry `.json`;
+SG Return 10-cent deposit-mark artwork template match (calibration precision
+1.000 / recall 1.000, held-out 0.966 / 0.933); experimental MobileNet
+classifier (top-1 ImageNet label only, never a verdict); nearby Return Right
+map and list from the bundled 1,287-machine snapshot (keyless Leaflet + CARTO
+tiles, 3-digit postal-sector search, distance sorting); opt-in RVM issue
+reports through `/api/reports` (same-origin, server-generated ids, rate limit,
+7-day prune, private Vercel Blob); 4 locales (en/zh/ms/ta) with a key-parity
+test; IndexedDB persistence; PWA icons and manifest; docs (`README.md`,
+`ARCHITECTURE.md`, `API.md`, `DEPLOY.md`, `PRIVACY.md`, `STARTER-REGISTRY.md`,
+`DEPOSIT-MARK-ACCURACY.md`, `DATA-SOURCES.md`, this file) and a MIT `LICENSE`.
 
 ## Current gaps
 
-| # | Area | Gap (evidence in repo) | Stage |
-|---|---|---|---|
-| 1 | Eligibility data | `store.initDb` loads `getSampleDatabase()` — 6 invented barcodes (`8888001234567`…, `src/lib/eligibility/matcher.ts:92-147`) and saves them as the DB. No fetch or sync code exists, yet README / ARCHITECTURE / PRIVACY claim a daily bulk dataset sync. Every real product currently resolves to "not eligible" (not-in-DB). | 1 |
-| 2 | Barcode scan | `UnifiedScanner.tsx:135-160` uses native `BarcodeDetector` only — no polyfill branch, so live scanning silently does nothing on iOS Safari even though `barcode-detector` (zxing-wasm) is a dependency and wired in `lib/barcode/scanner.ts` (unused by the UI). A new `BarcodeDetector` is also constructed on every ~100 ms tick. | 1 |
-| 3 | Container identification | Reference embeddings are `Math.random()` vectors (`packaging-classifier.ts:178-204`), so output is meaningless. The rAF loop captures the initial `classifierState.ready = false` (stale closure: `startCamera` deps `[t]`, `startDetectionLoop` deps not propagated), so live classification never actually runs. | 1 |
-| 4 | SG Return 10c mark | **Fixed 1 Jan 2027** (was a shape/contrast heuristic with no lettering recognition: precision 0.533, 49/52 negatives flagged). `detectDepositMark` now matches the mark's own artwork (ring + `10c / SG / RETURN` lettering) at multiple scales/rotations and requires both a whole-mark and a lettering-core match. Measured (`docs/DEPOSIT-MARK-ACCURACY.md`, `npm run measure:deposit`): calibration set (108 frames, `fixtures/deposit-mark/`) TP 56 / FP 0 / FN 0 / TN 52 → precision 1.000, recall 1.000, FPR 0.000; separate held-out set (60 frames, `fixtures/deposit-mark-heldout/`: warps, lighting/glare, blur, grain, JPEG blocks, dark/silver labels, fresh negatives) TP 28 / FP 1 / FN 2 / TN 29 → precision 0.966, recall 0.933, FPR 0.033. CI gate: `analyze.test.ts` + `npm run check:deposit` fail if precision < 0.90, recall < 0.80 or FPR > 0.10 on either set; `npm run check:mark-template` checks the embedded template against the artwork fixture. Remaining: field-photo evaluation (both sets are synthetic — positives composite the same official artwork). | 1, 2, 5 |
-| 5 | Scheme rules | `TRANSITION_END` is 30 Sep 2026 and the reason strings still say "until 30 Sep 2026" — dead branch as of today (31 Dec 2026). "Not in DB → not eligible" needs to be honest about dataset coverage post-transition. | 1 |
-| 6 | PWA install | Manifest lists 3 PNG icons + `apple-touch-icon.png` that are not in `public/icons/` (only `favicon.svg` exists). Install prompt / home-screen icon is broken. Offline glob only caches existing files. | 1 |
-| 7 | Engineering hygiene | No `package-lock.json` (non-reproducible installs), no test runner or tests, no lint/format config, no CI (`.github/` absent), no `LICENSE` file despite "MIT" in README. | 2, 4 |
-| 8 | Map / return-point data | Service worker runtime cache matches `*.returnright.sg` but the code fetches `https://bts.bcrs.sg/api/v1/locations` (undocumented third-party endpoint, no SLA). README says "react-leaflet" (not a dependency). Postal filter uses only the first 2 digits; list silently truncates at 50. Mapbox token optional; fallback untested. | 1, 3, 4 |
-| 9 | Reports | `/api/reports` uploads user-entered issue text to Vercel Blob but `docs/PRIVACY.md` says nothing leaves the device except bulk downloads. API has CORS `*`, trusts client-supplied `id`/`createdAt`, no rate limit; `confirmReport` never syncs. | 1, 4 |
-| 10 | Weight | Live HTML preloads the TF.js + MobileNet chunk before any scan; classifier init should be on-demand for a "lightweight" tool. Bundle/LCP budgets unmeasured on mobile. | 5 |
-| 11 | Theme / design / a11y | `index.html` hardcodes `class="dark"`. Decision (Eddy, 30 Dec 2026): follow `prefers-color-scheme`, dark default, no manual toggle; apply design system v1.2 (`--kyt-border-control` on `.kyt-btn--secondary`) in the next deploy-approved change. Hardcoded English in scanner overlay / report picker; locale key parity unverified (ta file is 24 KB vs en 9.6 KB). | 5 |
-| 12 | Docs drift | README/ARCHITECTURE/PRIVACY describe sync, embeddings, map stack, and privacy in ways that no longer match the code; documented structure omits several components. | 4 |
+Every row below was re-checked against `f90a44f` (repo) and production
+`4cef685` on 2 Jan 2027. "Fixed" names the PR / commit that closed it; "open"
+rows carry file:line evidence at `f90a44f`.
+
+| # | Area | Status | Evidence | Stage |
+|---|---|---|---|---|
+| 1 | Eligibility data | **Fixed for the starter list; coverage open** | Closed: PR #6 `073c855` (Settings → Load product registry: validate, persist, refuse `version < 2` / `entries: []` / duplicate GTINs, `src/lib/eligibility/import.ts`, `scripts/check-registry-import.mjs`) and PR #30 `69703ec` (shipped `public/bcrs-products.json` v3, 46 single-container plastic bottles, each with `sourceUrl` + `checkedAt` 2027-01-01, `docs/STARTER-REGISTRY.md`). Open: coverage is 46 bottles — cans, multipacks and single water bottles whose page does not name the material are excluded (`docs/STARTER-REGISTRY.md` → "What was left out": 61 no-material, 45 multipack, …); there is no official bulk BCRS registry, and any barcode off the list answers `uncertain / not_in_registry` (`src/lib/eligibility/matcher.ts:94-112`). | 1, 5 |
+| 2 | Barcode scan | **Fixed** | PR #5 `0835b68` + PR #16 `282484d`. `getDetector()` returns one cached detector: native `BarcodeDetector` where present, else the `barcode-detector` (zxing-wasm) polyfill loading the same-origin `/zxing_reader.wasm` (`src/lib/barcode/scanner.ts:17-48`); the live loop runs one `detect()` in flight every 200 ms (`src/components/scanner/UnifiedScanner.tsx:21,151-158`). | 1 |
+| 3 | Container identification | **Fixed (experimental, by design); threshold uncalibrated** | PR #14 `2adb9c3`: no random vectors; `IMAGENET_CLASS_TO_CATEGORY` maps 6 ImageNet classes, `mapPredictions()` trusts only the top-1 label at >= 15% (`src/lib/classifier/packaging-classifier.ts:44-66,101-182`); `npm run check:classifier-map` guards the map in CI. Open: the 15% bar is uncalibrated and no drinks-can class exists — needs labelled container photos (`t_e2acc0c7` line of work). | 1, 5 |
+| 4 | SG Return 10c mark | **Fixed; field-photo evaluation open** | PR #29 `121acf4` (two labelled sets + CI gate) and PR #31 `91f6d7e` (multi-scale/rotation NCC against the mark's own artwork + inner "10c / SG / RETURN" lettering, `src/lib/deposit-mark/analyze.ts`, template `mark-template.ts`). Measured (`npm run measure:deposit`): calibration 108 frames (56 pos / 52 neg) TP 56 / FP 0 / FN 0 / TN 52 → P 1.000 / R 1.000 / FPR 0.000; held-out 60 frames (30 / 30) TP 28 / FP 1 / FN 2 / TN 29 → P 0.966 / R 0.933 / FPR 0.033. Gate `npm run check:deposit` + `analyze.test.ts` (P >= 0.90, R >= 0.80, FPR <= 0.10) and `check:mark-template`. Open: both sets composite the same official artwork, so this is not a field-photo evaluation. (`t_217ba0fa` / PR #7 took a text-reading approach; closed unmerged, superseded by #29/#31.) | 1, 2, 5 |
+| 5 | Scheme rules | **Fixed** | PR #29 `121acf4` / `db6a42b`: `SCHEME_START` (1 Apr 2026) and `MARK_MANDATORY_FROM` (1 Oct 2026) constants, post-1-Oct-2026 copy (`src/lib/eligibility/matcher.ts:11-14,136-156`), BCRS covers all plastics and metals (`:30-38`), off-list barcodes `uncertain` and `not_eligible` only for confirmed exclusions (`:94-134`). The pre-transition branch needs an injected `now` and only exists for tests. | 1 |
+| 6 | PWA install | **Fixed** | PR #5 `6dbea67`: `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` exist and are the three icons in `public/manifest.json`; `apple-touch-icon.png` and `favicon.svg` exist and are linked from `index.html`; production serves them as `image/png` / `image/svg+xml` (snapshot table above) and `check:live` asserts every manifest icon and every asset `index.html` references. | 1 |
+| 7 | Engineering hygiene | **Fixed except lint** | `package-lock.json` committed; Vitest 12 files / 169 tests (`npm test`); Playwright e2e 29 checks (`npm run test:e2e`, PR #32 `dd1cf7a`); CI `.github/workflows/ci.yml` runs `npm ci`, `npm test`, the three `check:*` gates, `npm run build`, `npx playwright test`, and a `post-deploy` `check:live` on push to `main` (PR #12 `2cd826f`). `LICENSE` (MIT) added in this Docs stage (`t_11cd52d3`). Still open: no ESLint/Prettier config. | 2, 4 |
+| 8 | Map / return-point data | **Fixed; snapshot age is a known limit** | PR #2 `7e0dbee` (Mapbox GL removed, keyless Leaflet + CARTO `dark_all`), PR #3 `b2017d0` (exact or 3-digit postal-sector match, show-all instead of a silent 50-item cut, `src/lib/return-points/service.ts:201-221`, `src/pages/NearbyPage.tsx:195,227`), PR #22 `c959e65` (honest load-failure state, no sample machines), PR #28 `0e15910` (snapshot-only, real capture date + age, UNKNOWN ≠ Online). Open: the snapshot is from 2026-08-31T17:57:33Z (124 days old on 2 Jan 2027) and can only be refreshed from a Singapore network; map tiles need network (`docs/ARCHITECTURE.md` → "Return-point snapshot"). | 1, 3 |
+| 9 | Reports | **Fixed; single-Blob concurrency residual** | `d2d7eed` (opt-in + disclosure), PR #20 `8fa3252` (conditional `ifMatch` writes + verify-and-retry), PR #27 `020d440` (private Blob, authenticated `get()`): same-origin only, server-generated `id`/`createdAt`, 5 POSTs / 10 min per instance, 200-char cap, 7-day prune, 2000-report cap — `api/reports.ts`, `docs/API.md`. Residual (documented, measured in `api/reports.test.ts`): one Blob file means a large simultaneous burst can still lose reports, and the rate limit is per warm instance. | 1, 4 |
+| 10 | Weight | **Open** | First paint preloads the TF.js + MobileNet chunk (`index.html` `modulepreload` `/assets/tf-B5DXKvlH.js`, 1,954,400 B / 323.87 kB gzip) and the map chunk (149,580 B / 43.36 kB gzip). Initial JS + CSS: 436.28 kB + 38.72 kB = 148.69 + 11.24 kB gzip (clean-checkout `npm run build`). Service-worker precache is 21 entries / 3,934.30 KiB, including the `tf` chunk, `/rvm-locations.json` (304 kB), `/bcrs-products.json` (18.6 kB) and `/zxing_reader.wasm` (`dist/sw.js`). No measured mobile LCP/bundle budget yet. Open PRs #10, #15, #18. | 5 |
+| 11 | Theme / design / a11y | **Open** | `index.html:2` hardcodes `class="dark"` and `tailwind.config.js:3` sets `darkMode: "class"`, so the device `prefers-color-scheme` is ignored (Eddy, 30 Dec 2026: follow the device, dark default, no manual toggle); design system v1.2 (`--kyt-border-control` on `.kyt-btn--secondary`) not applied — the app uses no `kyt-` stylesheet yet; a few labels are still hardcoded English in the scanner overlay (`src/components/scanner/UnifiedScanner.tsx:334-337` "Camera"/"Scanning"/"Checking", `:388` "Loading…"). Locale key parity *is* covered: `src/i18n/locales.test.ts` (16 tests) fails on missing/extra keys across en/zh/ms/ta. | 5 |
+| 12 | Docs drift | **Fixed in this stage** | `t_11cd52d3`: README features / getting started / test / structure / privacy rewritten against `f90a44f`; ARCHITECTURE diagram, network list, bundle size and Capacitor claims corrected; PRIVACY reports-upload, registry-refresh, camera-decode and scan-history wording corrected; `docs/DATA-SOURCES.md` added; `LICENSE` (MIT) added and `"license": "MIT"` in `package.json`; this ROADMAP rebuilt from fresh live checks and fresh file:line evidence. Residual: the in-app Settings → Privacy Notice strings (`src/i18n/locales/*.json`, `privacy.scanHistoryDesc` / `privacy.databaseUpdatesDesc`) still describe a history screen and a generic "database sync" — `docs/PRIVACY.md` is the corrected wording and the history screen is card `t_659dee63` (open PR #23). Clean-checkout verification recorded in the stage-4 status below. | 4 |
 
 ## Stages and acceptance checks
 
@@ -64,11 +103,37 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 - `npm run build` (tsc + vite) passes; changes pushed to `Kytosyn/can-return`; deploy URL recorded.
 - Exit: all checks above verified on a phone viewport; commit ids + deploy URL in the card completion.
 
+**Status (2 Jan 2027 SGT): covered** by merged PRs #2, #3, #5 (`0835b68`),
+#6, #12, #14, #16, #20, #22, #27, #28, #29, #30, #31. The one MVP bullet that
+changed shape: return points are **snapshot-only** rather than live, by decision
+2 below (the upstream endpoint answered 403); the map renders keyless on
+Leaflet + CARTO. Open follow-ups are rows 1 (coverage), 3 (threshold) and 4
+(field photos) of the gap table.
+
 ### 2. Tests (`can-return: Tests`)
 - `npm test` runs Vitest unit suites: eligibility verdict matrix (all branches, boundary 150 ml / 3000 ml, transition date injected), barcode normalisation, haversine/sort/postal/normalise location, deposit-mark detector accuracy gate on the calibration + held-out fixture sets (confusion matrix; fails below precision 0.90 / recall 0.80 / FPR 0.10), classifier similarity math, reports API validation.
 - Playwright e2e on a phone viewport: manual entry → verdict, nearby list + postal search, offline fallback, report form → API.
 - CI workflow (install from committed lockfile, typecheck, unit, build) runs on push/PR and is green.
 - Exit: suite fails on an injected regression; thresholds documented; lockfile committed.
+
+**Status (2 Jan 2027 SGT): covered.** `npm test` = 12 Vitest files / 169 tests
+(verdict matrix with 150 ml / 3000 ml bounds and an injected `now`, GTIN
+normalisation, registry sync/import, shipped starter registry, postal filter,
+i18n parity, deposit-mark accuracy gate on both labelled sets, classifier map,
+scanner lock, router ↔ `vercel.json` ↔ crawler files, reports API + reports
+store, reports concurrency simulation). `npm run test:e2e` = 29 Playwright
+checks (Chromium, 390x844, production build via `vite preview`): manual entry
+verdicts, registry import + refusals, nearby snapshot list (count from
+`public/rvm-locations.json`, capture date, age, stale note, 50 → all cards),
+Leaflet/CARTO map markers and tiles, postal exact + sector search, offline
+snapshot fallback, distance sort with a granted location, report form → device
+save, opt-in `Send anonymously` → `/api/reports` payload + 429/500 states,
+language switch, delete local data, the live scanner driven by Chromium's fake
+camera (barcode verdicts + SG Return 10c mark matched / not seen, and no
+verdict from a visual match), and the 404 page (PR #32 + PR #33). CI runs both
+suites on every PR. Injected regression check (unknown barcode →
+`not_eligible`): `matcher.test.ts` 1 failed and the two e2e unknown-barcode
+tests failed before revert.
 
 ### 3. Deploy (`can-return: Deploy`)
 - Documented, repeatable production deploy path (Vercel Git integration or CLI) and rollback step; no new paid add-ons.
@@ -76,9 +141,65 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 - Live post-deploy checks pass: `/`, `/manifest.json`, icons, `/rvm-locations.json`, `/api/reports` GET/POST, SPA rewrite does not shadow API/static files, upstream BCRS API shape verified or fallback proven.
 - Exit: live URL serves the stage-1 build; checks recorded in the card.
 
+**Status (2 Jan 2027 SGT): covered on branch, awaiting merge.** PR #33
+(`bot/t_b6940cb8`, commits `5a2478a`, `de215a6`, `f90a44f`) adds
+[`docs/DEPLOY.md`](DEPLOY.md) (Git-integration deploy path, env vars, rollback),
+`.env.example`, explicit SPA rewrites for `/`, `/nearby`, `/settings` only,
+`public/404.html` (noindex) + in-app `NotFoundPage`, `public/robots.txt`,
+`public/sitemap.xml`, `src/router.test.ts`, `e2e/not-found.spec.ts` and the
+matching `check:live` asserts. Verified on the branch: `npm test` 169/169,
+`npm run test:e2e` 29/29, the three `check:*` gates pass, `npm run build` OK.
+Preview deployment built green (Deployment Protection 302, like all previews);
+production is still `4cef685` until #32/#33 merge, so the five new `check:live`
+asserts fail there exactly as expected (snapshot table above). No build-time
+env var is required; `BLOB_READ_WRITE_TOKEN` is set server-side (live
+`GET /api/reports` 200 via the authenticated private `get()`), and
+`VITE_MAPBOX_TOKEN` is referenced nowhere in `src/`.
+
 ### 4. Docs (`can-return: Docs`)
 - README, ARCHITECTURE, PRIVACY reconciled with the code: data sources + attribution, limitations, privacy notice covers reports upload, structure matches files, MIT LICENSE file added.
 - ROADMAP status updated per stage; "getting started / test / deploy" verified from a clean checkout.
+
+**Status (2 Jan 2027 SGT): covered** on branch `bot/t_11cd52d3` (base `f90a44f`).
+
+- `README.md` — features (starter registry + import, deposit-mark numbers,
+  classifier limits, nearby snapshot, reports opt-in), Getting Started
+  (`npm ci`, dev, build, `npm test`, `npm run test:e2e`, every `check:*`,
+  `measure:deposit`, `refresh:rvm`, `check:live`), project structure matched to
+  the real tree, privacy section corrected (registry is a bundled static file,
+  not a daily API sync), docs index, MIT LICENSE link.
+- `docs/ARCHITECTURE.md` — diagram redrawn (no "Dataset Sync API" box: the
+  registry is a same-origin static file; `/api/reports` is the only write
+  endpoint), Capacitor claim corrected (no push notifications; `android/`/`ios/`
+  gitignored, no published native build), bundle-size claim replaced with
+  measured numbers, network-request list reconciled.
+- `docs/PRIVACY.md` — registry-refresh wording corrected (same-origin starter
+  list re-read after 24 h, not an external dataset API), camera/barcode
+  decoding notes the on-device zxing-wasm polyfill and local wasm file, scan
+  history described as stored-but-not-yet-shown, reports upload wording matches
+  `docs/API.md`.
+- `docs/DATA-SOURCES.md` (new) — BCRS rules (NEA), starter registry (FairPrice
+  pages, per-row sources), return-point snapshot (bts.bcrs.sg, captured
+  2026-08-31), SG Return mark artwork (bcrs.sg, © BCRS Ltd.), MobileNet v2
+  weights, CARTO/OSM tiles, zxing-wasm, third-party licences.
+- `LICENSE` (new, MIT) + `"license": "MIT"` in `package.json`.
+- `docs/ROADMAP.md` (this file) — header, snapshot table and gap table rebuilt
+  from fresh runs.
+
+**Clean-checkout verification** (this branch in its own worktree, fresh
+`npm ci`, Node 26.15.1 / npm 12.2.2):
+
+| Command | Result |
+|---|---|
+| `npm ci` | ok (541 MB `node_modules`; npm 12 prints an `install-scripts` notice for `esbuild`, build and tests still run) |
+| `npm test` | 12 files, 169 passed (21.4 s) |
+| `npm run check:mark-template` | `mark-template.ts is up to date` |
+| `npm run check:deposit` | gate passed on both sets (calibration P 1.000 / R 1.000 / FPR 0.000; held-out P 0.966 / R 0.933 / FPR 0.033) |
+| `npm run check:classifier-map` | PASS |
+| `npm run check:registry` | 49 passed, 0 failed |
+| `npm run build` | ✓ built in 16.8 s; `index` 436.28 kB (148.69 gzip), `tf` 1,954.40 kB (323.87 gzip), `map` 149.58 kB (43.36 gzip), `scanner` 43.22 kB (15.23 gzip), css 38.72 kB (11.24 gzip); PWA precache 21 entries / 3,934.30 KiB |
+| `npm run test:e2e` | 29 passed (needs `npx playwright install chromium` on a new machine) |
+| `npm run check:live` (production) | 16 passed, 5 failed — the PR #33 routing asserts, expected until #33 merges |
 
 ### 5. Polish (`can-return: Polish`)
 - Theme follows `prefers-color-scheme` (dark default, no manual toggle); design system v1.2 tokens applied in a deploy-approved change.
@@ -86,10 +207,48 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 - Performance: on-demand model load, throttled detector, measured mobile bundle/LCP budgets recorded.
 - Reports API hardened (server-side id/timestamp, rate limit, disclosure); final readiness sign-off.
 
+**Status: open** — next stage (`t_6cdc0d30`). Remaining items are gap rows 10
+(weight: first-paint `tf` preload, 3.9 MiB precache, no mobile budget) and 11
+(theme/a11y: `prefers-color-scheme`, design-system v1.2, hardcoded scanner
+labels), plus the calibration/field-photo items in rows 3 and 4 if they are in
+scope. Reports hardening (gap 9) is already done.
+
 ## Open decisions (need Eddy / COS)
 
-1. **Dataset source** for BCRS-eligible products — **decided (Eddy, 1 Jan 2027, t_4817d629; delivered on t_c5be6986):** a curated starter list from public sources ships as the default registry. `public/bcrs-products.json` (v3, 46 entries) carries a barcode, product, producer, material, size, `sourceUrl` and `checkedAt` for every single-container plastic bottle checked against its NTUC FairPrice product page (method, inclusion rules and the full source table in `docs/STARTER-REGISTRY.md`); barcodes not on the list stay `uncertain`. Still open: widening coverage — cans and single water bottles need a public source that names the material (aluminium vs steel; PET/resin), which the retailer pages reached so far do not state.
-2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right) — **decided 1 Jan 2027 (CoS, card t_6eec2a69): snapshot-only.** The endpoint answered HTTP 403 (Azure Application Gateway) on every path from both egress points we can reach (CT100 and the Hermes web-extract egress) on 2026-12-31. `public/rvm-locations.json` (captured 2026-08-31T17:57:33Z, 1287 machines) is the only return-point source: the app makes no live return-point request, shows the snapshot's capture date and age instead of "updated today", and has a documented refresh path (`scripts/refresh-rvm-snapshot.mjs`, see `docs/ARCHITECTURE.md` → "Return-point snapshot"). Revisit only if a working live source is verified from a Singapore network.
-3. **Mapbox** token: keep optional with Leaflet fallback, or go Leaflet-only to stay keyless and lighter?
-4. **Reports feature**: keep with privacy disclosure, or hide for MVP (outside the mandate)?
-5. **Reference images** for SG Return mark and container material: the SG Return mark has two labelled synthetic sets (108 calibration + 60 held-out frames compositing the public bcrs.sg mark artwork, `fixtures/deposit-mark/` and `fixtures/deposit-mark-heldout/`); real **field photos** of containers in hand are still needed to validate the detector outside synthetic frames. Container-material reference photos are still needed for the classifier.
+1. **Dataset source** for BCRS-eligible products — **decided (Eddy, 1 Jan 2027,
+   t_4817d629; delivered on t_c5be6986):** a curated starter list from public
+   sources ships as the default registry. `public/bcrs-products.json` (v3, 46
+   entries) carries a barcode, product, producer, material, size, `sourceUrl`
+   and `checkedAt` for every single-container plastic bottle checked against its
+   NTUC FairPrice product page (method, inclusion rules and the full source
+   table in `docs/STARTER-REGISTRY.md`); barcodes not on the list stay
+   `uncertain`. Still open: widening coverage — cans and single water bottles
+   need a public source that names the material (aluminium vs steel;
+   PET/resin), which the retailer pages reached so far do not state.
+2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right) —
+   **decided 1 Jan 2027 (CoS, card t_6eec2a69): snapshot-only.** The endpoint
+   answered HTTP 403 (Azure Application Gateway) on every path from both egress
+   points we can reach (CT100 and the Hermes web-extract egress) on 2026-12-31.
+   `public/rvm-locations.json` (captured 2026-08-31T17:57:33Z, 1287 machines)
+   is the only return-point source: the app makes no live return-point request,
+   shows the snapshot's capture date and age instead of "updated today", and has
+   a documented refresh path (`scripts/refresh-rvm-snapshot.mjs`, see
+   `docs/ARCHITECTURE.md` → "Return-point snapshot"). Revisit only if a working
+   live source is verified from a Singapore network.
+3. **Mapbox** — **resolved 1 Jan 2027 (PR #2 `7e0dbee`):** Mapbox GL and the
+   token path were removed; the map is keyless Leaflet + CARTO `dark_all`
+   tiles. `VITE_MAPBOX_TOKEN` is referenced nowhere in `src/`.
+4. **Reports feature** — **kept, opt-in and disclosed.** Off by default, each
+   send needs a confirmation tap, the payload is disclosed field by field in
+   `docs/PRIVACY.md`, and the API is same-origin with server-generated ids, a
+   rate limit and a 7-day prune (`docs/API.md`). Nothing further is needed
+   unless Eddy wants the feature hidden; say so and it is a one-line config
+   change.
+5. **Reference images** for SG Return mark and container material: the SG
+   Return mark has two labelled synthetic sets (108 calibration + 60 held-out
+   frames compositing the public bcrs.sg mark artwork, `fixtures/deposit-mark/`
+   and `fixtures/deposit-mark-heldout/`); real **field photos** of containers in
+   hand are still needed to validate the detector outside synthetic frames.
+   Labelled container **photos** are still needed to calibrate the classifier's
+   15% threshold (gap row 3). No purchase is needed to keep going; photos must
+   come from someone with a device in Singapore.

@@ -1,6 +1,11 @@
 {
   "app": { "name": "Boleh Pulang?", "tagline": "Semak sama ada bekas minuman anda mempunyai deposit BCRS 10 sen" },
   "nav": { "scan": "Imbas", "nearby": "Berhampiran", "settings": "Tetapan" },
+  "notFound": {
+    "title": "Halaman tidak ditemui",
+    "body": "Alamat itu bukan sebahagian daripada Boleh Pulang?.",
+    "home": "Semak bekas"
+  },
   "scan": {
     "barcode": "Kod Bar",
     "manual": "Manual",

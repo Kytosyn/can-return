@@ -1,0 +1,7 @@
+# Can Return? — https://can-return.vercel.app
+# The app itself is public; the reports API is not a crawl target.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://can-return.vercel.app/sitemap.xml
