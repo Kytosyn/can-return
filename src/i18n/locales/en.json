@@ -115,7 +115,9 @@
     "sortedByDistance": "Sorted by distance",
     "resultsNear": "Results near {{postal}}",
     "allReturnPoints": "All return points",
-    "updated": "Updated",
+    "dataFrom": "Data from {{date}}",
+    "daysOld_one": "{{count}} day old",
+    "daysOld_other": "{{count}} days old",
     "loading": "Loading return points…",
     "pointsFound": "{{count}} return points found",
     "statusOnline": "Online",
@@ -123,9 +125,11 @@
     "statusError": "Error",
     "statusOffline": "Offline",
     "statusMaintenance": "Maintenance",
-    "dataStale": "Live machine data is unreachable right now — showing the last saved copy, so availability and statuses may be stale.",
+    "statusUnknown": "Unknown",
+    "dataStale": "This list is a bundled snapshot captured on {{date}} — machine statuses may have changed since.",
+    "snapshotUnavailable": "The bundled return-point snapshot could not be loaded, so no machines are shown.",
     "showAll": "Show all {{count}} return points",
-    "attribution": "Return-point data: BCRS BTS (bts.bcrs.sg), an unofficial endpoint — not affiliated with the BCRS operator. Map tiles © OpenStreetMap contributors, © CARTO."
+    "attribution": "Return-point data: a bundled snapshot of the Return Right machine list (captured from the unofficial BCRS BTS endpoint, bts.bcrs.sg — the app makes no live requests). Not affiliated with the BCRS operator. Map tiles © OpenStreetMap contributors, © CARTO."
   },
   "settings": {
     "title": "Settings",

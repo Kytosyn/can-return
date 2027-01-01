@@ -1,135 +1,149 @@
-import { get, set } from "idb-keyval";
 import type { GeoPosition, ReturnPoint, ReturnPointsCache } from "./types";
 
-const CACHE_KEY = "bcrs:return-points";
-const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
+/**
+ * Return-point data is snapshot-only.
+ *
+ * The intended upstream — the unofficial BCRS BTS endpoint
+ * (bts.bcrs.sg/api/v1/locations) — answered HTTP 403 on every path we can
+ * reach (probed 2026-12-31 from two egress points; docs/ROADMAP.md decision 2).
+ * The app therefore makes no live return-point request: it loads the bundled
+ * snapshot public/rvm-locations.json and reports that file's `scrapedAt` as
+ * the data date. See docs/ARCHITECTURE.md "Return-point snapshot" for the
+ * refresh procedure.
+ */
+export const RVM_SNAPSHOT_URL = "/rvm-locations.json";
 
-// Upstream: BCRS BTS (bts.bcrs.sg/api/v1) — the same data source that powers
-// the official Return Right "find my nearest RVM" map (returnright.sg). It is
-// an unofficial, undocumented endpoint with no SLA, so the bundled snapshot
-// (public/rvm-locations.json) is kept as an offline fallback and any fallback
-// result is flagged `stale` for the UI.
-const API_BASE = "https://bts.bcrs.sg/api/v1";
+/** Badge i18n key for every status the snapshot can carry. */
+const STATUS_KEYS: Record<string, string> = {
+  RUNNING: "statusOnline",
+  FULL: "statusFull",
+  ERROR: "statusError",
+  OFFLINE: "statusOffline",
+  MAINTENANCE: "statusMaintenance",
+  UNKNOWN: "statusUnknown",
+};
 
 /**
- * Fetch all RVM locations from the BCRS API and cache locally.
+ * Map a raw snapshot status to its badge i18n key. Anything the snapshot does
+ * not define (UNKNOWN, blank, an unseen value) shows "Unknown" — never the
+ * green "Online" badge.
  */
-async function fetchReturnPoints(): Promise<ReturnPoint[]> {
-  const res = await fetch(`${API_BASE}/locations`, {
-    headers: {
-      "Cache-Control": "no-cache, no-store, must-revalidate",
-      Pragma: "no-cache",
-      Expires: "0",
-    },
-  });
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
-  const json = await res.json();
-  const raw = Array.isArray(json.data) ? json.data : [];
-  return raw.map(normaliseLocation);
+export function statusKey(status?: string | null): string {
+  const key = String(status ?? "").trim().toUpperCase();
+  return STATUS_KEYS[key] ?? "statusUnknown";
+}
+
+export interface ParsedSnapshot {
+  /** The snapshot file's `scrapedAt` — the capture date, never "now". */
+  dataAsOf: string;
+  points: ReturnPoint[];
 }
 
 /**
- * Fetch nearby RVMs from the BCRS API (server-side filtering).
+ * Validate and normalise the bundled snapshot payload. Throws when `scrapedAt`
+ * is missing/invalid, when there are no locations, or when `count` disagrees
+ * with `locations.length` (the same invariant scripts/check-live.mjs asserts).
  */
-export async function fetchNearby(
-  lat: number,
-  lng: number,
-  radiusKm = 10,
-): Promise<ReturnPoint[]> {
-  const res = await fetch(
-    `${API_BASE}/locations/nearby?lat=${lat}&lng=${lng}&radius=${radiusKm}`,
-  );
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
-  const json = await res.json();
-  const raw = Array.isArray(json.data) ? json.data : [];
-  return raw.map(normaliseLocation);
+export function parseSnapshot(json: unknown): ParsedSnapshot {
+  const doc = (json ?? {}) as Record<string, unknown>;
+  const dataAsOf = typeof doc.scrapedAt === "string" ? doc.scrapedAt : "";
+  if (!dataAsOf || Number.isNaN(Date.parse(dataAsOf))) {
+    throw new Error("snapshot has no valid scrapedAt timestamp");
+  }
+  const raw = Array.isArray(doc.locations) ? (doc.locations as Record<string, unknown>[]) : [];
+  if (raw.length === 0) throw new Error("snapshot has no locations");
+  if (typeof doc.count === "number" && doc.count !== raw.length) {
+    throw new Error(`snapshot count ${doc.count} does not match locations.length ${raw.length}`);
+  }
+  return { dataAsOf, points: raw.map(normaliseSnapshotLocation) };
 }
 
-/**
- * Normalise a raw BCRS API location object into our ReturnPoint type.
- * The API shape may vary, so we handle common field name patterns.
- */
-function normaliseLocation(raw: any): ReturnPoint {
-  const lat = parseFloat(raw.latitude ?? raw.lat ?? 0);
-  const lng = parseFloat(raw.longitude ?? raw.lng ?? 0);
+function normaliseSnapshotLocation(l: Record<string, unknown>): ReturnPoint {
+  const lat = Number(l.lat ?? l.latitude);
+  const lng = Number(l.lng ?? l.longitude);
+  const status = typeof l.status === "string" ? l.status : "";
   return {
-    id: String(raw.id ?? raw._id ?? raw.locationId ?? ""),
-    name: raw.locationName ?? raw.name ?? "Return Right Machine",
-    address: raw.address ?? raw.streetAddress ?? "",
-    postalCode: raw.postalCode ?? raw.postal ?? "",
+    id: String(l.id ?? ""),
+    name: String(l.name ?? "Return Right Machine"),
+    address: String(l.address ?? ""),
+    postalCode: String(l.postalCode ?? ""),
     latitude: Number.isFinite(lat) ? lat : 0,
     longitude: Number.isFinite(lng) ? lng : 0,
-    operatingHours: raw.rvmOpeningHours ?? raw.operatingHours ?? raw.hours ?? "",
+    operatingHours: String(l.hours ?? l.operatingHours ?? ""),
     type: "rvm",
-    isOperational: raw.status === "RUNNING",
-    capacityPercent: raw.capacityPercent ?? raw.binLevel ?? null,
-    status: raw.status ?? "",
+    isOperational: status === "RUNNING",
+    capacityPercent: null,
+    status,
   };
 }
 
 /**
- * Load the static scraped RVM data as an offline fallback.
+ * Calendar days since the snapshot was captured (UTC dates, so the number
+ * matches the date shown beside it: "Data from 31 Aug 2026 · 123 days old" on
+ * 1 Jan 2027). Returns null when either timestamp is unparseable; 0 if the
+ * snapshot is dated in the future.
  */
-async function loadStaticFallback(): Promise<ReturnPoint[]> {
+export function snapshotAgeDays(dataAsOf: string, now: number | Date = Date.now()): number | null {
+  const captured = Date.parse(dataAsOf);
+  const nowMs = now instanceof Date ? now.getTime() : now;
+  if (!Number.isFinite(captured) || !Number.isFinite(nowMs)) return null;
+  const day = 86_400_000;
+  return Math.max(0, Math.floor(nowMs / day) - Math.floor(captured / day));
+}
+
+/** Intl locale tag per app locale, so "31 Aug 2026" reads natively. */
+const DATE_LOCALES: Record<string, string> = {
+  en: "en-GB",
+  zh: "zh-CN",
+  ms: "ms-MY",
+  ta: "ta-IN",
+};
+
+/**
+ * Format the snapshot's capture date for the list header (e.g. "31 Aug 2026").
+ * Formatted in UTC so the shown date matches `scrapedAt` on any device.
+ */
+export function formatSnapshotDate(dataAsOf: string, language?: string): string {
+  const ms = Date.parse(dataAsOf);
+  if (!Number.isFinite(ms)) return "";
+  const base = String(language || "en").toLowerCase().split("-")[0];
+  const tag = DATE_LOCALES[base] ?? "en-GB";
   try {
-    const res = await fetch("/rvm-locations.json");
-    if (!res.ok) return getSamplePoints();
-    const json = await res.json();
-    return (json.locations || []).map((l: any) => ({
-      id: String(l.id),
-      name: l.name,
-      address: l.address,
-      postalCode: l.postalCode,
-      latitude: l.lat,
-      longitude: l.lng,
-      operatingHours: l.hours || "",
-      type: "rvm" as const,
-      isOperational: l.status === "RUNNING",
-      capacityPercent: null,
-      status: l.status || "",
-    }));
+    return new Date(ms).toLocaleDateString(tag, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   } catch {
-    return getSamplePoints();
+    return new Date(ms).toISOString().slice(0, 10);
   }
 }
 
 /**
- * Load return points: use cache if fresh, otherwise fetch from API.
- * Falls back to stale cache if the network request fails.
+ * Load return points from the bundled snapshot. The only request is a
+ * same-origin read of the static /rvm-locations.json asset — never a
+ * cross-origin call to bts.bcrs.sg.
  */
 export async function loadReturnPoints(): Promise<ReturnPointsCache> {
-  const cached = await get<ReturnPointsCache>(CACHE_KEY);
-  const cachedPoints = cached && Array.isArray(cached.points) && cached.points.length > 0 ? cached.points : null;
-
-  if (cached && cachedPoints) {
-    const age = Date.now() - new Date(cached.lastSynced).getTime();
-    if (age < CACHE_MAX_AGE_MS) {
-      return { ...cached, source: "cache", stale: false };
-    }
-  }
-
   try {
-    const points = await fetchReturnPoints();
-    if (points.length === 0) throw new Error("empty upstream response");
-    const fresh: ReturnPointsCache = {
-      lastSynced: new Date().toISOString(),
-      points,
-      source: "network",
-      stale: false,
-    };
-    await set(CACHE_KEY, fresh);
-    return fresh;
-  } catch {
-    if (cached && cachedPoints) {
-      // Stale cache beats an empty screen — but say so.
-      return { ...cached, points: cachedPoints, source: "cache", stale: true };
-    }
-    // Use the bundled snapshot as the offline fallback
-    const fallback = await loadStaticFallback();
+    const res = await fetch(RVM_SNAPSHOT_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { dataAsOf, points } = parseSnapshot(await res.json());
     return {
-      lastSynced: new Date().toISOString(),
-      points: fallback,
+      lastSynced: dataAsOf,
+      dataAsOf,
+      points,
       source: "snapshot",
+      stale: true,
+    };
+  } catch (err) {
+    console.warn("[return-points] bundled snapshot could not be loaded:", err);
+    return {
+      lastSynced: null,
+      dataAsOf: null,
+      points: [],
+      source: "unavailable",
       stale: true,
     };
   }
@@ -204,72 +218,4 @@ export function filterByPostal(
   }
   const sector = digits.slice(0, 3);
   return points.filter((p) => norm(p).startsWith(sector));
-}
-
-/**
- * Sample data for development and offline fallback.
- */
-function getSamplePoints(): ReturnPoint[] {
-  return [
-    {
-      id: "rvm-001",
-      name: "NTUC FairPrice — Ang Mo Kio Hub",
-      address: "53 Ang Mo Kio Ave 3, #B2-10",
-      postalCode: "569933",
-      latitude: 1.3691,
-      longitude: 103.8491,
-      operatingHours: "08:00–22:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 72,
-    },
-    {
-      id: "rvm-002",
-      name: "Giant — Tampines Mall",
-      address: "4 Tampines Central 5, #B1-12",
-      postalCode: "529510",
-      latitude: 1.3526,
-      longitude: 103.9445,
-      operatingHours: "09:00–21:30",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 45,
-    },
-    {
-      id: "rvm-003",
-      name: "Sheng Siong — Clementi Blk 328",
-      address: "328 Clementi Ave 2, #01-188",
-      postalCode: "120328",
-      latitude: 1.3158,
-      longitude: 103.7649,
-      operatingHours: "07:00–23:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 90,
-    },
-    {
-      id: "rvm-004",
-      name: "Cheers — MRT Bugis",
-      address: "200 Victoria St, #B1-K1",
-      postalCode: "188021",
-      latitude: 1.3008,
-      longitude: 103.8554,
-      operatingHours: "06:00–00:00",
-      type: "rvm",
-      isOperational: false,
-      capacityPercent: null,
-    },
-    {
-      id: "rvm-005",
-      name: "Cold Storage — VivoCity",
-      address: "1 HarbourFront Walk, #B2-25",
-      postalCode: "098585",
-      latitude: 1.2644,
-      longitude: 103.8222,
-      operatingHours: "09:00–22:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 30,
-    },
-  ];
 }

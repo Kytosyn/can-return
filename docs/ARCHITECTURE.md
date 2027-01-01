@@ -66,14 +66,14 @@ native wrappers for the app stores.
 │          │  │  (client-side matching)  │   │              │
 │          │  └──────────────────────────┘   │              │
 │          │  ┌──────────────────────────┐   │              │
-│          │  │  Return Points Service   │   │              │
-│          │  │  (API + local cache)     │   │              │
+│          │  │  Return Point Snapshot   │   │              │
+│          │  │  (bundled, no live API)  │   │              │
 │          │  └──────────────────────────┘   │              │
 │          │  ┌──────────────────────────┐   │              │
 │          │  │  Local Storage (IDB)     │   │              │
 │          │  │  - Eligibility DB        │   │              │
 │          │  │  - Scan history          │   │              │
-│          │  │  - Return points cache   │   │              │
+│          │  │  - Snapshot (no cache)   │   │              │
 │          │  └──────────────────────────┘   │              │
 │          └─────────────────────────────────┘              │
 └──────────────────────────────────────────────────────────┘
@@ -85,7 +85,7 @@ native wrappers for the app stores.
                │  (lightweight)     │
                │                    │
                │  - Eligibility DB  │
-               │  - Return points   │
+               │  - Registry only   │
                │  (read-only JSON)  │
                └────────────────────┘
 ```
@@ -194,12 +194,83 @@ remains the empty seed.
 
 ### Return Point Lookup
 
+Return-point data is **snapshot-only**: the app makes no live request to any
+upstream machine API.
+
 1. User taps "Use my location" → just-in-time permission prompt with
    plain-language explanation.
-2. If granted, coordinates are used to sort return points by distance.
+2. If granted, coordinates are used to sort the bundled snapshot's points by
+   distance on the device.
 3. If denied, user can enter a 6-digit Singapore postal code instead.
-4. Return point data is fetched from the API once per day and cached in
-   IndexedDB. If offline, stale data is used.
+4. `loadReturnPoints()` reads the same-origin bundled snapshot
+   `public/rvm-locations.json`; `parseSnapshot()` validates `scrapedAt`,
+   `locations[]` and `count`. `lastSynced` and `dataAsOf` are the file's
+   `scrapedAt` — never "now". The list header shows that capture date and its
+   age ("Data from 31 Aug 2026 · N days old") and an amber banner says the
+   list is a bundled snapshot whose machine statuses may have changed.
+5. Each machine status maps through `statusKey()`: RUNNING / FULL / ERROR /
+   OFFLINE / MAINTENANCE / UNKNOWN have their own badge; UNKNOWN (and any
+   unrecognised value) renders "Unknown", never the green "Online" badge.
+6. If the snapshot itself cannot be read, the list is empty and the page says
+   so (`nearby.snapshotUnavailable`) rather than showing placeholder machines.
+
+### Return-point snapshot
+
+`public/rvm-locations.json` ships with the build and is the only return-point
+data source:
+
+```json
+{
+  "scrapedAt": "2026-08-31T17:57:33Z",
+  "count": 1287,
+  "locations": [
+    {
+      "id": 2406,
+      "name": "FairPrice Bukit Panjang Plaza",
+      "address": "No.1 Jelebu Rd, …, 677743",
+      "postalCode": "677743",
+      "lat": 1.38133,
+      "lng": 103.7643,
+      "status": "RUNNING",
+      "hours": "Mon - Sun:  08:00 AM - 11:00 PM",
+      "supplier": "SGRECYCLE001",
+      "color": "Red"
+    }
+  ]
+}
+```
+
+- The bundled snapshot was captured 2026-08-31T17:57:33Z: 1287 machines —
+  RUNNING 1136, FULL 108, OFFLINE 21, ERROR 18, MAINTENANCE 2, UNKNOWN 2.
+- **Why snapshot-only:** the upstream BCRS BTS endpoint
+  (`https://bts.bcrs.sg/api/v1/locations`, the unofficial endpoint behind
+  returnright.sg) answered HTTP 403 (Azure Application Gateway) on every path
+  from both egress points available on 2026-12-31 (CT100 and the Hermes
+  web-extract egress). The app therefore makes no live request and the service
+  worker has no runtime route for that host. See decision 2 in
+  `docs/ROADMAP.md`. Revisit only if a working source is verified from a
+  Singapore network.
+- **Refresh procedure** (`scripts/refresh-rvm-snapshot.mjs`, wired as
+  `npm run refresh:rvm`):
+  1. Try the upstream directly: `node scripts/refresh-rvm-snapshot.mjs`. From
+     CT100 this exits 1 with `upstream returned HTTP 403`, which is expected
+     until a reachable source exists.
+  2. Otherwise capture the machine list from a Singapore network (a browser or
+     device on a Singapore connection — e.g. save the BTS API response JSON)
+     and import it:
+     `node scripts/refresh-rvm-snapshot.mjs --file ~/bts-locations.json`.
+     `--scraped-at <ISO>` sets the capture time (default: the file's own
+     `scrapedAt`, else now); `--out <path>` sets the output file; `--dry-run`
+     validates and prints the summary without writing.
+  3. The script accepts `{data:[…]}` (API response), `{scrapedAt,count,locations}`
+     (an existing snapshot) or a plain array; normalises each machine to the
+     snapshot schema; rejects missing/invalid id, name, lat, lng or status,
+     duplicate ids and fewer than 1000 locations (`--min`); writes minified
+     JSON with `scrapedAt`, `count` and `locations`; and prints the status
+     histogram.
+  4. Commit the refreshed file, then run `npm run build`, `npm test` and
+     `npm run check:live`. The live check asserts `scrapedAt` is a valid ISO
+     timestamp and `count === locations.length`.
 
 ## Data Models
 
@@ -239,6 +310,7 @@ interface ReturnPoint {
   type: "rvm" | "collection_point";
   isOperational: boolean;
   capacityPercent: number | null;  // 0–100, null if unknown
+  status?: string;  // snapshot status: RUNNING, FULL, ERROR, OFFLINE, MAINTENANCE, UNKNOWN
 }
 ```
 

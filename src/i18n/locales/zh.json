@@ -115,7 +115,9 @@
     "sortedByDistance": "按距离排序",
     "resultsNear": "{{postal}}附近的结果",
     "allReturnPoints": "所有退还点",
-    "updated": "更新于",
+    "dataFrom": "数据日期：{{date}}",
+    "daysOld_one": "{{count}} 天前",
+    "daysOld_other": "{{count}} 天前",
     "loading": "正在加载退还点…",
     "pointsFound": "找到{{count}}个退还点",
     "statusOnline": "在线",
@@ -123,9 +125,11 @@
     "statusError": "故障",
     "statusOffline": "离线",
     "statusMaintenance": "维护中",
-    "dataStale": "目前无法连接实时机器数据——正在显示上次保存的副本，可用情况和状态可能已过期。",
+    "statusUnknown": "未知",
+    "dataStale": "此列表为 {{date}} 采集的内置快照——机器状态此后可能已发生变化。",
+    "snapshotUnavailable": "无法加载内置的退还点快照，因此未显示任何机器。",
     "showAll": "显示全部 {{count}} 个退还点",
-    "attribution": "退还点数据：BCRS BTS（bts.bcrs.sg），非官方接口——与BCRS运营商无关。地图瓦片 © OpenStreetMap 贡献者，© CARTO。"
+    "attribution": "退还点数据：Return Right 机器列表的内置快照（取自非官方 BCRS BTS 接口 bts.bcrs.sg——应用不会向其发起实时请求）。与BCRS运营商无关。地图瓦片 © OpenStreetMap 贡献者，© CARTO。"
   },
   "settings": {
     "title": "设置",

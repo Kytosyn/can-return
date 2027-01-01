@@ -17,16 +17,8 @@ export default defineConfig({
       manifest: false, // we provide our own manifest.json
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,json,wasm}"],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/bts\.bcrs\.sg\/.*/i,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "return-points-api",
-              expiration: { maxEntries: 50, maxAgeSeconds: 86400 },
-            },
-          },
-        ],
+        // No runtime route for bts.bcrs.sg: the app is snapshot-only and makes
+        // no live return-point requests (docs/ROADMAP.md decision 2).
       },
     }),
   ],

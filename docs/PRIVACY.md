@@ -1,6 +1,6 @@
 # Privacy Notice — Can Return?
 
-_Last updated: 31 December 2026_
+_Last updated: 1 January 2027_
 
 ## Plain-Language Summary
 
@@ -42,10 +42,13 @@ is ever uploaded silently.
   HTTPS. This request contains no user data — it is a one-way download of a
   public dataset.
 
-- **Return point data.** When you open the "Nearby" tab, the app fetches a
-  list of Return Right machine locations from the API. This request does not
-  include your location — the full list is downloaded and sorting happens on
-  your device.
+- **Return point data (bundled — no network request).** Return Right machine
+  locations ship with the app as a bundled snapshot (`/rvm-locations.json`,
+  captured 31 Aug 2026). Opening the "Nearby" tab does not request machine
+  locations from any server — the list is read from the app itself and
+  sorting by distance happens on your device. The Nearby list shows the
+  snapshot's capture date and how many days old it is, because machine
+  statuses may have changed since it was captured.
 
 - **Community reports (download only).** When you open the "Nearby" tab, the
   app downloads the anonymous user reports submitted in the last 7 days
@@ -100,7 +103,7 @@ is ever uploaded silently.
 | Control | How |
 |---|---|
 | **Share reports (opt-in)** | Settings → Share reports. Off by default. Even when on, each report still needs a tap on *Send anonymously*. |
-| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports, cached return points and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. |
+| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. Return-point data is a bundled snapshot and is not stored locally. |
 | **Camera permission** | Revoke via browser settings or OS settings at any time. Manual barcode entry is always available as an alternative. |
 | **Location permission** | Revoke via browser settings or OS settings at any time. Postal code search works without location access. |
 | **Offline use** | After the first sync, the app works fully offline. You can turn off mobile data and still check barcodes against the cached database. |
@@ -114,7 +117,6 @@ key prefix:
 |---|---|---|
 | `bcrs:eligibility-db` | The full eligibility database (barcode → material/size/status) | Replaced on each sync (~daily) |
 | `bcrs:scan-history` | Last 50 scans (barcode, verdict, product name, timestamp) | Until you delete it |
-| `bcrs:return-points` | Cached return point list with coordinates and hours | Replaced on each fetch |
 | `bcrs:rvm-reports` | Community RVM reports downloaded from the API plus reports you submitted locally (machine ID, issue, optional text, timestamp) | Remote reports expire after 7 days; local copies until you delete local data |
 | `bcrs:report-upload-opt-in` | Whether *Share reports* is on (`true`) or off (`false`/unset) | Until you change it or delete local data |
 

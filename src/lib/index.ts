@@ -63,15 +63,21 @@ export { ISSUE_LABELS, MAX_DESCRIPTION_LEN } from "./reports/types";
 
 export {
   loadReturnPoints,
-  fetchNearby,
+  parseSnapshot,
+  statusKey,
+  snapshotAgeDays,
+  formatSnapshotDate,
+  RVM_SNAPSHOT_URL,
   getCurrentPosition,
   sortByDistance,
   filterByPostal,
   distanceKm,
 } from "./return-points/service";
+export type { ParsedSnapshot } from "./return-points/service";
 export type {
   ReturnPoint,
   ReturnPointsCache,
+  ReturnPointsSource,
   GeoPosition,
 } from "./return-points/types";
 

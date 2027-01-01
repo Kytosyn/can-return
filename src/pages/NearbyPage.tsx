@@ -3,11 +3,16 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "../store";
 import { ReturnPointMap } from "../components/map/ReturnPointMap";
 import { ReportForm } from "../components/reports/ReportForm";
-import { getCurrentPosition } from "../lib/return-points/service";
+import {
+  getCurrentPosition,
+  statusKey,
+  formatSnapshotDate,
+  snapshotAgeDays,
+} from "../lib/return-points/service";
 import { Button } from "../components/ui/Button";
 
 export function NearbyPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     nearbyPoints, returnPointsCache, userPosition,
     fetchReturnPoints, setUserPosition, searchByPostal,
@@ -57,13 +62,24 @@ export function NearbyPage() {
     !reportSearch || p.name.toLowerCase().includes(reportSearch.toLowerCase()) || p.address.toLowerCase().includes(reportSearch.toLowerCase())
   );
 
-  const statusMap: Record<string, { bg: string; text: string; key: string }> = {
-    RUNNING: { bg: "bg-green-900", text: "text-green-300", key: "statusOnline" },
-    FULL: { bg: "bg-amber-900", text: "text-amber-300", key: "statusFull" },
-    ERROR: { bg: "bg-red-900", text: "text-red-300", key: "statusError" },
-    OFFLINE: { bg: "bg-gray-800", text: "text-gray-400", key: "statusOffline" },
-    MAINTENANCE: { bg: "bg-gray-800", text: "text-gray-400", key: "statusMaintenance" },
+  // Badge styling per i18n key returned by statusKey(). Unknown statuses get a
+  // neutral grey badge — never the green "Online" one.
+  const statusStyles: Record<string, { bg: string; text: string }> = {
+    statusOnline: { bg: "bg-green-900", text: "text-green-300" },
+    statusFull: { bg: "bg-amber-900", text: "text-amber-300" },
+    statusError: { bg: "bg-red-900", text: "text-red-300" },
+    statusOffline: { bg: "bg-gray-800", text: "text-gray-400" },
+    statusMaintenance: { bg: "bg-gray-800", text: "text-gray-400" },
+    statusUnknown: { bg: "bg-gray-800", text: "text-gray-400" },
   };
+
+  // The snapshot's own capture date (never "now") and how old it is.
+  const snapshotDate = returnPointsCache?.dataAsOf
+    ? formatSnapshotDate(returnPointsCache.dataAsOf, i18n.resolvedLanguage || i18n.language)
+    : null;
+  const snapshotAge = returnPointsCache?.dataAsOf
+    ? snapshotAgeDays(returnPointsCache.dataAsOf)
+    : null;
 
   return (
     <div className="px-4 pt-6 space-y-4 pb-4">
@@ -146,15 +162,21 @@ export function NearbyPage() {
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-gray-300">
           {userPosition ? t("nearby.sortedByDistance") : postalInput ? t("nearby.resultsNear", { postal: postalInput }) : t("nearby.allReturnPoints")}
-          {returnPointsCache && (
-            <span className="font-normal text-gray-500 ml-2">
-              {t("nearby.updated")} {new Date(returnPointsCache.lastSynced).toLocaleDateString()}
-            </span>
-          )}
         </h2>
 
-        {returnPointsCache?.stale && (
-          <p className="text-xs text-amber-400" role="status">{t("nearby.dataStale")}</p>
+        {snapshotDate && (
+          <p className="text-xs text-gray-500" data-testid="snapshot-date">
+            {t("nearby.dataFrom", { date: snapshotDate })}
+            {snapshotAge !== null && <> · {t("nearby.daysOld", { count: snapshotAge })}</>}
+          </p>
+        )}
+
+        {returnPointsCache?.source === "snapshot" && snapshotDate && (
+          <p className="text-xs text-amber-400" role="status">{t("nearby.dataStale", { date: snapshotDate })}</p>
+        )}
+
+        {returnPointsCache?.source === "unavailable" && (
+          <p className="text-xs text-amber-400" role="status">{t("nearby.snapshotUnavailable")}</p>
         )}
 
         {nearbyPoints.length === 0 && !returnPointsCache && (
@@ -166,13 +188,14 @@ export function NearbyPage() {
         )}
 
         {nearbyPoints.slice(0, showAll ? nearbyPoints.length : 50).map((p) => {
-          const st = statusMap[(p.status || "").toUpperCase()] || statusMap.RUNNING;
+          const key = statusKey(p.status);
+          const st = statusStyles[key] ?? statusStyles.statusUnknown;
           return (
             <div key={p.id} className="border border-gray-800 rounded-xl p-3 space-y-1.5 hover:border-gray-700 transition-colors">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-medium text-sm text-white leading-tight">{p.name}</h3>
                 <span className={`text-xs ${st.bg} ${st.text} px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0`}>
-                  {t(`nearby.${st.key}`)}
+                  {t(`nearby.${key}`)}
                 </span>
               </div>
               <p className="text-xs text-gray-400">{p.address}</p>

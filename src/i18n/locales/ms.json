@@ -115,7 +115,9 @@
     "sortedByDistance": "Diisih mengikut jarak",
     "resultsNear": "Keputusan berhampiran {{postal}}",
     "allReturnPoints": "Semua titik pemulangan",
-    "updated": "Dikemaskini",
+    "dataFrom": "Data pada {{date}}",
+    "daysOld_one": "{{count}} hari lalu",
+    "daysOld_other": "{{count}} hari lalu",
     "loading": "Memuatkan titik pemulangan…",
     "pointsFound": "{{count}} titik pemulangan dijumpai",
     "statusOnline": "Dalam Talian",
@@ -123,9 +125,11 @@
     "statusError": "Ralat",
     "statusOffline": "Luar Talian",
     "statusMaintenance": "Penyelenggaraan",
-    "dataStale": "Data mesin langsung tidak dapat dicapai sekarang — memaparkan salinan terakhir yang disimpan, jadi ketersediaan dan status mungkin lapuk.",
+    "statusUnknown": "Tidak Diketahui",
+    "dataStale": "Senarai ini ialah petikan terbina dalam yang diambil pada {{date}} — status mesin mungkin telah berubah sejak itu.",
+    "snapshotUnavailable": "Petikan titik pemulangan terbina dalam tidak dapat dimuatkan, jadi tiada mesin dipaparkan.",
     "showAll": "Tunjukkan semua {{count}} titik pemulangan",
-    "attribution": "Data titik pemulangan: BCRS BTS (bts.bcrs.sg), titik akhir tidak rasmi — tidak berkaitan dengan pengendali BCRS. Jubin peta © penyumbang OpenStreetMap, © CARTO."
+    "attribution": "Data titik pemulangan: petikan terbina dalam senarai mesin Return Right (diambil daripada titik akhir tidak rasmi BCRS BTS, bts.bcrs.sg — aplikasi tidak membuat permintaan langsung). Tidak berkaitan dengan pengendali BCRS. Jubin peta © penyumbang OpenStreetMap, © CARTO."
   },
   "settings": {
     "title": "Tetapan",

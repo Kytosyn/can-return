@@ -37,7 +37,10 @@ finds the nearest RVM to return it.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by
-  distance or postal code. Works offline with cached data.
+  distance or postal code. Works offline from a bundled snapshot
+  (`/rvm-locations.json`, captured 31 Aug 2026) — the app makes no live
+  return-point request, and the list header shows the snapshot's capture date
+  and age.
 - **Redemption guidance** — how to use DBS PayLah! QR or EZ-Link at the machine.
 - **Full privacy** — no account, no cookies, no data uploaded. Delete all local
   data with one tap.
@@ -82,7 +85,9 @@ npm run check:live -- https://your-preview.vercel.app
 codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
 asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
-`index.html`) does not come back with its real content type.
+`index.html`) does not come back with its real content type. For the
+return-point snapshot it also asserts `/rvm-locations.json` carries a valid
+`scrapedAt` timestamp and that `count === locations.length`.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test` and `npm run build` on
 every pull request. On a push to `main`, the `post-deploy` job waits for Vercel's
@@ -116,6 +121,20 @@ no-valid-rows and duplicate-GTIN files are all refused without touching the
 registry already installed; a daily sync that fetches the empty seed leaves a
 loaded registry in place. Nothing in the fixture is shipped —
 `public/bcrs-products.json` stays the empty seed.
+
+```bash
+# Refresh the bundled Return Right snapshot (public/rvm-locations.json)
+npm run refresh:rvm
+# Import a machine list captured from a Singapore network
+npm run refresh:rvm -- --file ~/bts-locations.json
+```
+
+`npm run refresh:rvm` is the documented refresh path for the return-point
+snapshot described in `docs/ARCHITECTURE.md` → "Return-point snapshot". With no
+arguments it probes the BCRS BTS endpoint; from CT100 that is HTTP 403, so the
+script exits 1 and tells you to import a `--file` export captured on a Singapore
+network instead (it accepts the API response, an existing snapshot, or a plain
+array, and rejects invalid rows, duplicate ids or fewer than 1000 machines).
 
 ### Capacitor (Android/iOS)
 
@@ -151,7 +170,7 @@ src/
 │   │   ├── import.ts        # User-loaded registry file (Settings import)
 │   │   └── types.ts
 │   ├── return-points/
-│   │   ├── service.ts       # API fetch, geolocation, sorting
+│   │   ├── service.ts       # Snapshot load, status/date helpers, sorting
 │   │   └── types.ts
 │   └── storage/
 │       └── local.ts         # IndexedDB persistence layer
@@ -175,6 +194,7 @@ src/
 
 public/
 ├── bcrs-products.json        # Empty seed registry (barcode confirmation needs a loaded registry)
+├── rvm-locations.json        # Bundled Return Right snapshot (captured 2026-08-31T17:57:33Z)
 ├── manifest.json             # PWA manifest
 └── icons/                    # App icons (192, 512, maskable)
 
