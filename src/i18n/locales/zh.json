@@ -180,7 +180,17 @@
       "unreadable": "无法读取该文件，未作任何更改。",
       "persist_failed": "该登记库无法保存在本设备上，因此仍在使用之前的登记库。"
     },
-    "language": "语言"
+    "language": "语言",
+    "recentScansTitle": "最近扫描",
+    "recentScansDesc": "此设备上最近 50 次扫描。它们只保存在您的设备上，绝不会被上传。",
+    "recentScansLoading": "正在加载最近扫描…",
+    "recentScansEmpty": "还没有最近扫描。您查询的条形码会显示在这里。",
+    "recentScansUnknownProduct": "注册表中没有该产品",
+    "recentScansRemoveLabel": "删除",
+    "recentScansRemove": "删除扫描 {{barcode}}",
+    "recentScansClear": "清除历史记录",
+    "recentScansConfirmClear": "确认清除",
+    "recentScansCleared": "扫描历史已清除。"
   },
   "privacy": {
     "title": "隐私声明",
@@ -190,7 +200,7 @@
     "eligibilityChecks": "资格检查：",
     "eligibilityChecksDesc": "您扫描的条码与存储在浏览器中的本地数据库进行匹配。匹配逻辑100%在您的设备上运行。",
     "scanHistory": "扫描历史：",
-    "scanHistoryDesc": "最近扫描的简短历史记录保存在本地，方便您回顾结果。您可以随时删除。",
+    "scanHistoryDesc": "最近扫描的简短历史记录保存在本地，方便您在“设置 → 最近扫描”中回顾结果。您可以随时删除条目或清除整个列表。",
     "network": "可能使用网络的内容",
     "databaseUpdates": "数据库更新：",
     "databaseUpdatesDesc": "资格数据库大约每天通过HTTPS同步一次，以获取最新的产品注册信息。此请求不包含任何扫描数据。",

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { PrivacyNotice } from "../components/privacy/PrivacyNotice";
+import { ScanHistory } from "../components/history/ScanHistory";
 import { Button } from "../components/ui/Button";
 import { clearAllData } from "../lib/storage/local";
 import { isReportUploadEnabled, setReportUploadEnabled } from "../lib/reports/consent";
@@ -189,6 +190,14 @@ export function SettingsPage() {
             </Button>
           )}
         </div>
+      </section>
+
+      {/* Recent scans: reads the local scan history the scan store writes. */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">
+          {t("settings.recentScansTitle")}
+        </h2>
+        <ScanHistory />
       </section>
 
       <section className="space-y-3">
