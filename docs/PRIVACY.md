@@ -100,7 +100,7 @@ is ever uploaded silently.
 | Control | How |
 |---|---|
 | **Share reports (opt-in)** | Settings → Share reports. Off by default. Even when on, each report still needs a tap on *Send anonymously*. |
-| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports, cached return points and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. |
+| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports, cached return points and the Share reports setting (which resets to off). A loaded product registry is also dropped from memory at once, so scans answer "uncertain" until a registry is loaded or downloaded again. |
 | **Camera permission** | Revoke via browser settings or OS settings at any time. Manual barcode entry is always available as an alternative. |
 | **Location permission** | Revoke via browser settings or OS settings at any time. Postal code search works without location access. |
 | **Offline use** | After the first sync, the app works fully offline. You can turn off mobile data and still check barcodes against the cached database. |

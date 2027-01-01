@@ -43,6 +43,13 @@ interface AppState {
    * and is persisted for later launches.
    */
   importRegistryFile: (text: string) => Promise<RegistryImportOutcome>;
+  /**
+   * Put the in-memory registry back to the bundled empty seed after the user
+   * deletes all local data (Settings → Delete Local Data). IndexedDB is empty
+   * at that point, so the store must agree: seed registry, no status, not
+   * ready, and no verdicts from the deleted registry left on screen.
+   */
+  resetEligibility: () => void;
   scanBarcode: (barcode: string) => Promise<EligibilityResult>;
   classifyContainer: (result: ClassificationResult) => void;
   setDepositMarkResult: (result: DepositMarkDetection) => void;
@@ -57,6 +64,12 @@ interface AppState {
 /** In-flight lookups keyed by GTIN so a burst of scan events does one check. */
 const inFlightLookups = new Map<string, Promise<EligibilityResult>>();
 let lastHistoryKey: { key: string; at: number } | null = null;
+/**
+ * Bumped by resetEligibility(). Anything that started before a delete (a scan
+ * lookup, a sync) captures the epoch and drops its write when it no longer
+ * matches, so deleted registry data cannot come back into the store.
+ */
+let registryEpoch = 0;
 
 export const useAppStore = create<AppState>((set, get) => ({
   eligibilityDb: getSeedDatabase(),
@@ -72,13 +85,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   nearbyPoints: [],
 
   initDb: async () => {
+    const epoch = registryEpoch;
     set({ registrySyncing: true });
     try {
       const { db, status } = await syncEligibilityRegistry();
+      if (epoch !== registryEpoch) return; // deleted while the sync was in flight
       set({ eligibilityDb: db, registryStatus: status, dbReady: true });
     } catch {
       // syncEligibilityRegistry never throws, but stay defensive: the seed
       // registry keeps the app usable with honest "uncertain" verdicts.
+      if (epoch !== registryEpoch) return;
       set({ eligibilityDb: getSeedDatabase(), dbReady: true });
     } finally {
       set({ registrySyncing: false });
@@ -86,9 +102,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   refreshRegistry: async () => {
+    const epoch = registryEpoch;
     set({ registrySyncing: true });
     try {
       const { db, status } = await syncEligibilityRegistry({ force: true });
+      if (epoch !== registryEpoch) return null; // deleted while the sync was in flight
       set({ eligibilityDb: db, registryStatus: status, dbReady: true });
       return status;
     } catch {
@@ -118,8 +136,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  resetEligibility: () => {
+    // Invalidate everything that started against the registry being deleted.
+    registryEpoch += 1;
+    inFlightLookups.clear();
+    lastHistoryKey = null; // scan history was just wiped; don't suppress the next scan as a duplicate
+    set({
+      eligibilityDb: getSeedDatabase(),
+      registryStatus: null,
+      dbReady: false,
+      lastScan: null,
+    });
+  },
+
   scanBarcode: async (barcode: string) => {
     const { eligibilityDb } = get();
+    const epoch = registryEpoch;
     const norm = normaliseBarcode(barcode);
     const key = norm.ok && norm.gtin14 ? norm.gtin14 : barcode;
 
@@ -129,6 +161,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const lookup = (async () => {
       const result = checkEligibility(barcode, eligibilityDb);
+      // A delete that landed while this lookup was in flight voids it: the
+      // verdict came from a registry that no longer exists, so it must not
+      // repopulate lastScan or write scan history afterwards.
+      if (epoch !== registryEpoch) return result;
       set({ lastScan: { barcode: norm.ok ? norm.digits : barcode, result } });
 
       // Don't duplicate scan history when the same barcode is re-read within 10 s
@@ -155,7 +191,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       return await lookup;
     } finally {
-      inFlightLookups.delete(key);
+      // A reset clears the map; only remove this lookup if it is still ours so
+      // a fresh post-delete lookup for the same GTIN is not evicted.
+      if (inFlightLookups.get(key) === lookup) inFlightLookups.delete(key);
     }
   },
 

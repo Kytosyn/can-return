@@ -24,6 +24,8 @@ import {
 import { isSeedRegistry, syncEligibilityRegistry, validateRegistry } from "../src/lib/eligibility/sync";
 import { normaliseBarcode } from "../src/lib/barcode/gtin";
 import type { EligibilityDatabase } from "../src/lib/eligibility/types";
+import { clearAllData } from "../src/lib/storage/local";
+import { useAppStore } from "../src/store";
 
 // --- tiny assertion harness -------------------------------------------------
 
@@ -292,6 +294,49 @@ if (idb instanceof Map) {
   eq("fresh cache is used without a network fetch", [fresh.status.origin, fetchCalls], ["cache", 0]);
 } else {
   record("sync checks (idb-keyval stub present)", false, "launcher did not provide the in-memory idb-keyval stub");
+}
+
+// --- 6. Delete Local Data drops the imported registry from memory ----------
+//
+// Settings → Delete Local Data calls clearAllData() and then resetEligibility().
+// Before the store reset, eligibilityDb kept the imported registry for the rest
+// of the session, so the eligibility card still showed it and scans still
+// answered `eligible` from data the user had just deleted.
+
+if (idb instanceof Map) {
+  idb.clear(); // fresh device: no registry cached
+  const imp = await useAppStore.getState().importRegistryFile(fixtureText);
+  record("store: Settings import succeeds", imp.ok, imp.ok ? `entries=${imp.db.entries.length}` : `${imp.code}: ${imp.message}`);
+  eq("store: eligibilityDb holds the imported registry", useAppStore.getState().eligibilityDb.entries.length, 3);
+  eq("store: import is persisted to IndexedDB", (idb.get(ELIGIBILITY_DB_KEY) as EligibilityDatabase | undefined)?.entries.length, 3);
+  eq("store: registryStatus reports the import", useAppStore.getState().registryStatus?.origin, "import");
+  const beforeDelete = await useAppStore.getState().scanBarcode(PET_EAN13);
+  eq("store: PET scan before the delete → eligible", [beforeDelete.verdict, beforeDelete.code], ["eligible", "eligible"]);
+  eq("store: lastScan holds the eligible verdict", useAppStore.getState().lastScan?.result.verdict, "eligible");
+  eq("store: dbReady is true once a registry is installed", useAppStore.getState().dbReady, true);
+
+  // A scan that is still in flight when the user deletes must not repopulate
+  // lastScan with the pre-delete verdict (its history write is a microtask).
+  const pendingScan = useAppStore.getState().scanBarcode(ALU_EAN13);
+  await clearAllData();
+  eq("clearAllData empties the persisted registry", idb.has(ELIGIBILITY_DB_KEY), false);
+  useAppStore.getState().resetEligibility();
+  await pendingScan;
+  eq("store: in-flight pre-delete scan does not repopulate lastScan", useAppStore.getState().lastScan, null);
+  eq("store: no bcrs: keys remain persisted after the delete", Array.from(idb.keys()), []);
+
+  eq("store: eligibilityDb back to the empty seed", useAppStore.getState().eligibilityDb.entries.length, 0);
+  record("store: reset registry is the seed (no registry installed)", isSeedRegistry(useAppStore.getState().eligibilityDb));
+  eq("store: registryStatus cleared", useAppStore.getState().registryStatus, null);
+  eq("store: dbReady false again", useAppStore.getState().dbReady, false);
+
+  const afterDelete = checkEligibility(PET_EAN13, useAppStore.getState().eligibilityDb);
+  eq("store: checkEligibility(PET) after delete → uncertain / no_registry", [afterDelete.verdict, afterDelete.code, afterDelete.registryLoaded], ["uncertain", "no_registry", false]);
+  const rescan = await useAppStore.getState().scanBarcode(PET_EAN13);
+  eq("store: scanBarcode(PET) after delete → uncertain / no_registry", [rescan.verdict, rescan.code], ["uncertain", "no_registry"]);
+  eq("store: lastScan now shows the uncertain verdict", useAppStore.getState().lastScan?.result.code, "no_registry");
+} else {
+  record("store delete checks (idb-keyval stub present)", false, "launcher did not provide the in-memory idb-keyval stub");
 }
 
 // --- report -----------------------------------------------------------------
