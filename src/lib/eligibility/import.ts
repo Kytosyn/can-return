@@ -16,6 +16,7 @@ import { MIN_TRUSTED_REGISTRY_VERSION } from "./matcher";
 import { inspectRegistry } from "./sync";
 
 export type RegistryImportErrorCode =
+  | "too_large"
   | "empty_file"
   | "invalid_json"
   | "not_a_registry"
@@ -46,6 +47,19 @@ export interface RegistryImportSuccess {
 
 export type RegistryImportOutcome = RegistryImportSuccess | RegistryImportFailure;
 
+/**
+ * Ceiling on the raw registry text: 5 MB. The import is an on-device, main-thread
+ * operation, so a picked file is refused by size before `JSON.parse` ever runs
+ * (Settings checks `File.size` first, this is the authority for the text).
+ */
+export const MAX_REGISTRY_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Ceiling on rows in `entries`: 50 000. Every row runs GTIN check-digit
+ * validation, so the count is bounded before `inspectRegistry` loops over it.
+ */
+export const MAX_REGISTRY_ROWS = 50_000;
+
 /** How many duplicate GTINs a refusal message names before "+N more". */
 const MAX_LISTED_DUPLICATES = 5;
 
@@ -53,16 +67,79 @@ function fail(code: RegistryImportErrorCode, message: string, detail?: string): 
   return detail ? { ok: false, code, message, detail } : { ok: false, code, message };
 }
 
+function formatCount(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+/**
+ * Exact UTF-8 byte length of a string — the ceiling is on bytes read, not on
+ * UTF-16 code units. Counted in place (no `TextEncoder().encode()` copy) so a
+ * huge pick is measured rather than duplicated in memory; a lone surrogate
+ * counts as 3 bytes, like its U+FFFD replacement, and a surrogate pair as 4.
+ */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) {
+      bytes += 1;
+    } else if (c < 0x800) {
+      bytes += 2;
+    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i += 1;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
+/** Detail phrase for a text over the byte ceiling: actual size and the limit. */
+export function tooLargeBytesDetail(bytes: number): string {
+  return `${formatCount(bytes)} bytes (limit ${formatCount(MAX_REGISTRY_BYTES)} bytes, 5 MB)`;
+}
+
+/** Detail phrase for a document over the row ceiling: actual rows and the limit. */
+export function tooLargeRowsDetail(rows: number): string {
+  return `${formatCount(rows)} rows (limit ${formatCount(MAX_REGISTRY_ROWS)} rows)`;
+}
+
+function tooLarge(detail: string): RegistryImportFailure {
+  return fail("too_large", `That file is too large: ${detail}, so nothing was loaded.`, detail);
+}
+
+/**
+ * Fast-path check for a picked file, before any of it is read into memory:
+ * a `too_large` refusal when `File.size` is over the byte ceiling, else null
+ * (the decoded text is re-checked by `parseRegistryFile`, which is the authority).
+ */
+export function registryFileTooLarge(bytes: number): RegistryImportFailure | null {
+  return bytes > MAX_REGISTRY_BYTES ? tooLarge(tooLargeBytesDetail(bytes)) : null;
+}
+
 /**
  * Parse and validate a registry file's text.
  *
- * Refused (and nothing to install) when: the text isn't JSON, the document isn't
- * a versioned registry, the version is below the minimum, the file lists no
- * products (the bundled empty seed), no row is valid, or the same GTIN appears
- * more than once. Invalid rows are skipped with a count when other rows are valid.
+ * Refused (and nothing to install) when: the text is over the byte ceiling, the
+ * document lists more rows than the row ceiling, the text isn't JSON, the
+ * document isn't a versioned registry, the version is below the minimum, the
+ * file lists no products (the bundled empty seed), no row is valid, or the same
+ * GTIN appears more than once. Invalid rows are skipped with a count when other
+ * rows are valid.
  */
 export function parseRegistryFile(text: string, now: Date = new Date()): RegistryImportOutcome {
-  const raw = typeof text === "string" ? text.trim() : "";
+  const input = typeof text === "string" ? text : "";
+  // Size first: nothing below this line sees a document that is over the ceiling.
+  const bytes = utf8ByteLength(input);
+  if (bytes > MAX_REGISTRY_BYTES) return tooLarge(tooLargeBytesDetail(bytes));
+
+  const raw = input.trim();
   if (!raw) return fail("empty_file", "That file is empty, so nothing was loaded.");
 
   let doc: unknown;
@@ -103,6 +180,10 @@ export function parseRegistryFile(text: string, now: Date = new Date()): Registr
       "This file has no products — it is the empty seed registry — so the registry on this device was left untouched.",
       "0",
     );
+  }
+  if (record.entries.length > MAX_REGISTRY_ROWS) {
+    // Bounded before inspectRegistry validates every row's GTIN check digit.
+    return tooLarge(tooLargeRowsDetail(record.entries.length));
   }
 
   const inspection = inspectRegistry(record, now);

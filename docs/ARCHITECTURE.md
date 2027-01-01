@@ -172,7 +172,13 @@ on the container), and we do not invent barcodes, so:
 - **User-loaded registry** (Settings → *Load product registry*) — a file
   `<input type="file" accept=".json">`; `parseRegistryFile()` in
   `src/lib/eligibility/import.ts` parses the JSON and applies the same rules as
-  the network sync (`inspectRegistry()` / `validateRegistry()`). On success
+  the network sync (`inspectRegistry()` / `validateRegistry()`). Import is a
+  main-thread operation on a phone, so it is bounded: the raw text is capped at
+  `MAX_REGISTRY_BYTES` (5 MB, measured in UTF-8 bytes before `JSON.parse`) and
+  `entries` at `MAX_REGISTRY_ROWS` (50 000, checked before any row is
+  validated). Settings checks `File.size` with `registryFileTooLarge()` before
+  `file.text()` so a huge pick is refused without being read into memory;
+  `parseRegistryFile()` re-checks the decoded text as the authority. On success
   `installImportedRegistry()` saves it with `saveEligibilityDb()` and it
   becomes the active registry immediately, so scans answer against it. On
   failure **nothing changes** — the file is not saved and the previous registry
@@ -182,6 +188,7 @@ Refusal rules for an imported file, surfaced in Settings as the reason:
 
 | Refusal code | When |
 |---|---|
+| `too_large` | the text is over 5 MB (`MAX_REGISTRY_BYTES`), or `entries` has more than 50 000 rows (`MAX_REGISTRY_ROWS`); the message names the limit and the actual size/count |
 | `empty_file` | the file is empty |
 | `invalid_json` | `JSON.parse` fails |
 | `not_a_registry` | not an object, no whole-number `version`, or `entries` is not a list |

@@ -170,6 +170,7 @@
     "registryImportSuccess": "已从 {{source}} 加载 {{n}} 个产品（登记库 v{{version}}）。现在扫码会依据该登记库确认。",
     "registryImportSkipped": "已跳过 {{n}} 行无效数据。",
     "registryImportErrors": {
+      "too_large": "文件过大：{{detail}}。未作任何更改。",
       "empty_file": "该文件为空，未作任何更改。",
       "invalid_json": "该文件不是有效的 JSON，未作任何更改。",
       "not_a_registry": "该文件不是产品登记库：需要整数 version（2 或更高）和 entries 列表。未作任何更改。",

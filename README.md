@@ -22,9 +22,11 @@ finds the nearest RVM to return it.
   answers "uncertain — no registry installed" and points you at the SG Return
   Deposit Mark. Pick a registry `.json` file (version 2 or higher, `entries[]`)
   in **Settings → Load product registry** to turn confirmation on: the file is
-  validated, refused if it has no products, duplicate GTINs, invalid JSON or a
-  version below 2 (leaving the current registry untouched), and otherwise
-  stored on your device only and used for every lookup.
+  validated, refused if it is over 5 MB or lists more than 50,000 rows (size and
+  row ceilings, so a multi-MB pick is refused before it is parsed on the phone),
+  or if it has no products, duplicate GTINs, invalid JSON or a version below 2
+  (leaving the current registry untouched), and otherwise stored on your device
+  only and used for every lookup.
 - **Manual entry** — type the barcode number if you prefer or camera isn't
   available.
 - **Container identification (experimental)** — snap or upload a photo to get a
@@ -157,9 +159,11 @@ come back `eligible`, glass 500 ml comes back `not_eligible` /
 `excluded_material`, the same GTIN matches whether it is printed as EAN-13,
 UPC-A or GTIN-14, and the empty seed (`entries: []`), invalid JSON, version < 2,
 no-valid-rows and duplicate-GTIN files are all refused without touching the
-registry already installed; a daily sync that fetches the empty seed leaves a
-loaded registry in place. Nothing in the fixture is shipped —
-`public/bcrs-products.json` stays the empty seed.
+registry already installed; a file over the 5 MB text ceiling or over the
+50,000-row ceiling is refused as `too_large` (naming the limit and the actual
+size/count), while a file exactly at either ceiling still imports; a daily sync
+that fetches the empty seed leaves a loaded registry in place. Nothing in the
+fixture is shipped — `public/bcrs-products.json` stays the empty seed.
 
 ```bash
 # Guard the ImageNet label -> packaging category map (no model, no DOM)

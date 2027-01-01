@@ -4,6 +4,7 @@ import { PrivacyNotice } from "../components/privacy/PrivacyNotice";
 import { Button } from "../components/ui/Button";
 import { clearAllData } from "../lib/storage/local";
 import { isReportUploadEnabled, setReportUploadEnabled } from "../lib/reports/consent";
+import { registryFileTooLarge, type RegistryImportFailure } from "../lib/eligibility/import";
 import { useAppStore } from "../store";
 
 const LANGUAGES = [
@@ -52,13 +53,26 @@ export function SettingsPage() {
 
   // Load a product registry from a .json file on this device. Refusals leave the
   // registry already installed untouched (see lib/eligibility/import.ts).
+  const refusalText = (failure: RegistryImportFailure) =>
+    t(`settings.registryImportErrors.${failure.code}`, {
+      detail: failure.detail ?? "",
+      defaultValue: failure.message,
+    });
+
   const handleRegistryFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const file = input.files?.[0];
     input.value = ""; // allow picking the same file again after editing it
     if (!file) return;
-    setImporting(true);
     setImportNote(null);
+    // Refuse a huge file on its declared size, before file.text() pulls it into
+    // memory; parseRegistryFile re-checks the decoded text as the authority.
+    const tooLarge = registryFileTooLarge(file.size);
+    if (tooLarge) {
+      setImportNote({ tone: "error", text: refusalText(tooLarge) });
+      return;
+    }
+    setImporting(true);
     try {
       const outcome = await importRegistryFile(await file.text());
       if (outcome.ok) {
@@ -73,13 +87,7 @@ export function SettingsPage() {
           })}${skipped}`,
         });
       } else {
-        setImportNote({
-          tone: "error",
-          text: t(`settings.registryImportErrors.${outcome.code}`, {
-            detail: outcome.detail ?? "",
-            defaultValue: outcome.message,
-          }),
-        });
+        setImportNote({ tone: "error", text: refusalText(outcome) });
       }
     } catch {
       setImportNote({

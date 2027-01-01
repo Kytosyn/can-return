@@ -15,14 +15,23 @@
  * Run with `npm run check:registry` (scripts/check-registry-import.mjs bundles
  * this file with esbuild, because Node can't import the TypeScript sources).
  */
-import { parseRegistryFile } from "../src/lib/eligibility/import";
+import {
+  MAX_REGISTRY_BYTES,
+  MAX_REGISTRY_ROWS,
+  parseRegistryFile,
+  registryFileTooLarge,
+  tooLargeBytesDetail,
+  tooLargeRowsDetail,
+  utf8ByteLength,
+  type RegistryImportFailure,
+} from "../src/lib/eligibility/import";
 import {
   checkEligibility,
   findRegistryEntry,
   getSeedDatabase,
 } from "../src/lib/eligibility/matcher";
 import { isSeedRegistry, syncEligibilityRegistry, validateRegistry } from "../src/lib/eligibility/sync";
-import { normaliseBarcode } from "../src/lib/barcode/gtin";
+import { computeGtinCheckDigit, normaliseBarcode } from "../src/lib/barcode/gtin";
 import type { EligibilityDatabase } from "../src/lib/eligibility/types";
 
 // --- tiny assertion harness -------------------------------------------------
@@ -165,12 +174,12 @@ record(
 
 // --- 4. refusals leave the installed registry untouched --------------------
 
-function refusal(name: string, text: string, expectedCode: string, expectedDetail?: string): void {
+function refusal(name: string, text: string, expectedCode: string, expectedDetail?: string): RegistryImportFailure | null {
   const before = JSON.stringify(db);
   const outcome = parseRegistryFile(text);
   if (outcome.ok) {
     record(name, false, "was accepted, expected a refusal");
-    return;
+    return null;
   }
   const codeOk = outcome.code === expectedCode;
   const detailOk = expectedDetail === undefined || outcome.detail === expectedDetail;
@@ -181,6 +190,7 @@ function refusal(name: string, text: string, expectedCode: string, expectedDetai
   );
   record(`${name}: installed registry unchanged`, JSON.stringify(db) === before, "3-entry fixture still installed");
   record(`${name}: PET scan still eligible`, checkEligibility(PET_EAN13, db).verdict === "eligible");
+  return outcome;
 }
 
 refusal(
@@ -256,6 +266,114 @@ record(
   "invalid rows are skipped with a count when other rows are valid",
   mixed.ok && mixed.db.entries.length === 1 && mixed.invalidRows === 1,
   mixed.ok ? `entries=${mixed.db.entries.length} skipped=${mixed.invalidRows}` : `${mixed.code}`,
+);
+
+// --- 4b. size and row ceilings (card t_2f375fca) ---------------------------
+
+// The byte ceiling counts UTF-8 bytes, not UTF-16 code units: check the counter
+// against the platform encoder on ASCII, 2-byte, 3-byte and astral characters.
+const MULTIBYTE = "registry é 登记库 😀";
+eq(
+  "utf8ByteLength matches TextEncoder on mixed-width text",
+  utf8ByteLength(MULTIBYTE),
+  new TextEncoder().encode(MULTIBYTE).length,
+);
+
+// Settings refuses on File.size before file.text() — same refusal, same detail.
+const fileSizeRefusal = registryFileTooLarge(MAX_REGISTRY_BYTES + 1);
+record(
+  "registryFileTooLarge refuses a pick one byte over the ceiling (File.size fast path)",
+  fileSizeRefusal !== null &&
+    fileSizeRefusal.code === "too_large" &&
+    fileSizeRefusal.detail === tooLargeBytesDetail(MAX_REGISTRY_BYTES + 1),
+  fileSizeRefusal ? `detail=${fileSizeRefusal.detail}` : "returned null",
+);
+record(
+  "registryFileTooLarge lets a pick at the ceiling through (the text check decides)",
+  registryFileTooLarge(MAX_REGISTRY_BYTES) === null,
+);
+
+// Over the byte ceiling: a syntactically valid registry that is simply too big.
+const oversizedText = JSON.stringify({ ...FIXTURE, notes: "x".repeat(MAX_REGISTRY_BYTES) });
+const oversizedBytes = utf8ByteLength(oversizedText);
+record("oversized fixture is over MAX_REGISTRY_BYTES", oversizedBytes > MAX_REGISTRY_BYTES, `bytes=${oversizedBytes}`);
+const oversizedRefusal = refusal(
+  "a registry over the 5 MB text ceiling is refused as too_large",
+  oversizedText,
+  "too_large",
+  tooLargeBytesDetail(oversizedBytes),
+);
+record(
+  "too_large byte message names the limit and the actual size",
+  oversizedRefusal !== null &&
+    oversizedRefusal.message.includes(MAX_REGISTRY_BYTES.toLocaleString("en-US")) &&
+    oversizedRefusal.message.includes(oversizedBytes.toLocaleString("en-US")),
+  oversizedRefusal?.message ?? "",
+);
+
+// Over the row ceiling: minimal rows (the row check runs before any row is
+// validated) and the document stays under the byte ceiling, so it is the row
+// cap that refuses it — not the size cap.
+const bareRow = JSON.stringify({ barcode: PET_EAN13 });
+const overRowText = `{"version":2,"source":"over-row fixture","entries":[${Array(MAX_REGISTRY_ROWS + 1)
+  .fill(bareRow)
+  .join(",")}]}`;
+record(
+  "over-row fixture is under the byte ceiling (the row cap is what refuses it)",
+  utf8ByteLength(overRowText) < MAX_REGISTRY_BYTES,
+  `bytes=${utf8ByteLength(overRowText)}`,
+);
+const overRowRefusal = refusal(
+  `a registry with ${MAX_REGISTRY_ROWS + 1} rows is refused as too_large`,
+  overRowText,
+  "too_large",
+  tooLargeRowsDetail(MAX_REGISTRY_ROWS + 1),
+);
+record(
+  "too_large row message names the limit and the actual row count",
+  overRowRefusal !== null &&
+    overRowRefusal.message.includes(MAX_REGISTRY_ROWS.toLocaleString("en-US")) &&
+    overRowRefusal.message.includes((MAX_REGISTRY_ROWS + 1).toLocaleString("en-US")),
+  overRowRefusal?.message ?? "",
+);
+
+// Just under the byte ceiling still imports: the fixture padded with a notes
+// field to exactly MAX_REGISTRY_BYTES bytes (the cap refuses "over", not "at").
+const notesOverhead = utf8ByteLength(JSON.stringify({ ...FIXTURE, notes: "" }));
+const atCeilingText = JSON.stringify({ ...FIXTURE, notes: "x".repeat(MAX_REGISTRY_BYTES - notesOverhead) });
+eq("fixture padded to exactly MAX_REGISTRY_BYTES bytes", utf8ByteLength(atCeilingText), MAX_REGISTRY_BYTES);
+const atCeiling = parseRegistryFile(atCeilingText);
+record(
+  "a registry exactly at the byte ceiling still imports",
+  atCeiling.ok && atCeiling.db.entries.length === 3 && atCeiling.invalidRows === 0,
+  atCeiling.ok ? `entries=${atCeiling.db.entries.length}` : `${atCeiling.code}: ${atCeiling.message}`,
+);
+
+// Just under the row ceiling still imports: exactly MAX_REGISTRY_ROWS valid,
+// unique EAN-13 rows with computed check digits (synthetic 0999 block).
+function syntheticGtin13(n: number): string {
+  const body = `0999${String(n).padStart(8, "0")}`; // 12 digits
+  return `${body}${computeGtinCheckDigit(body)}`; // 13 digits, valid EAN-13
+}
+const atRowLimitRows: string[] = [];
+for (let i = 1; i <= MAX_REGISTRY_ROWS; i++) {
+  atRowLimitRows.push(
+    `{"barcode":"${syntheticGtin13(i)}","material":"pet","volumeMl":500,"hasDepositMark":true}`,
+  );
+}
+const atRowLimitText = `{"version":2,"source":"at-row-limit fixture","entries":[${atRowLimitRows.join(",")}]}`;
+record(
+  "at-row-limit fixture is under the byte ceiling",
+  utf8ByteLength(atRowLimitText) < MAX_REGISTRY_BYTES,
+  `bytes=${utf8ByteLength(atRowLimitText)}`,
+);
+const atRowLimit = parseRegistryFile(atRowLimitText);
+record(
+  `a registry with exactly ${MAX_REGISTRY_ROWS} valid rows still imports`,
+  atRowLimit.ok && atRowLimit.db.entries.length === MAX_REGISTRY_ROWS && atRowLimit.invalidRows === 0,
+  atRowLimit.ok
+    ? `entries=${atRowLimit.db.entries.length} skipped=${atRowLimit.invalidRows}`
+    : `${atRowLimit.code}: ${atRowLimit.message}`,
 );
 
 // --- 5. the daily sync must not wipe a registry the user loaded -------------
