@@ -36,7 +36,7 @@ paid feature.
 
 | Variable | Where | Needed? | State on the live project |
 |---|---|---|---|
-| `BLOB_READ_WRITE_TOKEN` | Vercel server-side (injected when the Blob store is connected) | yes, for `/api/reports` | set — the live `GET /api/reports` returns a JSON array and `npm run check:reports-api` posts, reads back and rate-limits reports |
+| `BLOB_READ_WRITE_TOKEN` | Vercel server-side (injected when the Blob store is connected) | yes, for `/api/reports` | set — the live `GET /api/reports` answers 200 with a JSON array, and reads go through the authenticated `get()` call with private blob access, which only works with the token present; `npm run check:reports-api` exercises POST, validation and rate limiting |
 | `VITE_MAPBOX_TOKEN` | Vercel build-time | no | not referenced anywhere in `src/` — the map is Leaflet with keyless CARTO tiles (`dist/assets/*.js` contains no `mapbox`); any leftover value has no effect |
 
 No build-time env var is required. The app ships its registry
