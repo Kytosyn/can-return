@@ -6,6 +6,13 @@ Labelled PNG frames used to measure the SG Return deposit-mark detector
 hand-edit. `manifest.json` records the label, class, generator parameters and
 source for every fixture.
 
+This is the **calibration set** (threshold chosen from its sweep). The separate
+**held-out** generalisation set is in `../deposit-mark-heldout/` (60 frames:
+warps, lighting/glare, blur, grain, JPEG blocks, dark/silver labels, fresh
+negatives). `sg-return-mark.png` is also the source of the detector's embedded
+match template (`src/lib/deposit-mark/mark-template.ts`, see
+`npm run gen:mark-template`).
+
 - **108 fixtures**: 56 positives + 52 negatives across 14 negative classes.
 - Every frame's longest side is **256 px** — the downscaled input the detector
   analyses (`MAX_ANALYSIS_DIM`).
@@ -45,7 +52,9 @@ fixture and measurement scripts.
 
 ```bash
 npm run fixtures:deposit   # regenerate fixtures + manifest.json
-npm run measure:deposit    # threshold sweep, precision/recall, worst false positives
+npm run fixtures:heldout   # regenerate the separate held-out set
+npm run measure:deposit    # both sets: confusion matrix, sweep, worst errors
+npm run check:deposit      # CI gate: precision >= 0.90, recall >= 0.80, FPR <= 0.10
 ```
 
 Measured numbers and the chosen threshold: `docs/DEPOSIT-MARK-ACCURACY.md`.

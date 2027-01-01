@@ -1,25 +1,22 @@
 export interface DepositMarkDetection {
   /**
-   * Heuristic "suggested" flag. NOT proof that the container carries a BCRS
-   * deposit: the score is a shape/contrast heuristic that does not separate
-   * the mark from barcodes, roundels or noise — measured in
-   * docs/DEPOSIT-MARK-ACCURACY.md (fixtures/deposit-mark).
+   * Template match against the mark's own artwork (see analyze.ts). A visual
+   * match only — NOT proof of deposit: the barcode is the authoritative
+   * eligibility signal and this flag never changes an eligibility verdict.
+   * Measured confusion matrices are in docs/DEPOSIT-MARK-ACCURACY.md
+   * (fixtures/deposit-mark and the held-out fixtures/deposit-mark-heldout).
    */
   detected: boolean;
-  /** Heuristic score 0–1; not a calibrated probability */
+  /** Mean of the two match signals below, 0–1 (not a calibrated probability). */
   confidence: number;
-  /** Individual signal scores */
+  /** Individual match signals, 0–1 */
   signals: {
-    /** Circular shape detected */
-    circularShape: number;
-    /** Text-like patterns found ("10c") */
-    textPattern: number;
-    /** Color contrast matches (dark on light) */
-    colorContrast: number;
-    /** Proximity of signals (shape + text close together) */
-    proximity: number;
+    /** Whole-mark normalised cross-correlation against the SG Return artwork */
+    artworkMatch: number;
+    /** Same, restricted to the inner "10c / SG / RETURN" lettering core */
+    letteringMatch: number;
   };
-  /** Bounding box of the detected mark region, if found */
+  /** Bounding box of the matched mark region, if found */
   region?: { x: number; y: number; width: number; height: number };
   /** Human-readable explanation */
   reason: string;

@@ -1,0 +1,768 @@
+{
+  "generatedBy": "scripts/make-heldout-fixtures.mjs",
+  "note": "Separate held-out set for the SG Return deposit-mark detector: realistically varied warps, lighting, camera artifacts and print contexts. Not used to choose the decision threshold (that came from fixtures/deposit-mark).",
+  "analysisInput": {
+    "maxLongestSide": 256,
+    "note": "Every fixture has longest side 256 px — the downscaled frame the detector analyses (MAX_ANALYSIS_DIM)."
+  },
+  "source": {
+    "artwork": "fixtures/deposit-mark/source/sg-return-mark.png",
+    "attribution": "© BCRS Ltd. (Beverage Container Return Scheme, Singapore) — official SG Return 10c deposit mark as published on bcrs.sg; used as a test fixture only."
+  },
+  "fixtures": [
+    {
+      "file": "positives/pos-rot-m45-s072.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 72,
+        "rot": -45,
+        "bg": "cream",
+        "blur": 0.6,
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-p45-s096.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 96,
+        "rot": 45,
+        "bg": "bottleLabel",
+        "blur": 0.7,
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-p35-s048.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 48,
+        "rot": 35,
+        "bg": "white",
+        "blur": 0.5,
+        "jitter": 0.6
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m25-s120.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 120,
+        "rot": -25,
+        "bg": "bottleLabel",
+        "blur": 0.8,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-p15-s160.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 256,
+      "params": {
+        "size": 160,
+        "rot": 15,
+        "bg": "paleGreen",
+        "blur": 0.6,
+        "jitter": 0.3,
+        "frame": [
+          256,
+          256
+        ]
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m40-s056.png",
+      "label": "positive",
+      "class": "heldout-rotation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 56,
+        "rot": -40,
+        "bg": "silverCan",
+        "blur": 0.7,
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-keystone-08.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 100,
+        "rot": 0,
+        "bg": "cream",
+        "keystone": 0.08,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-keystone-14-rot.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 84,
+        "rot": 8,
+        "bg": "white",
+        "keystone": 0.14,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-stretch-x.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 96,
+        "rot": -5,
+        "bg": "bottleLabel",
+        "sx": 1.1,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-squash-x.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 96,
+        "rot": 10,
+        "bg": "paleGreen",
+        "sx": 0.9,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-shear.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 110,
+        "rot": 0,
+        "bg": "cream",
+        "shearX": 0.1,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-warp-cylinder-bottle.png",
+      "label": "positive",
+      "class": "heldout-geometry",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 120,
+        "rot": 0,
+        "bg": "bottleLabel",
+        "cylinder": 1.4,
+        "jitter": 0.3
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-gradient-strong.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 100,
+        "rot": 0,
+        "bg": "cream",
+        "gradient": [
+          "x",
+          0.45,
+          1.05
+        ],
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-vignette.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 88,
+        "rot": 6,
+        "bg": "white",
+        "vig": 0.35,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-specular.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 90,
+        "rot": -8,
+        "bg": "silverCan",
+        "blur": 0.5,
+        "specular": 0.55,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-warm-tint.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 76,
+        "rot": 12,
+        "bg": "paleGreen",
+        "tint": [
+          [
+            255,
+            214,
+            170
+          ],
+          0.28
+        ],
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-low-contrast.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 110,
+        "rot": 0,
+        "bg": "lightBlue",
+        "opacity": 0.5,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-light-washed.png",
+      "label": "positive",
+      "class": "heldout-lighting",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 96,
+        "rot": -14,
+        "bg": "bottleLabel",
+        "wash": [
+          34,
+          0.78
+        ],
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-motion-blur.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 100,
+        "rot": -10,
+        "bg": "cream",
+        "mblur": [
+          5,
+          1
+        ],
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-defocus.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 110,
+        "rot": 12,
+        "bg": "bottleLabel",
+        "blur": 2,
+        "jitter": 0.3
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-grain.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 84,
+        "rot": 20,
+        "bg": "paleGreen",
+        "grain": 6,
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-jpeg-blocks.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 96,
+        "rot": 0,
+        "bg": "white",
+        "jpeg": 0.6,
+        "grain": 2.5,
+        "jitter": 0.3
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-dim.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 120,
+        "rot": -15,
+        "bg": "cream",
+        "dim": 0.55,
+        "grain": 3,
+        "jitter": 0.3
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-cam-combined.png",
+      "label": "positive",
+      "class": "heldout-camera",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 90,
+        "rot": 25,
+        "bg": "bottleLabel",
+        "blur": 1.2,
+        "grain": 4,
+        "gradient": [
+          "y",
+          0.6,
+          1.05
+        ],
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-white-patch-dark.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 100,
+        "rot": 0,
+        "bg": "darkCan",
+        "whitePatch": true,
+        "jitter": 0.3
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-silver-reflect.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "size": 84,
+        "rot": -12,
+        "bg": "silverCan",
+        "blur": 0.8,
+        "specular": 0.35,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-label-clutter.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 72,
+        "rot": 8,
+        "bg": "bottleLabel",
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-small-38.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 38,
+        "rot": 18,
+        "bg": "bottleLabel",
+        "blur": 0.5,
+        "jitter": 0.5
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-large-190.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 256,
+      "params": {
+        "size": 190,
+        "rot": -5,
+        "bg": "paleGreen",
+        "jitter": 0.1,
+        "frame": [
+          256,
+          256
+        ]
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-surf-shelf-photo.png",
+      "label": "positive",
+      "class": "heldout-surface",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "size": 90,
+        "rot": 0,
+        "bg": "shelf",
+        "grain": 3,
+        "blur": 0.8,
+        "jitter": 0.4
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "negatives/neg-logo-recycle-green.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-recycle-black-text.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-sg-badge.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-10c-stamp.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-bottle-cap.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-coffee-ring.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-fnb-badge-photo.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-logo-arrow-square.png",
+      "label": "negative",
+      "class": "logo",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-10c-text.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-price-round.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-promo-starburst.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-barcode.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-nutrition-table.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-ingredients.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-qr.png",
+      "label": "negative",
+      "class": "label",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-shelf-blur.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-can-shine.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-paper.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-fabric.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-noise.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-checker-rot.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-scene-receipt.png",
+      "label": "negative",
+      "class": "scene",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-coin-10c.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-coin-50c.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-target-rings.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-text-columns.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-doc-page.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-app-ui-blocks.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-bottle-photo.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 192,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-cam-sg-return-text.png",
+      "label": "negative",
+      "class": "camera",
+      "width": 256,
+      "height": 144,
+      "params": null,
+      "source": "procedural (scripts/make-heldout-fixtures.mjs)"
+    }
+  ]
+}

@@ -479,22 +479,22 @@ function LiveResultsOverlay({ results, processing, classifierReady, barcodeStage
           </div>
         )}
 
-        {/* Deposit mark — heuristic only; measured unreliable, see docs/DEPOSIT-MARK-ACCURACY.md */}
+        {/* Deposit mark — visual template match against the SG Return artwork; not an eligibility verdict (docs/DEPOSIT-MARK-ACCURACY.md) */}
         {results.depositMark && (
           <div className="flex-1 bg-gray-800/90 rounded-lg px-3 py-2 text-xs">
             <p className="text-gray-400 mb-0.5 flex items-center gap-1">
               <span>{t("live.depositMark", { defaultValue: "10c Mark" })}</span>
               <span className="px-1.5 py-px rounded bg-amber-900/80 text-amber-300 text-[10px] font-semibold uppercase">
-                {t("live.depositHeuristic", { defaultValue: "heuristic" })}
+                {t("live.depositHeuristic", { defaultValue: "template match" })}
               </span>
             </p>
             <p className="font-medium text-gray-300">
               {results.depositMark.detected
-                ? t("live.depositSuggested", { defaultValue: "Possible pattern" })
-                : t("live.depositNotFound", { defaultValue: "Not found" })}
+                ? t("live.depositSuggested", { defaultValue: "Mark matched" })
+                : t("live.depositNotFound", { defaultValue: "Not seen" })}
             </p>
             <p className="text-amber-300/90 mt-1 leading-tight">
-              {t("live.depositCaveat", { defaultValue: "Heuristic guess — often wrong on images without the mark" })}
+              {t("live.depositCaveat", { defaultValue: "Visual template match only — scan the barcode for an eligibility verdict" })}
             </p>
           </div>
         )}
