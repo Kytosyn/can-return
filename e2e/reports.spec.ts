@@ -16,7 +16,10 @@ const FIRST_MACHINE = snapshot().locations[0];
 async function openReportForm(page: Page) {
   await page.goto("/nearby");
   await expect(page.getByText(`${snapshot().locations.length} return points found`)).toBeVisible();
-  await page.getByRole("button", { name: "⚠️ Report" }).first().click();
+  // The per-card button's accessible name is "Report an issue at <machine>"
+  // (aria-label); the visible label is "⚠️ Report" (WCAG 2.5.3 label-in-name:
+  // the accessible name contains the visible label).
+  await page.getByRole("button", { name: /^Report an issue at / }).first().click();
   await expect(page.getByText("Report an issue", { exact: true })).toBeVisible();
   await expect(page.getByText(FIRST_MACHINE.name, { exact: true }).first()).toBeVisible();
 }

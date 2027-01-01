@@ -104,7 +104,7 @@ export function SettingsPage() {
   return (
     <div className="px-4 pt-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t("settings.title")}</h1>
+        <h1 className="text-2xl font-bold text-ink">{t("settings.title")}</h1>
       </div>
 
       {/* Language selector */}
@@ -120,7 +120,7 @@ export function SettingsPage() {
               className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
                 i18n.language === lang.code
                   ? "bg-brand-600 border-brand-500 text-white"
-                  : "bg-gray-800 border-gray-700 text-gray-300 active:bg-gray-700"
+                  : "bg-gray-800 border-control text-gray-300 active:bg-gray-700"
               }`}
             >
               <span className="text-lg">{lang.flag}</span>
@@ -137,14 +137,15 @@ export function SettingsPage() {
 
         <button
           onClick={() => setShowPrivacy(!showPrivacy)}
+          aria-expanded={showPrivacy}
           className="w-full text-left border border-gray-800 rounded-xl p-4 active:bg-gray-800"
         >
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium text-white">{t("settings.privacyNotice")}</p>
+              <p className="font-medium text-ink">{t("settings.privacyNotice")}</p>
               <p className="text-xs text-gray-400 mt-0.5">{t("settings.privacyNoticeDesc")}</p>
             </div>
-            <span className="text-gray-500">{showPrivacy ? "▲" : "▼"}</span>
+            <span className="text-muted">{showPrivacy ? "▲" : "▼"}</span>
           </div>
         </button>
 
@@ -153,7 +154,7 @@ export function SettingsPage() {
         <div className="border border-gray-800 rounded-xl p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-medium text-white">{t("settings.shareReports")}</p>
+              <p className="font-medium text-ink">{t("settings.shareReports")}</p>
               <p className="text-xs text-gray-400 mt-0.5">{t("settings.shareReportsDesc")}</p>
             </div>
             <button
@@ -173,16 +174,16 @@ export function SettingsPage() {
               />
             </button>
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-muted mt-2">
             {shareReports ? t("settings.shareReportsOn") : t("settings.shareReportsOff")}
           </p>
         </div>
 
         <div className="border border-gray-800 rounded-xl p-4">
-          <p className="font-medium text-white mb-1">{t("settings.deleteLocalData")}</p>
+          <p className="font-medium text-ink mb-1">{t("settings.deleteLocalData")}</p>
           <p className="text-xs text-gray-400 mb-3">{t("settings.deleteDesc")}</p>
           {deleted ? (
-            <p className="text-sm text-green-700 font-medium">{t("settings.dataCleared")}</p>
+            <p className="text-sm text-green-400 font-medium">{t("settings.dataCleared")}</p>
           ) : (
             <Button variant={confirming ? "danger" : "secondary"} size="sm" onClick={handleDelete} onBlur={() => setConfirming(false)}>
               {confirming ? t("settings.confirmDelete") : t("settings.deleteLocalData")}
@@ -196,7 +197,7 @@ export function SettingsPage() {
           {t("settings.registryTitle")}
         </h2>
         <div className="border border-gray-800 rounded-xl p-4 space-y-2">
-          <p className={`font-medium ${eligibilityDb.entries.length > 0 ? "text-white" : "text-amber-300"}`}>
+          <p className={`font-medium ${eligibilityDb.entries.length > 0 ? "text-ink" : "text-amber-300"}`}>
             {eligibilityDb.entries.length > 0
               ? t("settings.registryInstalled")
               : t("settings.registryMissing")}
@@ -221,13 +222,13 @@ export function SettingsPage() {
           </Button>
 
           <div className="pt-3 mt-3 border-t border-gray-800 space-y-2">
-            <p className="font-medium text-white">{t("settings.registryImportTitle")}</p>
+            <p className="font-medium text-ink">{t("settings.registryImportTitle")}</p>
             <p className="text-xs text-gray-400">{t("settings.registryImportDesc")}</p>
             <button
               type="button"
               disabled={importing}
               onClick={() => document.getElementById("registry-file-input")?.click()}
-              className="rounded-xl font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-gray-800 text-brand-400 border border-gray-700 hover:bg-gray-700 active:bg-gray-600 px-3 py-1.5 text-sm"
+              className="rounded-xl font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-gray-800 text-brand-400 border border-control hover:bg-gray-700 active:bg-gray-600 px-3 py-1.5 text-sm"
             >
               {importing ? t("settings.registryImporting") : t("settings.registryImport")}
             </button>

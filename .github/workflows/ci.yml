@@ -29,6 +29,9 @@ jobs:
       - name: Deposit-mark template is in sync with the artwork fixture
         run: npm run check:mark-template
 
+      - name: Theme colour layer is in sync with the palette generator
+        run: npm run check:theme-vars
+
       - name: Deposit-mark accuracy gate (calibration + held-out sets)
         run: npm run check:deposit
 
@@ -37,6 +40,9 @@ jobs:
 
       - name: Typecheck and build
         run: npm run build
+
+      - name: Bundle and precache budgets (first paint must not preload the classifier)
+        run: npm run check:bundle
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

@@ -40,7 +40,7 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
           <p className="text-sm font-medium text-gray-200 mt-1">{result.entry.productName}</p>
         )}
         {host && result.entry?.sourceUrl && (
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             <a
               href={result.entry.sourceUrl}
               target="_blank"
@@ -51,7 +51,7 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
             </a>
           </p>
         )}
-        <p className="text-xs text-gray-500 mt-2 font-mono">{barcode}</p>
+        <p className="text-xs text-muted mt-2 font-mono">{barcode}</p>
       </div>
 
       {result.verdict === "uncertain" && (
@@ -72,7 +72,7 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
       )}
 
       <div className="flex gap-3">
-        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-gray-700 text-gray-300 font-medium active:bg-gray-800">
+        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-control text-gray-300 font-medium active:bg-gray-800">
           {t("eligibility.scanAgain")}
         </button>
         {result.verdict !== "not_eligible" && (

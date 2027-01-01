@@ -1,6 +1,6 @@
 {
-  "app": { "name": "Can Return?", "tagline": "Check if your drink container carries a 10¢ BCRS deposit" },
-  "nav": { "scan": "Scan", "nearby": "Nearby", "settings": "Settings" },
+  "app": { "name": "Can Return?", "tagline": "Check if your drink container carries a 10¢ BCRS deposit", "loading": "Loading…" },
+  "nav": { "scan": "Scan", "nearby": "Nearby", "settings": "Settings", "primary": "Main" },
   "notFound": {
     "title": "Page not found",
     "body": "That address is not part of Can Return?.",
@@ -14,7 +14,8 @@
     "depositMark": "10c Mark",
     "privacyNote": "All scanning happens on your device. Nothing is uploaded.",
     "privacyNoteIdentify": "Image analysis runs on your device. Nothing is uploaded.",
-    "privacyNoteDeposit": "Deposit mark detection runs on your device. Nothing is uploaded."
+    "privacyNoteDeposit": "Deposit mark detection runs on your device. Nothing is uploaded.",
+    "modeGroup": "Scan mode"
   },
   "live": {
     "pointAt": "Point at a beverage container…",
@@ -28,7 +29,13 @@
     "depositHeuristic": "template match",
     "depositSuggested": "Mark matched",
     "depositNotFound": "Not seen",
-    "depositCaveat": "Visual template match only — scan the barcode for an eligibility verdict"
+    "depositCaveat": "Visual template match only — scan the barcode for an eligibility verdict",
+    "statusCamera": "Camera",
+    "statusAi": "AI (experimental)",
+    "statusScanning": "Scanning",
+    "statusChecking": "Checking",
+    "loading": "Loading…",
+    "stop": "Stop"
   },
   "barcode": {
     "tapToScan": "Tap \"Start Scanning\" below",
@@ -108,6 +115,35 @@
     "scanAgain": "Scan Again",
     "findReturnPoints": "Find Return Points"
   },
+  "report": {
+    "title": "Report an issue",
+    "issueGroup": "Issue type",
+    "issue": {
+      "full": "Machine Full",
+      "broken": "Broken / Not Working",
+      "offline": "Offline / Unplugged",
+      "damaged": "Damaged / Dirty",
+      "slow": "Slow / Jammed",
+      "other": "Other Issue"
+    },
+    "detailsPlaceholder": "Additional details (optional)",
+    "submit": "Submit Report",
+    "submitting": "Submitting…",
+    "cancel": "Cancel",
+    "footnote": "Reports are saved on your device. They are only sent to the public board if you turn on Share reports in Settings and confirm the send.",
+    "savedTitle": "Report saved on this device",
+    "sharedTitle": "Report shared anonymously",
+    "sharedBody": "Other users will see this alert. Thank you.",
+    "shareQuestion": "Share this report anonymously with other users? Sends the machine ID, issue type and any text you entered (up to {{max}} characters) to the app's own server. No account, name or device ID is attached, and it is removed after 7 days.",
+    "sendAnonymously": "Send anonymously",
+    "sending": "Sending…",
+    "keepOnDevice": "Keep on device",
+    "savedOffline": "Saved on this device only — nothing was uploaded. To share reports with other users, turn on <1>Settings → Share reports</1>.",
+    "done": "Done",
+    "errorBlocked": "Sharing is off, so nothing was sent. You can turn it on in Settings → Share reports.",
+    "errorRateLimited": "Too many reports right now. Try again in a few minutes — this report stays on your device.",
+    "errorOffline": "Could not reach the server. Nothing was lost — this report stays on your device."
+  },
   "nearby": {
     "title": "Nearby Return Points",
     "subtitle": "Find Return Right reverse vending machines near you",
@@ -118,6 +154,17 @@
     "useMyLocation": "📍 Use my location",
     "or": "or",
     "postalCode": "Postal code",
+    "reportSheetTitle": "Report an issue at…",
+    "close": "Close",
+    "reportSearchPlaceholder": "Search by name or address…",
+    "noMachines": "No machines found",
+    "report": "Report",
+    "reportOne": "Report an issue at {{name}}",
+    "reportIssue": "Report an issue",
+    "distanceAwayM": "{{n}}m away",
+    "distanceAwayKm": "{{n}}km away",
+    "userReports_one": "{{count}} user report",
+    "userReports_other": "{{count}} user reports",
     "go": "Go",
     "locationDenied": "Location permission denied. Use postal code instead.",
     "locationError": "Could not get location. Try postal code instead.",

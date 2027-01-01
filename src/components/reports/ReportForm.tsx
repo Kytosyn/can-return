@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { shareReport, submitReport } from "../../lib/reports/service";
 import { isReportUploadEnabled } from "../../lib/reports/consent";
 import { ISSUE_LABELS, MAX_DESCRIPTION_LEN, type ReportIssueType, type RvmReport } from "../../lib/reports/types";
@@ -16,8 +17,12 @@ interface Props {
  * Sending it to the public reports API is a separate, opt-in step:
  * the user must have turned on Settings → Share reports and must tap
  * "Send anonymously" on the saved report. Nothing is uploaded silently.
+ *
+ * Every string comes from the report.* locale keys (en/zh/ms/ta); the issue
+ * icons and colours stay in ISSUE_LABELS, only the labels are translated.
  */
 export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
+  const { t } = useTranslation();
   const [selectedIssue, setSelectedIssue] = useState<ReportIssueType | null>(null);
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -65,11 +70,11 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
     if (result.status === "shared") {
       setShared(true);
     } else if (result.status === "blocked") {
-      setShareError("Sharing is off, so nothing was sent. You can turn it on in Settings → Share reports.");
+      setShareError(t("report.errorBlocked"));
     } else if (result.reason === "rate-limited") {
-      setShareError("Too many reports right now. Try again in a few minutes — this report stays on your device.");
+      setShareError(t("report.errorRateLimited"));
     } else {
-      setShareError("Could not reach the server. Nothing was lost — this report stays on your device.");
+      setShareError(t("report.errorOffline"));
     }
     setSharing(false);
   };
@@ -78,10 +83,10 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
   if (savedReport) {
     if (shared) {
       return (
-        <div className="bg-gray-800 rounded-xl p-4 text-center">
-          <span className="text-3xl block mb-2">✅</span>
-          <p className="text-white font-medium">Report shared anonymously</p>
-          <p className="text-xs text-gray-400 mt-1">Other users will see this alert. Thank you.</p>
+        <div className="bg-gray-800 rounded-xl p-4 text-center" role="status">
+          <span className="text-3xl block mb-2" aria-hidden="true">✅</span>
+          <p className="text-ink font-medium">{t("report.sharedTitle")}</p>
+          <p className="text-xs text-gray-400 mt-1">{t("report.sharedBody")}</p>
         </div>
       );
     }
@@ -89,18 +94,18 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
     return (
       <div className="bg-gray-800 rounded-xl p-4 space-y-3">
         <div>
-          <p className="text-white font-medium text-sm">Report saved on this device</p>
+          <p className="text-ink font-medium text-sm">{t("report.savedTitle")}</p>
           <p className="text-xs text-gray-400">{rvmName}</p>
         </div>
 
         {uploadEnabled === true ? (
           <>
             <p className="text-xs text-gray-300 leading-relaxed">
-              Share this report anonymously with other users? Sends the machine ID, issue type and any text you
-              entered (up to {MAX_DESCRIPTION_LEN} characters) to the app's own server. No account, name or device
-              ID is attached, and it is removed after 7 days.
+              {t("report.shareQuestion", { max: MAX_DESCRIPTION_LEN })}
             </p>
-            {shareError && <p className="text-xs text-red-400">{shareError}</p>}
+            {shareError && (
+              <p role="alert" className="text-xs text-red-400">{shareError}</p>
+            )}
             <div className="flex gap-2">
               <Button
                 onClick={handleShare}
@@ -108,22 +113,24 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
                 size="sm"
                 className="flex-1"
               >
-                {sharing ? "Sending…" : "Send anonymously"}
+                {sharing ? t("report.sending") : t("report.sendAnonymously")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => onSubmitted?.()}>
-                Keep on device
+                {t("report.keepOnDevice")}
               </Button>
             </div>
           </>
         ) : (
           <>
             <p className="text-xs text-gray-300 leading-relaxed">
-              Saved on this device only — nothing was uploaded. To share reports with other users, turn on
-              <span className="text-gray-100"> Settings → Share reports</span>.
+              <Trans i18nKey="report.savedOffline">
+                Saved on this device only — nothing was uploaded. To share reports with other users, turn on
+                <span className="text-gray-100"> Settings → Share reports</span>.
+              </Trans>
             </p>
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" className="flex-1" onClick={() => onSubmitted?.()}>
-                Done
+                {t("report.done")}
               </Button>
             </div>
           </>
@@ -136,23 +143,25 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
   return (
     <div className="bg-gray-800 rounded-xl p-4 space-y-3">
       <div>
-        <p className="text-white font-medium text-sm mb-1">Report an issue</p>
+        <p className="text-ink font-medium text-sm mb-1">{t("report.title")}</p>
         <p className="text-xs text-gray-400">{rvmName}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("report.issueGroup")}>
         {(Object.entries(ISSUE_LABELS) as [ReportIssueType, typeof ISSUE_LABELS[ReportIssueType]][]).map(([key, val]) => (
           <button
             key={key}
+            type="button"
+            aria-pressed={selectedIssue === key}
             onClick={() => setSelectedIssue(key)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${
+            className={`flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg text-xs font-medium transition-colors border ${
               selectedIssue === key
-                ? "bg-gray-600 border-gray-500 text-white"
-                : "bg-gray-900 border-gray-700 text-gray-300 active:bg-gray-700"
+                ? "bg-gray-600 border-gray-500 text-ink"
+                : "bg-gray-900 border-control text-gray-300 active:bg-gray-700"
             }`}
           >
-            <span>{val.icon}</span>
-            {val.label}
+            <span aria-hidden="true">{val.icon}</span>
+            {t(`report.issue.${key}`)}
           </button>
         ))}
       </div>
@@ -160,10 +169,11 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="Additional details (optional)"
+        placeholder={t("report.detailsPlaceholder")}
+        aria-label={t("report.detailsPlaceholder")}
         rows={2}
         maxLength={MAX_DESCRIPTION_LEN}
-        className="w-full px-3 py-2 bg-gray-900 border border-gray-700 text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-500 resize-none"
+        className="w-full px-3 py-2 bg-gray-900 border border-control text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted resize-none"
       />
 
       <div className="flex gap-2">
@@ -173,19 +183,16 @@ export function ReportForm({ rvmId, rvmName, onSubmitted, onCancel }: Props) {
           size="sm"
           className="flex-1"
         >
-          {submitting ? "Submitting…" : "Submit Report"}
+          {submitting ? t("report.submitting") : t("report.submit")}
         </Button>
         {onCancel && (
           <Button size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t("report.cancel")}
           </Button>
         )}
       </div>
 
-      <p className="text-xs text-gray-500">
-        Reports are saved on your device. They are only sent to the public board if you turn on Share reports
-        in Settings and confirm the send.
-      </p>
+      <p className="text-xs text-muted">{t("report.footnote")}</p>
     </div>
   );
 }

@@ -8,9 +8,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantClasses = {
   primary: "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800",
   secondary:
-    "bg-gray-800 text-brand-400 border border-gray-700 hover:bg-gray-700 active:bg-gray-600",
+    "bg-gray-800 text-brand-400 border border-control hover:bg-gray-700 active:bg-gray-600",
   ghost: "text-gray-400 hover:bg-gray-800 active:bg-gray-700",
-  danger: "bg-red-600 text-white hover:bg-red-700 active:bg-red-800",
+  danger: "bg-red-600 text-white hover:bg-red-700 active:bg-red-700",
 };
 
 const sizeClasses = {

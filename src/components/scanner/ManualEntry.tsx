@@ -20,10 +20,11 @@ export function ManualEntry({ onSubmit }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="text-sm font-medium text-gray-300">
+      <label htmlFor="manual-barcode" className="text-sm font-medium text-gray-300">
         {t("manual.label")}
       </label>
       <input
+        id="manual-barcode"
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -33,7 +34,7 @@ export function ManualEntry({ onSubmit }: Props) {
         // browser does not truncate "8888 2007 1610 3" before we strip them.
         onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 13))}
         placeholder={t("manual.placeholder")}
-        className="w-full px-4 py-3 bg-gray-800 border border-gray-700 text-gray-100 rounded-xl text-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent placeholder:text-gray-500"
+        className="w-full px-4 py-3 bg-gray-800 border border-control text-gray-100 rounded-xl text-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent placeholder:text-muted"
         maxLength={24}
       />
       <Button

@@ -98,7 +98,7 @@ export function DepositMarkScanner({ onDetected, onError }: Props) {
         )}
       </div>
 
-      <div className="text-xs text-center text-gray-500 space-y-1">
+      <div className="text-xs text-center text-muted space-y-1">
         <p>{t("depositMark.aboutMark")}</p>
         <p>{t("depositMark.privacyNote")}</p>
       </div>

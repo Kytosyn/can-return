@@ -61,7 +61,7 @@ export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Pro
       )}
 
       <div className="flex gap-3">
-        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-gray-700 text-gray-300 font-medium active:bg-gray-800">{t("depositResult.scanAgain")}</button>
+        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-control text-gray-300 font-medium active:bg-gray-800">{t("depositResult.scanAgain")}</button>
         <button onClick={onFindNearby} className="flex-1 py-3 rounded-xl bg-brand-600 text-white font-medium active:bg-brand-700">{t("depositResult.findReturnPoints")}</button>
       </div>
     </div>
@@ -73,7 +73,7 @@ function SignalBar({ label, value }: { label: string; value: number }) {
     <div>
       <div className="flex justify-between text-xs mb-0.5">
         <span className="text-gray-300">{label}</span>
-        <span className="text-gray-500">{value.toFixed(2)}</span>
+        <span className="text-muted">{value.toFixed(2)}</span>
       </div>
       <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
         <div className={`h-full rounded-full transition-all ${value > 0.5 ? "bg-brand-500" : "bg-gray-600"}`} style={{ width: `${Math.round(value * 100)}%` }} />
