@@ -23,8 +23,8 @@ native wrappers for the app stores.
 | **State** | Zustand | 1.1 KB, no boilerplate, hooks-based. Works outside React for service-worker or Capacitor bridge scenarios. |
 | **Persistence** | idb-keyval (IndexedDB) | Simple key-value wrapper over IndexedDB. Works in all modern browsers and Capacitor webviews. No server dependency. |
 | **Barcode scanning** | BarcodeDetector API + barcode-detector polyfill (zxing-wasm) | Native API where available (Chrome 83+), WASM polyfill elsewhere. Fully client-side — images never leave the device. |
-| **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~8 MB model, cached after first load, code-split from main bundle. |
-| **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — nothing is loaded from a CDN at runtime. |
+| **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~14 MB model, downloaded once from `storage.googleapis.com` and cached by the service worker, code-split from main bundle. |
+| **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — only the map tiles themselves are fetched at runtime, from `https://{s}.basemaps.cartocdn.com` (see Privacy). |
 | **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell. Provides access to native camera, geolocation, and push notifications. Single codebase for Android + iOS. |
 | **PWA** | vite-plugin-pwa (Workbox) | Automatic service worker generation, offline caching, install prompt support. |
 
@@ -101,8 +101,10 @@ to get a rough packaging-type guess. Eligibility is never derived from it.
 
 1. User opens the "Identify (experimental)" tab and either captures a photo or
    uploads one.
-2. TensorFlow.js loads MobileNet v2 (~8 MB, cached after first load) with its
-   pretrained ImageNet-1k weights (`@tensorflow-models/mobilenet`, Apache-2.0).
+2. TensorFlow.js loads MobileNet v2 (~14 MB, downloaded from Google's public
+   `tfjs-models` bucket at `storage.googleapis.com` and cached by the service
+   worker after the first load) with its pretrained ImageNet-1k weights
+   (`@tensorflow-models/mobilenet`, Apache-2.0).
 3. `mobilenet.classify(image, 10)` returns the real top-10 ImageNet labels and
    softmax probabilities. A documented heuristic map
    (`IMAGENET_CLASS_TO_CATEGORY` in `src/lib/classifier/packaging-classifier.ts`)
@@ -133,8 +135,13 @@ a future reference-embedding dataset, which must ship as a JSON asset with a
 documented, licensed image source before real similarity matching is enabled.
 
 **Privacy:** The model and all inference run entirely on-device. The image
-never leaves the browser. The MobileNet model weights are downloaded once from
-a CDN and cached by the service worker.
+never leaves the browser. The MobileNet model weights are fetched once from
+Google's public `tfjs-models` bucket (`storage.googleapis.com`) when the scan
+screen opens — a third-party request to Google that carries the user's IP
+address, made without opt-in — and are cached by the service worker
+(`CacheFirst`, cache `mobilenet-model`), so later visits do not re-fetch them.
+This request is disclosed in `docs/PRIVACY.md` and in the in-app privacy
+notice.
 
 **Limitations:** This is an experimental ImageNet-landmark guess, not a
 material classifier and not a product identifier. Only the top-1 label at
@@ -212,8 +219,8 @@ upstream machine API.
 
 1. User taps "Use my location" → just-in-time permission prompt with
    plain-language explanation.
-2. If granted, coordinates are used to sort the bundled snapshot's points by
-   distance on the device.
+2. If granted, coordinates are used on-device to sort the bundled snapshot's
+   points by distance and to centre the map on the user's position at zoom 14.
 3. If denied, user can enter a 6-digit Singapore postal code instead.
 4. `loadReturnPoints()` reads the same-origin bundled snapshot
    `public/rvm-locations.json`; `parseSnapshot()` validates `scrapedAt`,
@@ -288,6 +295,12 @@ data source:
   4. Commit the refreshed file, then run `npm run build`, `npm test` and
      `npm run check:live`. The live check asserts `scrapedAt` is a valid ISO
      timestamp and `count === locations.length`.
+7. The map is drawn with Leaflet raster tiles from
+   `https://{s}.basemaps.cartocdn.com` (CARTO, © OpenStreetMap contributors).
+   Tile requests carry the request IP and the tile coordinates of the
+   displayed viewport; when the map is centred on the user's coordinates
+   (step 2) those tile coordinates reflect the user's neighbourhood (see
+   Privacy). Tiles are not cached for offline use.
 
 ## Data Models
 
@@ -347,16 +360,27 @@ interface ScanRecord {
 **Why this approach:**
 
 1. **Privacy:** Barcodes and camera images never leave the device for
-   eligibility checks. The only network requests are bulk dataset syncs
-   (once per day) and return-point fetching — both are read-only and carry
-   no user-identifying data.
+   eligibility checks. Network requests are: the daily bulk eligibility-dataset
+   sync and return-point/report fetches (read-only, no user-identifying data);
+   the MobileNet model files from `storage.googleapis.com` when the scan screen
+   opens (third-party request to Google, carrying the request IP, cached by the
+   service worker after the first download); and CARTO raster map tiles for
+   the Nearby map (third-party request to `basemaps.cartocdn.com`, carrying the
+   request IP and the displayed tile coordinates — which reflect the user's
+   area when the map is centred on their location). Both third-party requests
+   are disclosed in `docs/PRIVACY.md` and the in-app privacy notice.
 
 2. **Speed:** Client-side matching is instant. No network round-trip per
    scan means the result appears in <50 ms, even on slow mobile connections.
 
-3. **Reliability:** The app works fully offline after the first sync.
-   Singapore MRT tunnels and areas with poor coverage won't break the
-   experience.
+3. **Reliability:** Barcode checks work fully offline after the first sync
+   (the eligibility database is cached on-device). The container classifier
+   works offline after its model has been downloaded once (service-worker
+   cached). The Nearby list is read from the bundled snapshot in the app and
+   works offline, but the map
+   needs a network connection because CARTO tiles are fetched live. Singapore
+   MRT tunnels therefore don't break barcode checks or the list, but do blank
+   the map tiles.
 
 4. **Low friction:** No account, no login, no cookies. Privacy-focused
    users can open the PWA URL, scan a barcode, and close the tab with zero

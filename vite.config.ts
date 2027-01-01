@@ -19,6 +19,20 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,json,wasm}"],
         // No runtime route for bts.bcrs.sg: the app is snapshot-only and makes
         // no live return-point requests (docs/ROADMAP.md decision 2).
+        runtimeCaching: [
+          {
+            // MobileNet v2 model files fetched by the classifier on scan-screen
+            // mount (packaging-classifier.ts). Google's public bucket sends CORS
+            // `*`, so cross-origin CacheFirst works and the ~14 MB download
+            // happens once per browser; later visits run offline.
+            urlPattern: /^https:\/\/storage\.googleapis\.com\/tfjs-models\/.*\.(json|bin)$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mobilenet-model",
+              expiration: { maxEntries: 30, maxAgeSeconds: 30 * 86400 },
+            },
+          },
+        ],
       },
     }),
   ],

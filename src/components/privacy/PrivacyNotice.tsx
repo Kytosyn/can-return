@@ -19,6 +19,8 @@ export function PrivacyNotice() {
       <section>
         <h3 className="font-semibold text-gray-200 mb-1">{t("privacy.network")}</h3>
         <ul className="list-disc pl-5 space-y-1">
+          <li><strong>{t("privacy.classifierModel")}</strong> {t("privacy.classifierModelDesc")}</li>
+          <li><strong>{t("privacy.mapTiles")}</strong> {t("privacy.mapTilesDesc")}</li>
           <li><strong>{t("privacy.databaseUpdates")}</strong> {t("privacy.databaseUpdatesDesc")}</li>
           <li><strong>{t("privacy.returnPointLocations")}</strong> {t("privacy.returnPointLocationsDesc")}</li>
           <li><strong>{t("privacy.communityReports")}</strong> {t("privacy.communityReportsDesc")}</li>
