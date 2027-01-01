@@ -170,6 +170,7 @@
     "registryImportSuccess": "Memuatkan {{n}} produk daripada {{source}} (daftar v{{version}}). Imbasan barcode kini disahkan dengan daftar ini.",
     "registryImportSkipped": "{{n}} baris tidak sah dilangkau.",
     "registryImportErrors": {
+      "too_large": "Fail itu terlalu besar: {{detail}}. Tiada apa-apa diubah.",
       "empty_file": "Fail itu kosong, jadi tiada apa-apa diubah.",
       "invalid_json": "Fail itu bukan JSON yang sah, jadi tiada apa-apa diubah.",
       "not_a_registry": "Fail itu bukan daftar produk: ia memerlukan version nombor bulat (2 atau lebih tinggi) dan senarai entries. Tiada apa-apa diubah.",

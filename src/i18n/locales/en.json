@@ -170,6 +170,7 @@
     "registryImportSuccess": "Loaded {{n}} products from {{source}} (registry v{{version}}). Barcode scans now confirm against this registry.",
     "registryImportSkipped": "{{n}} invalid row(s) were skipped.",
     "registryImportErrors": {
+      "too_large": "That file is too large: {{detail}}. Nothing was changed.",
       "empty_file": "That file is empty, so nothing was changed.",
       "invalid_json": "That file is not valid JSON, so nothing was changed.",
       "not_a_registry": "That file isn't a product registry: it needs a whole-number version (2 or higher) and an entries list. Nothing was changed.",
