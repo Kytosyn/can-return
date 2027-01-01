@@ -56,6 +56,10 @@ export interface DepositMarkEntry {
   productName?: string;
   /** Producer / company name */
   producer?: string;
+  /** Public page the barcode, size and eligibility were verified against (http/https) */
+  sourceUrl?: string;
+  /** Date the source page was checked (YYYY-MM-DD) */
+  checkedAt?: string;
 }
 
 export interface EligibilityResult {
@@ -75,11 +79,14 @@ export interface EligibilityResult {
 /**
  * A replaceable, versioned product registry.
  *
- * The bundled one (`public/bcrs-products.json`) is an empty seed: no public bulk
- * registry of BCRS-registered products exists and we do not invent barcodes. A
- * real registry can be dropped at the same URL with a higher `version`, or the
- * user can load a registry JSON file from their device in Settings → Load
- * product registry (see `import.ts`).
+ * The bundled one (`public/bcrs-products.json`) is a curated starter list:
+ * single-container beverage bottles checked against their NTUC FairPrice
+ * product pages (barcode, size, `isBCRS` flag, `+$0.10` deposit, pack type),
+ * each row carrying its `sourceUrl` and `checkedAt` date and no invented
+ * barcodes. It is loaded automatically on a fresh install. Barcodes outside the
+ * list stay `uncertain`. A larger registry can be dropped at the same URL with
+ * a higher `version`, or the user can load a registry JSON file from their
+ * device in Settings → Load product registry (see `import.ts`).
  */
 export interface EligibilityDatabase {
   /** Registry version; a higher version replaces a cached copy */

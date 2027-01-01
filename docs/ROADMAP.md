@@ -88,7 +88,7 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 
 ## Open decisions (need Eddy / COS)
 
-1. **Dataset source** for BCRS-registered products: no sync source exists in the repo; pick an approved public/curated source (no purchases or scraping sign-ups without OK). Until then the app lets a user load a registry file on-device (Settings → Load product registry, card t_d966e1a3) and the bundled `public/bcrs-products.json` stays an empty seed; deciding who curates and hosts a distributable registry is still open.
+1. **Dataset source** for BCRS-eligible products — **decided (Eddy, 1 Jan 2027, t_4817d629; delivered on t_c5be6986):** a curated starter list from public sources ships as the default registry. `public/bcrs-products.json` (v3, 46 entries) carries a barcode, product, producer, material, size, `sourceUrl` and `checkedAt` for every single-container plastic bottle checked against its NTUC FairPrice product page (method, inclusion rules and the full source table in `docs/STARTER-REGISTRY.md`); barcodes not on the list stay `uncertain`. Still open: widening coverage — cans and single water bottles need a public source that names the material (aluminium vs steel; PET/resin), which the retailer pages reached so far do not state.
 2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right): acceptable as upstream with attribution + fallback, or switch to static snapshots?
 3. **Mapbox** token: keep optional with Leaflet fallback, or go Leaflet-only to stay keyless and lighter?
 4. **Reports feature**: keep with privacy disclosure, or hide for MVP (outside the mandate)?

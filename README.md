@@ -14,17 +14,19 @@ finds the nearest RVM to return it.
 ## Features
 
 - **Barcode scan** — point your camera at the barcode, get an instant verdict.
-  Runs entirely on-device; no image ever leaves your phone. Setting what the
-  verdict can say is the registry (below).
-- **Load product registry (Settings)** — barcode confirmation needs a list of
-  registered products, and no bulk BCRS registry is public, so the bundled
-  `public/bcrs-products.json` is an empty seed: without a registry, every scan
-  answers "uncertain — no registry installed" and points you at the SG Return
-  Deposit Mark. Pick a registry `.json` file (version 2 or higher, `entries[]`)
-  in **Settings → Load product registry** to turn confirmation on: the file is
-  validated, refused if it has no products, duplicate GTINs, invalid JSON or a
-  version below 2 (leaving the current registry untouched), and otherwise
-  stored on your device only and used for every lookup.
+  Runs entirely on-device; no image ever leaves your phone. The verdict comes
+  from the product registry on the device (below).
+- **Shipped starter registry (Settings)** — `public/bcrs-products.json` ships a
+  curated starter list of 46 BCRS-eligible plastic bottles (barcode, product,
+  material, size, source URL and date checked on every row; method and source
+  table in `docs/STARTER-REGISTRY.md`) and is loaded automatically on first
+  launch. A barcode that is not on the list stays "uncertain" and points you at
+  the SG Return Deposit Mark — never "not eligible". You can also replace the
+  list with your own registry `.json` file (version 2 or higher, `entries[]`)
+  in **Settings → Load product registry**: the file is validated, refused if it
+  has no products, duplicate GTINs, invalid JSON or a version below 2 (leaving
+  the current registry untouched), and otherwise stored on your device only and
+  used for every lookup.
 - **Manual entry** — type the barcode number if you prefer or camera isn't
   available.
 - **Container identification (experimental)** — snap or upload a photo to get a
@@ -158,8 +160,14 @@ come back `eligible`, glass 500 ml comes back `not_eligible` /
 UPC-A or GTIN-14, and the empty seed (`entries: []`), invalid JSON, version < 2,
 no-valid-rows and duplicate-GTIN files are all refused without touching the
 registry already installed; a daily sync that fetches the empty seed leaves a
-loaded registry in place. Nothing in the fixture is shipped —
-`public/bcrs-products.json` stays the empty seed.
+loaded registry in place. Nothing in this fixture is shipped — the bundled
+`public/bcrs-products.json` is the curated starter list documented in
+`docs/STARTER-REGISTRY.md` (46 entries, each with its source URL and check
+date), and `src/lib/eligibility/shipped-registry.test.ts` covers it: every
+shipped row validates and confirms `eligible`, every row has a FairPrice source
+URL and `checkedAt`, a fresh install syncs the file and confirms a listed
+barcode, and barcodes not on the list (including real BCRS products left out of
+the starter list) stay `uncertain`.
 
 ```bash
 # Guard the ImageNet label -> packaging category map (no model, no DOM)
@@ -228,7 +236,7 @@ src/
     └── SettingsPage.tsx      # Privacy notice, delete data, about
 
 public/
-├── bcrs-products.json        # Empty seed registry (barcode confirmation needs a loaded registry)
+├── bcrs-products.json        # Curated starter registry (46 sourced entries; docs/STARTER-REGISTRY.md)
 ├── manifest.json             # PWA manifest
 └── icons/                    # App icons (192, 512, maskable)
 
@@ -244,10 +252,10 @@ This app is designed for privacy by default:
 
 - Barcode decoding happens entirely on your device.
 - No barcode, photo, or location data is ever sent to a server.
-- The eligibility database is synced as a bulk file once per day — individual
-  scans are never transmitted. A registry you load from a file (Settings → Load
-  product registry) is read on-device, stored only on your device and never
-  uploaded.
+- The product registry (`public/bcrs-products.json`) is fetched as a bulk file
+  once per day — individual scans are never transmitted. A registry you load
+  from a file (Settings → Load product registry) is read on-device, stored only
+  on your device and never uploaded.
 - RVM issue reports are saved on your device first. Sharing a report with the
   public community board is opt-in (Settings → Share reports, off by default)
   and needs a confirmation tap for each report; shared reports are anonymous

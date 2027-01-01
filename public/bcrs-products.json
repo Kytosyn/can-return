@@ -1,7 +1,468 @@
 {
-  "version": 2,
-  "source": "seed — no registry installed",
+  "version": 3,
+  "source": "curated starter list - NTUC FairPrice product pages (isBCRS true, +$0.10 BCRS deposit), checked 2027-01-01 (46 products)",
   "lastSynced": null,
-  "notes": "Replace this file with a real BCRS registered-product registry to enable barcode confirmation. Shape: { version, source, lastSynced, entries: [{ barcode, material: pet|pp|hdpe|ldpe|other_plastic|aluminium|steel|glass|carton|pouch|other, volumeMl, hasDepositMark, productName?, producer? }] }. BCRS covers every plastic (pet, pp, hdpe, ldpe, other_plastic) and metal (aluminium, steel) container of 150-3000 ml; glass, carton, pouch and other are excluded. Unknown material strings are dropped by validation. No invented barcodes are shipped; with entries empty every lookup returns \"uncertain\" and points at the 10c SG Return Deposit Mark.",
-  "entries": []
+  "notes": "Curated starter registry of 46 single-container plastic beverage bottles sold at NTUC FairPrice in Singapore. Each entry was read from its linked fairprice.com.sg product page on 2027-01-01: the page's barcode (EAN-13), product name, brand, unit size, `isBCRS: true` flag, `+$0.10 deposit` fee and Pack Type. `material` is `pet` only where the page names PET (Pack Type or SAP product name); otherwise `other_plastic` where the page says `Plastic Bottle` - both are BCRS-covered plastics and no resin is guessed. `hasDepositMark` is true because the retailer charges the 10c BCRS deposit on the item and the SG Return Deposit Mark has been mandatory on regulated containers since 1 Oct 2026. Omitted on purpose: metal cans (the page says only `Can`, not aluminium vs steel), multipacks/cases (the barcode is a pack, not one container), and listings whose material is not stated. Barcodes not in this list stay `uncertain`. Method and the full source table: docs/STARTER-REGISTRY.md.",
+  "entries": [
+    {
+      "barcode": "8888200716103",
+      "material": "other_plastic",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Active (Non-Carbonated) 500ml",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-active-non-carbonated-500ml-13281190",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716080",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Active 1.5L",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-active-1-5l-13281158",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716400",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Lemon Lime 1.5L",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-lemon-lime-1-5l-13281041",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716387",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Lemon Lime 500ml",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-lemon-lime-500ml-13281027",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716226",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Original 1.5L",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-original-1-5l-13281695",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716202",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Original 500ml",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-original-500ml-13281699",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716325",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Isotonic Bottle Drink - Zero 1.5L",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-isotonic-bottle-drink-zero-1-5l-13281394",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200716301",
+      "material": "other_plastic",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "100PLUS Zero Sugar Bottle Drink - Original 500ml",
+      "producer": "100PLUS",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-100-plus-zero-sugar-bottle-drink-original-500ml-13281349",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9556404128105",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "7UP Bottle Drink 1.5L",
+      "producer": "7UP",
+      "sourceUrl": "https://www.fairprice.com.sg/product/7up-bottle-drink-1-5l-13287378",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470285",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "A&W Bottle Drink - Sarsaparilla Root Beer 1.5L",
+      "producer": "A&W",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-a-w-bottle-drink-sarsaparilla-root-beer-1-5l-13281002",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471190",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Authentic Tea House Ayataka No Sugar Japanese Green Tea 1.5L",
+      "producer": "Authentic Tea House",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-authentic-tea-house-ayataka-no-sugar-japanese-green-tea-1-5l-13281261",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471213",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Authentic Tea House Da Hong Pao No Sugar Oolong Tea 1.5L",
+      "producer": "Authentic Tea House",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-authentic-tea-house-da-hong-pao-no-sugar-oolong-tea-1-5l-13281397",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470612",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Coca-Cola Bottle Drink - Zero Sugar 1.5L",
+      "producer": "Coca-Cola",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-coca-cola-bottle-drink-zero-sugar-1-5l-13281057",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470636",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Coca-Cola Original Taste - Less Sugar 1.5L",
+      "producer": "Coca-Cola",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-coca-cola-original-taste-less-sugar-1-5l-13281385",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470698",
+      "material": "other_plastic",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Coca-Cola Original Taste - Less Sugar 500ml",
+      "producer": "Coca-Cola",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-coca-cola-original-taste-less-sugar-500ml-13281706",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888200713386",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "F&N Flavoured Bottle Drink - Cool Ice Cream Soda 1.5L",
+      "producer": "F&N",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-f-n-flavoured-bottle-drink-cool-ice-cream-soda-1-5l-13281720",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8885022600023",
+      "material": "other_plastic",
+      "volumeMl": 1000,
+      "hasDepositMark": true,
+      "productName": "Farm Fresh Milk - Lactose Free 1L",
+      "producer": "Farm Fresh",
+      "sourceUrl": "https://www.fairprice.com.sg/product/farm-fresh-milk-lactose-free-1l-13287428",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471374",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Fuze Tea Flavoured Green Tea Bottle Drink - Jasmine 1.5L",
+      "producer": "Fuze Tea",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-green-tea-bottle-drink-jasmine-1-5l-13281034",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471398",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Fuze Tea Flavoured Green Tea Bottle Drink - Lemon 1.5L",
+      "producer": "Fuze Tea",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-green-tea-bottle-drink-lemon-1-5l-13281099",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471435",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Fuze Tea Flavoured Green Tea Bottle Drink - Mango 1.5L",
+      "producer": "Fuze Tea",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-green-tea-bottle-drink-mango-1-5l-13281332",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471459",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Fuze Tea Flavoured Tea Bottle Drink - Passionfruit 1.5L",
+      "producer": "Fuze Tea",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-tea-bottle-drink-passionfruit-1-5l-13281102",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471411",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Fuze Tea Flavoured White Tea Bottle Drink - Lychee 1.5L",
+      "producer": "Fuze Tea",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-white-tea-bottle-drink-lychee-1-5l-13281458",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743360",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "H-TWO-O Isotonic Bottle Drink - Original 1.5L",
+      "producer": "H-TWO-O",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-h-two-o-isotonic-bottle-drink-original-1-5l-13281072",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743247",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "H-TWO-O Isotonic Bottle Drink - Sparkling 1.5L",
+      "producer": "H-TWO-O",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-h-two-o-isotonic-bottle-drink-sparkling-1-5l-13281032",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743100",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Kickapoo Joy Bottle Drink 1.5L",
+      "producer": "Kickapoo",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-kickapoo-joy-bottle-drink-1-5l-13281406",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888030318232",
+      "material": "other_plastic",
+      "volumeMl": 1000,
+      "hasDepositMark": true,
+      "productName": "Life Japanese Green Tea Bottle Drink - No Sugar 1L",
+      "producer": "Life",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-life-japanese-green-tea-bottle-drink-no-sugar-1l-13281420",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888030318218",
+      "material": "other_plastic",
+      "volumeMl": 1000,
+      "hasDepositMark": true,
+      "productName": "Life Jasmine Green Tea Bottle Drink - Less Sugar 1L",
+      "producer": "Life",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-life-jasmine-green-tea-bottle-drink-less-sugar-1l-13281405",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888030318256",
+      "material": "other_plastic",
+      "volumeMl": 1000,
+      "hasDepositMark": true,
+      "productName": "Life Lemon Tea Bottle Drink - Reduced Sugar 1L",
+      "producer": "Life",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-life-lemon-tea-bottle-drink-reduced-sugar-1l-13281423",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888030318270",
+      "material": "other_plastic",
+      "volumeMl": 1000,
+      "hasDepositMark": true,
+      "productName": "Life Oolong Tea Bottle Drink - No Sugar 1L",
+      "producer": "Life",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-life-oolong-tea-bottle-drink-no-sugar-1l-13281424",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470247",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Minute Maid Plus+ Fruit Drink - Orange 1.5L",
+      "producer": "Minute Maid",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-minute-maid-plus-fruit-drink-orange-1-5l-13281377",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022470261",
+      "material": "other_plastic",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Minute Maid Pulpy Bottle Juice Drink - Tropical 1.5L",
+      "producer": "Minute Maid",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-minute-maid-pulpy-bottle-juice-drink-tropical-1-5l-13281376",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9556404127917",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pepsi Bottle Drink - Zero Sugar 1.5L",
+      "producer": "Pepsi",
+      "sourceUrl": "https://www.fairprice.com.sg/product/pepsi-bottle-drink-zero-sugar-1-5l-13287385",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9556404127870",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pepsi Bottle Drink 1.5L",
+      "producer": "Pepsi",
+      "sourceUrl": "https://www.fairprice.com.sg/product/pepsi-bottle-drink-1-5l-13287540",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196178831",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Ice Lemon Tea (Less Sugar) 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-ice-lemon-tea-less-sugar-1-5l-13281404",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196170231",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Ice Lemon Tea 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-ice-lemon-tea-1-5l-13280962",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196170637",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Ice Lemon Tea 500ml",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-ice-lemon-tea-500ml-13280947",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196173447",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Jasmine Green Tea 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-jasmine-green-tea-1-5l-13280982",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196173348",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Jasmine Green Tea 500ml",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-jasmine-green-tea-500ml-13280981",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196170033",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Oolong Tea (No Sugar Added) 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-oolong-tea-no-sugar-added-1-5l-13280945",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196172433",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Bottle Drink - Peach Tea 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-bottle-drink-peach-tea-1-5l-13280946",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888196176530",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Pokka Premium Bottle Drink - Straight Red Tea 1.5L",
+      "producer": "Pokka",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-pokka-premium-bottle-drink-straight-red-tea-1-5l-13281154",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471152",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Sprite Sparkling Lemon Lime Bottle Drink 1.5L",
+      "producer": "Sprite",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-sprite-sparkling-lemon-lime-bottle-drink-1-5l-13281694",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "9551022471275",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Sprite Sparkling Lemon Lime Bottle Drink 500ml",
+      "producer": "Sprite",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-sprite-sparkling-lemon-lime-bottle-drink-500ml-13281722",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743407",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Yeo's Bottle Drink - Chrysanthemum Tea 1.5L",
+      "producer": "Yeo's",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-yeo-s-bottle-drink-chrysanthemum-tea-1-5l-13281087",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743421",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Yeo's Bottle Drink - First Harvest Green Tea No Sugar 1.5L",
+      "producer": "Yeo's",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-yeo-s-bottle-drink-first-harvest-green-tea-no-sugar-1-5l-13281653",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "barcode": "8888001743384",
+      "material": "pet",
+      "volumeMl": 1500,
+      "hasDepositMark": true,
+      "productName": "Yeo's Bottle Drink - Longan Red Date 1.5L",
+      "producer": "Yeo's",
+      "sourceUrl": "https://www.fairprice.com.sg/product/bcrs-yeo-s-bottle-drink-longan-red-date-1-5l-13280836",
+      "checkedAt": "2027-01-01"
+    }
+  ]
 }

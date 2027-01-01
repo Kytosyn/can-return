@@ -1,15 +1,14 @@
 /**
  * User-loaded product registry (Settings → Load product registry).
  *
- * No bulk public BCRS registry exists, so the bundled `/bcrs-products.json` is
- * an empty seed and barcode confirmation can't answer. This module lets the
- * user load a registry file from their device: it parses the JSON, applies the
- * same rules as the network sync (`inspectRegistry` / `validateRegistry` in
- * `sync.ts`) and refuses anything it can't trust, leaving the registry already
- * on the device untouched.
- *
  * Pure (no storage, no network) so the same function backs the UI and
  * `scripts/check-registry-import.mjs`.
+ *
+ * The bundled `/bcrs-products.json` is a curated starter list; this import
+ * path lets a user replace it with a registry file from their device: it
+ * parses the JSON, applies the same rules as the network sync
+ * (`inspectRegistry` / `validateRegistry` in `sync.ts`) and refuses anything it
+ * can't trust, leaving the registry already on the device untouched.
  */
 import type { EligibilityDatabase } from "./types";
 import { MIN_TRUSTED_REGISTRY_VERSION } from "./matcher";

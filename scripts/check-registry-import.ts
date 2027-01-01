@@ -9,8 +9,9 @@
  * already installed.
  *
  * The fixture barcodes are SYNTHETIC test-only GTIN-13s in a reserved-looking
- * 0999 block: they are never shipped, `public/bcrs-products.json` stays the
- * empty seed, and nothing here is a claim about a real beverage product.
+ * 0999 block: they are never shipped — `public/bcrs-products.json` is the
+ * curated starter list documented in docs/STARTER-REGISTRY.md — and nothing
+ * here is a claim about a real beverage product.
  *
  * Run with `npm run check:registry` (scripts/check-registry-import.mjs bundles
  * this file with esbuild, because Node can't import the TypeScript sources).

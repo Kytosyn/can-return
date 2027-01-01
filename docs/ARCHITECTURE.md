@@ -152,23 +152,35 @@ the barcode.
 5. A verdict is returned: **Eligible** / **Not eligible** / **Uncertain**.
 6. The scan is recorded to local history (never leaves the device).
 
-### Product Registry: empty bundled seed + user-loaded registry
+### Product Registry: curated starter list + user-loaded registry
 
-Barcode confirmation needs a registry of BCRS-registered products. **No bulk
-public BCRS registry exists** (NEA tells consumers to look for the Deposit Mark
+Barcode confirmation needs a registry of BCRS-eligible products. **No official
+bulk BCRS registry is public** (NEA tells consumers to look for the Deposit Mark
 on the container), and we do not invent barcodes, so:
 
-- **Bundled seed** — `public/bcrs-products.json` ships `version: 2`,
-  `source: "seed — no registry installed"`, `entries: []`. With it,
-  `checkEligibility()` answers `uncertain / no_registry` for every valid GTIN
-  and the copy points the user at the SG Return Deposit Mark. That is the honest
-  state of a fresh install: barcode confirmation is off until a registry exists.
+- **Bundled starter list** — `public/bcrs-products.json` ships `version: 3`
+  with 46 single-container plastic bottles, each checked against its NTUC
+  FairPrice product page on 2027-01-01: `barcode` (EAN-13), `productName`,
+  `producer`, `volumeMl`, `material` (`pet` where the page names PET, otherwise
+  `other_plastic` where the page says `Plastic Bottle`), `hasDepositMark: true`
+  (the page marks the item `isBCRS: true` with a `+$0.10` deposit, and the SG
+  Return Deposit Mark has been mandatory since 1 Oct 2026), plus `sourceUrl` and
+  `checkedAt`. `docs/STARTER-REGISTRY.md` lists every row and why cans, single
+  water bottles whose page does not name the material, and multipacks were left
+  out. On a fresh install `syncEligibilityRegistry()` fetches the file and
+  barcode lookups confirm against it with no manual import.
+- **Off-list barcodes stay `uncertain`** — a valid GTIN that is not in the list
+  returns `uncertain / not_in_registry` and points at the Deposit Mark; it is
+  never `not_eligible`. `not_eligible` is reserved for confirmed exclusions
+  (uncovered material or out-of-range size) on a listed row.
 - **Network sync** (`syncEligibilityRegistry()` in `src/lib/eligibility/sync.ts`)
   prefers a fresh IndexedDB cache (< 24 h), then `/bcrs-products.json`, then the
-  stale cache, then the seed. An empty document from the network is treated as
-  the seed and **never replaces a registry already on the device** — otherwise a
-  loaded registry would silently switch off again on the next daily sync. A
-  server registry with a lower `version` than the device's is never applied.
+  stale cache, then the empty offline seed (`getSeedDatabase()`, which answers
+  `uncertain / no_registry` and points the user at the SG Return Deposit Mark).
+  An empty document from the network is treated as the seed and **never
+  replaces a registry already on the device** — otherwise a loaded registry
+  would silently switch off again on the next daily sync. A server registry
+  with a lower `version` than the device's is never applied.
 - **User-loaded registry** (Settings → *Load product registry*) — a file
   `<input type="file" accept=".json">`; `parseRegistryFile()` in
   `src/lib/eligibility/import.ts` parses the JSON and applies the same rules as
@@ -192,9 +204,11 @@ Refusal rules for an imported file, surfaced in Settings as the reason:
 | `persist_failed` | IndexedDB rejected the write (store action), so the previous registry stays active |
 
 Rows that are individually invalid are skipped with a count when other rows are
-valid (`invalidRows` in the success message). Registry version, `source`,
-`lastSynced` (the file's value, or the import time) and the entry count are
-shown in Settings; `RegistryStatus.origin` is `"import"` for a loaded file.
+valid (`invalidRows` in the success message). `sourceUrl` (must be http/https)
+and `checkedAt` (must be a real `YYYY-MM-DD` date) are kept when valid and
+dropped from the row otherwise. Registry version, `source`, `lastSynced` (the
+file's value, or the import time) and the entry count are shown in Settings;
+`RegistryStatus.origin` is `"import"` for a loaded file.
 
 `npm run check:registry` (`scripts/check-registry-import.mjs` +
 `scripts/check-registry-import.ts`) exercises this path offline against a
@@ -202,8 +216,8 @@ shown in Settings; `RegistryStatus.origin` is `"import"` for a loaded file.
 → `eligible`, glass 500 ml → `not_eligible / excluded_material`, EAN-13 / UPC-A /
 GTIN-14 forms of the same GTIN all resolve, every refusal above leaves the
 installed registry untouched, and a sync that fetches the empty seed keeps a
-loaded registry (origin `cache`, verdicts unchanged). `public/bcrs-products.json`
-remains the empty seed.
+loaded registry (origin `cache`, verdicts unchanged). The shipped starter list
+is validated separately by `src/lib/eligibility/shipped-registry.test.ts`.
 
 ### Return Point Lookup
 
@@ -227,11 +241,13 @@ interface DepositMarkEntry {
   hasDepositMark: boolean;
   productName?: string;
   producer?: string;
+  sourceUrl?: string;     // public page the row was checked against (http/https)
+  checkedAt?: string;     // date that page was checked (YYYY-MM-DD)
 }
 
 interface EligibilityDatabase {
-  version: number;        // >= 2 (version 1 = retired sample data)
-  lastSynced: string | null;  // ISO 8601, null for the bundled empty seed
+  version: number;        // >= 2 (version 1 = retired sample data; 3 = starter list)
+  lastSynced: string | null;  // ISO 8601, null for the bundled offline seed
   source: string;         // provenance, shown in Settings
   notes?: string;
   entries: DepositMarkEntry[];

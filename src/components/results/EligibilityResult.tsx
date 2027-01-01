@@ -7,6 +7,16 @@ const verdictKeys = {
   uncertain: { bg: "bg-amber-950", border: "border-amber-800", icon: "⚠️", color: "text-amber-400" },
 };
 
+/** Hostname of a registry entry's source page, for the provenance line. */
+function sourceHost(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 interface Props {
   result: Result;
   barcode: string;
@@ -18,6 +28,7 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
   const { t } = useTranslation();
   const config = verdictKeys[result.verdict];
   const titleKey = result.verdict === "eligible" ? "eligible" : result.verdict === "not_eligible" ? "notEligible" : "uncertain";
+  const host = sourceHost(result.entry?.sourceUrl);
 
   return (
     <div className="flex flex-col gap-4 px-4">
@@ -27,6 +38,18 @@ export function EligibilityResultCard({ result, barcode, onScanAgain, onFindNear
         <p className="text-sm text-gray-400 mt-2">{result.reason}</p>
         {result.entry?.productName && (
           <p className="text-sm font-medium text-gray-200 mt-1">{result.entry.productName}</p>
+        )}
+        {host && result.entry?.sourceUrl && (
+          <p className="text-xs text-gray-500 mt-1">
+            <a
+              href={result.entry.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-gray-300"
+            >
+              {t("eligibility.entrySource", { host, date: result.entry.checkedAt ?? "—" })}
+            </a>
+          </p>
         )}
         <p className="text-xs text-gray-500 mt-2 font-mono">{barcode}</p>
       </div>
