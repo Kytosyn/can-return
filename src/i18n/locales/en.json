@@ -127,6 +127,8 @@
     "statusOffline": "Offline",
     "statusMaintenance": "Maintenance",
     "dataStale": "Live machine data is unreachable right now — showing the last saved copy, so availability and statuses may be stale.",
+    "loadFailed": "Return-point data could not be loaded — check your connection and try again",
+    "retry": "Try again",
     "showAll": "Show all {{count}} return points",
     "attribution": "Return-point data: BCRS BTS (bts.bcrs.sg), an unofficial endpoint — not affiliated with the BCRS operator. Map tiles © OpenStreetMap contributors, © CARTO."
   },

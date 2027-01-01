@@ -146,19 +146,28 @@ export function NearbyPage() {
       <div className="space-y-2">
         <h2 className="text-sm font-semibold text-gray-300">
           {userPosition ? t("nearby.sortedByDistance") : postalInput ? t("nearby.resultsNear", { postal: postalInput }) : t("nearby.allReturnPoints")}
-          {returnPointsCache && (
+          {returnPointsCache?.lastSynced && (
             <span className="font-normal text-gray-500 ml-2">
               {t("nearby.updated")} {new Date(returnPointsCache.lastSynced).toLocaleDateString()}
             </span>
           )}
         </h2>
 
-        {returnPointsCache?.stale && (
+        {returnPointsCache?.stale && nearbyPoints.length > 0 && (
           <p className="text-xs text-amber-400" role="status">{t("nearby.dataStale")}</p>
         )}
 
         {nearbyPoints.length === 0 && !returnPointsCache && (
           <p className="text-gray-500 text-sm">{t("nearby.loading")}</p>
+        )}
+
+        {returnPointsCache && returnPointsCache.points.length === 0 && (
+          <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-2" role="alert">
+            <p className="text-sm text-gray-200">{t("nearby.loadFailed")}</p>
+            <Button size="sm" variant="secondary" onClick={() => { fetchReturnPoints().catch(() => {}); }}>
+              {t("nearby.retry")}
+            </Button>
+          </div>
         )}
 
         {nearbyPoints.length > 0 && (

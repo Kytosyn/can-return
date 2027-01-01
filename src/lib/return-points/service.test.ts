@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { distanceKm, filterByPostal, sortByDistance } from "./service";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { distanceKm, filterByPostal, loadReturnPoints, sortByDistance } from "./service";
 import type { ReturnPoint } from "./types";
+
+const idb = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
+vi.mock("idb-keyval", () => ({ get: idb.get, set: idb.set }));
 
 function point(id: string, postalCode: string, latitude = 1.35, longitude = 103.85): ReturnPoint {
   return {
@@ -103,5 +106,95 @@ describe("distance helpers used by the nearby list", () => {
       [...sorted.map((p) => p.distanceKm)].sort((x, y) => x - y),
     );
     expect(POINTS.every((p) => !("distanceKm" in p))).toBe(true);
+  });
+});
+
+const SNAPSHOT_URL = "/rvm-locations.json";
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as unknown as Response;
+}
+
+/** Upstream API always fails; the snapshot answers with `snapshot`. */
+function stubSnapshot(snapshot: () => Response | Promise<Response>) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("bts.bcrs.sg")) throw new Error("upstream unreachable");
+    if (url === SNAPSHOT_URL) return snapshot();
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+const SNAPSHOT_ROW = {
+  id: 42,
+  name: "Real Machine",
+  address: "1 Real Street",
+  postalCode: "123456",
+  lat: 1.35,
+  lng: 103.85,
+  hours: "08:00–22:00",
+  status: "RUNNING",
+};
+
+describe("loadReturnPoints — an unloadable snapshot is an honest empty result", () => {
+  beforeEach(() => {
+    idb.get.mockReset().mockResolvedValue(undefined);
+    idb.set.mockReset().mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns source none with no points when the snapshot 404s (no sample machines)", async () => {
+    stubSnapshot(() => jsonResponse({}, 404));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+    expect(cache.points).toEqual([]);
+    expect(JSON.stringify(cache)).not.toMatch(/rvm-00|NTUC|Giant|Sheng Siong|Cheers|Cold Storage/);
+    expect(idb.set).not.toHaveBeenCalled();
+  });
+
+  it("returns source none when fetching the snapshot throws (offline)", async () => {
+    stubSnapshot(() => {
+      throw new Error("network down");
+    });
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+  });
+
+  it("treats a 200 snapshot with an empty locations array as a failure, not 0 machines", async () => {
+    stubSnapshot(() => jsonResponse({ locations: [] }));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+  });
+
+  it("treats a 200 snapshot with no locations array as a failure", async () => {
+    stubSnapshot(() => jsonResponse({ count: 0 }));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+  });
+
+  it("treats a 200 snapshot whose locations is not an array as a failure", async () => {
+    stubSnapshot(() => jsonResponse({ locations: "nope" }));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+  });
+
+  it("still uses a valid snapshot as the stale offline fallback", async () => {
+    stubSnapshot(() => jsonResponse({ locations: [SNAPSHOT_ROW] }));
+    const cache = await loadReturnPoints();
+    expect(cache.source).toBe("snapshot");
+    expect(cache.stale).toBe(true);
+    expect(cache.points).toHaveLength(1);
+    expect(cache.points[0].id).toBe("42");
+    expect(cache.points[0].status).toBe("RUNNING");
+    expect(cache.points[0].capacityPercent).toBeNull();
   });
 });
