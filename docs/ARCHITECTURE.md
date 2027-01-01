@@ -11,7 +11,10 @@ The product serves two user groups: regular users who install a native app,
 and privacy-focused users who want a no-signup, no-install web experience
 with identical core functionality. All three surfaces — PWA, Android, and
 iOS — are built from a single React codebase, with Capacitor providing
-native wrappers for the app stores.
+native wrappers for the app stores. In this repository the PWA is the shipped
+surface (https://can-return.vercel.app); `capacitor.config.ts` and `npm run
+cap:sync` are wired, while the generated `android/` and `ios/` projects are
+gitignored and no native build is published.
 
 ## Tech Stack
 
@@ -25,7 +28,7 @@ native wrappers for the app stores.
 | **Barcode scanning** | BarcodeDetector API + barcode-detector polyfill (zxing-wasm) | Native API where available (Chrome 83+), WASM polyfill elsewhere. Fully client-side — images never leave the device. |
 | **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~14 MB model, downloaded once from `storage.googleapis.com` and cached by the service worker, code-split from main bundle. |
 | **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — only the map tiles themselves are fetched at runtime, from `https://{s}.basemaps.cartocdn.com` (see Privacy). |
-| **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell. Provides access to native camera, geolocation, and push notifications. Single codebase for Android + iOS. |
+| **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell (`capacitor.config.ts`, `@capacitor/geolocation`, `@capacitor/app`). Single codebase for Android + iOS; the `android/` and `ios/` projects are gitignored and no native build is published — the PWA is the shipped surface. |
 | **PWA** | vite-plugin-pwa (Workbox) | Automatic service worker generation, offline caching, install prompt support. |
 
 ### Why Capacitor over React Native or Flutter?
@@ -35,9 +38,13 @@ native wrappers for the app stores.
   and barcode-scanning integration. Flutter would mean a full rewrite in Dart.
 - **Barcode scanning:** The BarcodeDetector Web API (with WASM polyfill) works
   identically in browsers and Capacitor webviews. No native camera bridge needed.
-- **Bundle size:** The PWA loads in ~150 KB gzipped (JS + CSS). React Native or
-  Flutter apps start at 10+ MB. For the privacy-focused no-install web version,
-  fast load on mobile data is critical.
+- **Bundle size:** measured from a clean-checkout `npm run build`: initial JS +
+  CSS is 475 kB raw / ~160 kB gzipped (index 436.28 kB → 148.69 gzip, CSS
+  38.72 kB → 11.24 gzip). The shell currently `modulepreload`s the code-split
+  `tf` chunk (1,954.40 kB → 323.87 gzip) and `map` chunk (149.58 kB → 43.36
+  gzip) on first paint, which is an open weight gap (see `docs/ROADMAP.md` gap
+  10). React Native or Flutter apps start at 10+ MB; for the privacy-focused
+  no-install web version, fast load on mobile data is critical.
 - **App store presence:** Capacitor produces real Android/iOS binaries for users
   who want home-screen presence and camera shortcuts.
 
@@ -71,23 +78,28 @@ native wrappers for the app stores.
 │          │  └──────────────────────────┘   │              │
 │          │  ┌──────────────────────────┐   │              │
 │          │  │  Local Storage (IDB)     │   │              │
-│          │  │  - Eligibility DB        │   │              │
+│          │  │  - Registry              │   │              │
 │          │  │  - Scan history          │   │              │
-│          │  │  - Snapshot (no cache)   │   │              │
+│          │  │  - Reports + opt-in flag │   │              │
 │          │  └──────────────────────────┘   │              │
 │          └─────────────────────────────────┘              │
 └──────────────────────────────────────────────────────────┘
                          │
-                    HTTPS (daily)
+        HTTPS (same origin: can-return.vercel.app)
                          │
-               ┌─────────▼─────────┐
-               │  Dataset Sync API  │
-               │  (lightweight)     │
-               │                    │
-               │  - Eligibility DB  │
-               │  - Registry only   │
-               │  (read-only JSON)  │
-               └────────────────────┘
+        ┌────────────────┴──────────────────┐
+        │  /bcrs-products.json (static —   │
+        │  curated starter registry,        │
+        │  re-read after 24 h)              │
+        │  /api/reports (Vercel function —  │
+        │  GET community reports, opt-in    │
+        │  POST; private Vercel Blob)       │
+        └───────────────────────────────────┘
+
+Third-party requests (network only, no user content):
+  storage.googleapis.com  — MobileNet v2 model files, once, when the scan
+                            screen opens (cached by the service worker)
+  {s}.basemaps.cartocdn.com — CARTO raster map tiles for the Nearby map
 ```
 
 ## Data Flow
@@ -434,21 +446,22 @@ interface ScanRecord {
 **Why this approach:**
 
 1. **Privacy:** Barcodes and camera images never leave the device for
-   eligibility checks. Network requests are: the daily bulk eligibility-dataset
-   sync and return-point/report fetches (read-only, no user-identifying data);
-   the MobileNet model files from `storage.googleapis.com` when the scan screen
-   opens (third-party request to Google, carrying the request IP, cached by the
-   service worker after the first download); and CARTO raster map tiles for
-   the Nearby map (third-party request to `basemaps.cartocdn.com`, carrying the
-   request IP and the displayed tile coordinates — which reflect the user's
-   area when the map is centred on their location). Both third-party requests
-   are disclosed in `docs/PRIVACY.md` and the in-app privacy notice.
+   eligibility checks. Network requests are: the same-origin static
+   `/bcrs-products.json` registry refresh (no user data) and the same-origin
+   `/api/reports` GET; the MobileNet model files from
+   `storage.googleapis.com` when the scan screen opens (third-party request to
+   Google, carrying the request IP, cached by the service worker after the
+   first download); and CARTO raster map tiles for the Nearby map
+   (third-party request to `basemaps.cartocdn.com`, carrying the request IP and
+   the displayed tile coordinates — which reflect the user's area when the map
+   is centred on their location). Both third-party requests are disclosed in
+   `docs/PRIVACY.md` and the in-app privacy notice.
 
 2. **Speed:** Client-side matching is instant. No network round-trip per
    scan means the result appears in <50 ms, even on slow mobile connections.
 
-3. **Reliability:** Barcode checks work fully offline after the first sync
-   (the eligibility database is cached on-device). The container classifier
+3. **Reliability:** Barcode checks work fully offline once the registry has loaded
+   (the starter registry is cached on-device). The container classifier
    works offline after its model has been downloaded once (service-worker
    cached). The Nearby list is read from the bundled snapshot in the app and
    works offline, but the map
