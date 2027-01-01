@@ -24,7 +24,10 @@ finds the nearest RVM to return it.
   in **Settings → Load product registry** to turn confirmation on: the file is
   validated, refused if it has no products, duplicate GTINs, invalid JSON or a
   version below 2 (leaving the current registry untouched), and otherwise
-  stored on your device only and used for every lookup.
+  stored on your device only and used for every lookup. Start from
+  `examples/registry.sample.json` — a 4-entry file with synthetic test-only
+  GTINs that is not shipped in the app — and check your own file with
+  `npm run validate:registry -- <path>` before loading it on a phone.
 - **Manual entry** — type the barcode number if you prefer or camera isn't
   available.
 - **Container identification (experimental)** — snap or upload a photo to get a
@@ -159,7 +162,23 @@ UPC-A or GTIN-14, and the empty seed (`entries: []`), invalid JSON, version < 2,
 no-valid-rows and duplicate-GTIN files are all refused without touching the
 registry already installed; a daily sync that fetches the empty seed leaves a
 loaded registry in place. Nothing in the fixture is shipped —
-`public/bcrs-products.json` stays the empty seed.
+`public/bcrs-products.json` stays the empty seed. It stays the offline
+regression test for the import, scan and sync logic.
+
+```bash
+# Validate one registry file with the parser Settings → Load product registry uses
+npm run validate:registry -- examples/registry.sample.json
+```
+
+`npm run validate:registry -- <path>` runs the real `parseRegistryFile()` on a
+file you name (same esbuild-bundle pattern as `check:registry`, no new
+dependencies) and prints the entry count, invalid-row count, `version` and
+`source`, exiting 0. A refused file prints the refusal code and message (for
+example `duplicate_gtins`, or `no_products` for `entries: []`) and exits 1.
+`examples/registry.sample.json` is a 4-entry version-2 example — synthetic
+test-only GTINs with valid check digits, `source: "example — synthetic data,
+not real products"` — kept outside `public/` so it is never bundled into the
+app or the service worker precache.
 
 ```bash
 # Guard the ImageNet label -> packaging category map (no model, no DOM)
@@ -236,6 +255,9 @@ docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions
 ├── API.md                    # /api/reports: storage, limits, concurrency risk
 └── PRIVACY.md                # Full privacy notice (plain language)
+
+examples/
+└── registry.sample.json      # Example registry file for Settings → Load product registry (synthetic data)
 ```
 
 ## Privacy

@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "source": "example — synthetic data, not real products",
+  "lastSynced": null,
+  "notes": "Example registry file for Settings → Load product registry. Check it with `npm run validate:registry -- examples/registry.sample.json`. Every barcode is a synthetic test-only EAN-13 with a valid check digit in the 0999 block — none is a real product and nothing here is a claim about real BCRS registration. Shape: { version (whole number >= 2), source, lastSynced (ISO 8601 or null), notes?, entries: [{ barcode (EAN-8/EAN-13/UPC-A/GTIN-14, valid check digit), material (pet|pp|hdpe|ldpe|other_plastic|aluminium|steel|glass|carton|pouch|other), volumeMl (> 0), hasDepositMark (boolean), productName?, producer? }] }. BCRS covers every plastic (pet, pp, hdpe, ldpe, other_plastic) and metal (aluminium, steel) container of 150-3000 ml; glass, carton, pouch and other are excluded, so the glass row below comes back not eligible / excluded_material. Rows that fail validation are skipped and counted; a file with no valid rows, duplicate GTINs (any printed form), an empty entries list or a version below 2 is refused and the registry already on the device is left untouched.",
+  "entries": [
+    {
+      "barcode": "0999000000014",
+      "material": "pet",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Example PET bottle 500 ml",
+      "producer": "Example data (synthetic)"
+    },
+    {
+      "barcode": "0999000000021",
+      "material": "aluminium",
+      "volumeMl": 330,
+      "hasDepositMark": true,
+      "productName": "Example aluminium can 330 ml",
+      "producer": "Example data (synthetic)"
+    },
+    {
+      "barcode": "0999000000038",
+      "material": "glass",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Example glass bottle 500 ml",
+      "producer": "Example data (synthetic)"
+    },
+    {
+      "barcode": "0999000000045",
+      "material": "steel",
+      "volumeMl": 500,
+      "hasDepositMark": true,
+      "productName": "Example steel can 500 ml",
+      "producer": "Example data (synthetic)"
+    }
+  ]
+}

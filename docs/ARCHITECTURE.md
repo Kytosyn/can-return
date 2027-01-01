@@ -205,6 +205,18 @@ installed registry untouched, and a sync that fetches the empty seed keeps a
 loaded registry (origin `cache`, verdicts unchanged). `public/bcrs-products.json`
 remains the empty seed.
 
+An example file for curators lives at `examples/registry.sample.json`
+(version 2, 4 entries, synthetic test-only GTINs with valid check digits,
+`source: "example — synthetic data, not real products"`); it sits outside
+`public/` so it is neither bundled into the app nor precached by the service
+worker. `npm run validate:registry -- <path>` (`scripts/validate-registry.mjs`
++ `scripts/validate-registry.ts`, the same esbuild-bundle pattern) runs the real
+`parseRegistryFile()` on a file you name and prints the entry count,
+invalid-row count, `version` and `source` with exit 0, or the refusal code and
+message with exit 1 — so a curator can check a registry before loading it on a
+phone. `npm run check:registry` remains the offline regression test for
+import → scan → sync.
+
 ### Return Point Lookup
 
 1. User taps "Use my location" → just-in-time permission prompt with
