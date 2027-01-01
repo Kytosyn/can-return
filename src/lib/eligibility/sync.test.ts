@@ -95,6 +95,29 @@ describe("validateRegistry material schema", () => {
     expect(db!.entries).toHaveLength(1);
     expect(db!.entries[0].material).toBe("pet");
   });
+
+  it("keeps a valid sourceUrl and checkedAt, drops invalid provenance without losing the row", () => {
+    const doc = {
+      version: 2,
+      entries: [
+        row("pet", {
+          sourceUrl: "https://www.fairprice.com.sg/product/example-500ml-12345678",
+          checkedAt: "2027-01-01",
+        }),
+        row("pp", { sourceUrl: "javascript:alert(1)", checkedAt: "2027-02-30" }),
+        row("hdpe", { sourceUrl: "not a url", checkedAt: "01/01/2027" }),
+      ],
+    };
+    const db = validateRegistry(doc);
+
+    expect(db!.entries).toHaveLength(3);
+    expect(db!.entries[0].sourceUrl).toBe("https://www.fairprice.com.sg/product/example-500ml-12345678");
+    expect(db!.entries[0].checkedAt).toBe("2027-01-01");
+    for (const entry of db!.entries.slice(1)) {
+      expect(entry.sourceUrl).toBeUndefined();
+      expect(entry.checkedAt).toBeUndefined();
+    }
+  });
 });
 
 // --- syncEligibilityRegistry: cache / network / seed behaviour -------------

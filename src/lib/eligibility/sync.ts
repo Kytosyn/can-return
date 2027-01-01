@@ -81,6 +81,8 @@ function cleanEntry(raw: unknown): DepositMarkEntry | null {
   const volumeMl = Number(r.volumeMl);
   if (!Number.isFinite(volumeMl) || volumeMl <= 0) return null;
   if (typeof r.hasDepositMark !== "boolean") return null;
+  const sourceUrl = cleanSourceUrl(r.sourceUrl);
+  const checkedAt = cleanCheckedAt(r.checkedAt);
   return {
     barcode: digits,
     material,
@@ -88,7 +90,25 @@ function cleanEntry(raw: unknown): DepositMarkEntry | null {
     hasDepositMark: r.hasDepositMark,
     ...(typeof r.productName === "string" && r.productName ? { productName: r.productName } : {}),
     ...(typeof r.producer === "string" && r.producer ? { producer: r.producer } : {}),
+    ...(sourceUrl ? { sourceUrl } : {}),
+    ...(checkedAt ? { checkedAt } : {}),
   };
+}
+
+/** Provenance is optional, but when present it must be a real http(s) URL. */
+function cleanSourceUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim();
+  return /^https?:\/\/\S+$/i.test(value) ? value : undefined;
+}
+
+/** Date the row's source page was checked: ISO calendar date, YYYY-MM-DD. */
+function cleanCheckedAt(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : undefined;
 }
 
 export interface RegistryInspection {
@@ -258,7 +278,7 @@ export async function installImportedRegistry(
   return { db: fresh, status: statusOf(fresh, "import", false) };
 }
 
-/** True when the database is the bundled empty seed (no real registry). */
+/** True when the database is the empty offline seed (no registry data at all). */
 export function isSeedRegistry(db: EligibilityDatabase): boolean {
   return db.entries.length === 0 && db.version <= SEED_REGISTRY_VERSION;
 }

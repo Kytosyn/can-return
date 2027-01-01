@@ -61,8 +61,8 @@ export function findRegistryEntry(
  *
  * Honesty rules (settled with CoS, 31 Dec 2026):
  *   - Not in the registry ⇒ `uncertain` + "check the Deposit Mark". NEVER `not_eligible`.
- *     No public bulk registry of BCRS products exists, and from 1 Oct 2026 the
- *     mark + material + size is the eligibility signal.
+ *     The shipped list is a curated starter list, not an official BCRS registry, and
+ *     from 1 Oct 2026 the mark + material + size is the eligibility signal.
  *   - No registry installed on this device ⇒ `uncertain` (no_registry).
  *   - `not_eligible` only for confirmed exclusions: material not covered
  *     (glass/carton/pouch/other — all plastics and metals are covered) or
@@ -161,15 +161,15 @@ export function checkEligibility(
     gtin14: norm.gtin14,
     entry,
     registryLoaded,
-    reason: `${entry.productName ?? "This container"} is in the BCRS registry and carries a 10¢ deposit. Return it to any Return Right reverse vending machine.`,
+    reason: `${entry.productName ?? "This container"} is on this device's BCRS product list and carries a 10¢ deposit. Return it to any Return Right reverse vending machine.`,
   };
 }
 
 /**
- * Bundled seed registry. Deliberately empty: we hold no BCRS registry data and
- * never invent barcodes, so every lookup stays `uncertain` and points the user
- * at the Deposit Mark until a real registry is dropped in at
- * `public/bcrs-products.json`.
+ * Bundled offline fallback registry. Deliberately empty: the shipped starter
+ * list lives in `public/bcrs-products.json` and is fetched on first load, so
+ * this empty seed is only served when that fetch fails and nothing is cached —
+ * every lookup then stays `uncertain` and points at the Deposit Mark.
  */
 export function getSeedDatabase(): EligibilityDatabase {
   return {
@@ -177,7 +177,7 @@ export function getSeedDatabase(): EligibilityDatabase {
     lastSynced: null,
     source: "seed — no registry installed",
     notes:
-      "Replace public/bcrs-products.json with a real BCRS registered-product registry (version, source, entries[]) to enable barcode confirmation. No invented barcodes are shipped.",
+      "Offline fallback when public/bcrs-products.json (the curated starter list) cannot be reached and nothing is cached. No invented barcodes are shipped; with entries empty every lookup stays uncertain and points at the SG Return Deposit Mark.",
     entries: [],
   };
 }
