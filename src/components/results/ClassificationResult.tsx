@@ -43,7 +43,7 @@ export function ClassificationResultCard({ result, onScanAgain }: Props) {
             })}
           </p>
         )}
-        <p className="text-xs text-gray-500 mt-1">{result.reason}</p>
+        <p className="text-xs text-muted mt-1">{result.reason}</p>
       </div>
 
       {result.predictions.length > 0 && (
@@ -60,7 +60,7 @@ export function ClassificationResultCard({ result, onScanAgain }: Props) {
                     <span className="text-gray-200">{p.category.replace("/", " / ")}</span>
                     <span className="text-gray-400">{Math.round(p.confidence * 100)}%</span>
                   </div>
-                  <p className="text-[11px] text-gray-500">ImageNet: {p.imagenetClass}</p>
+                  <p className="text-[11px] text-muted">ImageNet: {p.imagenetClass}</p>
                   <div className="mt-0.5 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                     <div className={`h-full rounded-full ${i === 0 ? "bg-amber-500" : "bg-gray-300"}`} style={{ width: `${Math.round(p.confidence * 100)}%` }} />
                   </div>
@@ -79,7 +79,7 @@ export function ClassificationResultCard({ result, onScanAgain }: Props) {
       </div>
 
       <div className="flex gap-3">
-        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-gray-700 text-gray-300 font-medium active:bg-gray-800">
+        <button onClick={onScanAgain} className="flex-1 py-3 rounded-xl border border-control text-gray-300 font-medium active:bg-gray-800">
           {t("classification.scanAnother", { defaultValue: "Scan Another" })}
         </button>
       </div>

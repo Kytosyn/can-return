@@ -84,7 +84,7 @@ export function NearbyPage() {
   return (
     <div className="px-4 pt-6 space-y-4 pb-4">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t("nearby.title")}</h1>
+        <h1 className="text-2xl font-bold text-ink">{t("nearby.title")}</h1>
         <p className="text-sm text-gray-400 mt-1">{t("nearby.subtitle")}</p>
       </div>
 
@@ -103,16 +103,20 @@ export function NearbyPage() {
         <Button variant="secondary" size="sm" onClick={() => setShowPermissionHint(true)} disabled={showPermissionHint}>
           {t("nearby.useMyLocation")}
         </Button>
-        <span className="text-gray-500 text-sm self-center">{t("nearby.or")}</span>
+        <span className="text-muted text-sm self-center">{t("nearby.or")}</span>
         <div className="flex gap-1 flex-1">
-          <input type="text" inputMode="numeric" placeholder={t("nearby.postalCode")} value={postalInput}
+          <input type="text" inputMode="numeric" placeholder={t("nearby.postalCode")} aria-label={t("nearby.postalCode")} value={postalInput}
             onChange={(e) => setPostalInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            className="flex-1 px-3 py-1.5 bg-gray-800 border border-gray-700 text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-500" />
+            className="flex-1 px-3 py-1.5 bg-gray-800 border border-control text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted" />
           <Button size="sm" variant="ghost" onClick={handlePostalSearch} disabled={postalInput.length !== 6}>{t("nearby.go")}</Button>
         </div>
       </div>
 
-      {locationError && <p className="text-red-600 text-xs">{locationError}</p>}
+      {locationError && (
+        <p role="alert" className="text-red-400 text-xs">
+          {locationError}
+        </p>
+      )}
 
       {/* Report form overlay */}
       {reportTarget && (
@@ -126,17 +130,25 @@ export function NearbyPage() {
 
       {/* Report picker bottom sheet */}
       {showReportPicker && (
-        <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 space-y-3">
+        <div className="bg-gray-800 border border-control rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-white font-semibold text-sm">Report an issue at…</h3>
-            <button onClick={() => { setShowReportPicker(false); setReportSearch(""); }} className="text-gray-400 hover:text-white text-sm">✕</button>
+            <h3 className="text-ink font-semibold text-sm">{t("nearby.reportSheetTitle")}</h3>
+            <button
+              type="button"
+              aria-label={t("nearby.close")}
+              onClick={() => { setShowReportPicker(false); setReportSearch(""); }}
+              className="min-h-[44px] min-w-[44px] rounded-lg text-gray-400 hover:text-ink text-sm"
+            >
+              ✕
+            </button>
           </div>
           <input
             type="text"
-            placeholder="Search by name or address…"
+            placeholder={t("nearby.reportSearchPlaceholder")}
+            aria-label={t("nearby.reportSearchPlaceholder")}
             value={reportSearch}
             onChange={(e) => setReportSearch(e.target.value)}
-            className="w-full px-3 py-2 bg-gray-900 border border-gray-700 text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-500"
+            className="w-full px-3 py-2 bg-gray-900 border border-control text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-muted"
             autoFocus
           />
           <div className="max-h-60 overflow-y-auto space-y-1">
@@ -146,12 +158,12 @@ export function NearbyPage() {
                 onClick={() => handleReportSelect(p.id, p.name)}
                 className="w-full text-left px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-gray-700 active:bg-gray-600 transition-colors"
               >
-                <p className="font-medium text-white text-xs">{p.name}</p>
-                <p className="text-gray-500 text-xs">{p.address}</p>
+                <p className="font-medium text-ink text-xs">{p.name}</p>
+                <p className="text-muted text-xs">{p.address}</p>
               </button>
             ))}
             {filteredForReport.length === 0 && (
-              <p className="text-gray-500 text-xs text-center py-2">No machines found</p>
+              <p className="text-muted text-xs text-center py-2">{t("nearby.noMachines")}</p>
             )}
           </div>
         </div>
@@ -165,7 +177,7 @@ export function NearbyPage() {
         </h2>
 
         {snapshotDate && (
-          <p className="text-xs text-gray-500" data-testid="snapshot-date">
+          <p className="text-xs text-muted" data-testid="snapshot-date">
             {t("nearby.dataFrom", { date: snapshotDate })}
             {snapshotAge !== null && <> · {t("nearby.daysOld", { count: snapshotAge })}</>}
           </p>
@@ -176,11 +188,11 @@ export function NearbyPage() {
         )}
 
         {nearbyPoints.length === 0 && !returnPointsCache && (
-          <p className="text-gray-500 text-sm">{t("nearby.loading")}</p>
+          <p className="text-muted text-sm">{t("nearby.loading")}</p>
         )}
 
         {returnPointsCache && returnPointsCache.points.length === 0 && (
-          <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-2" role="alert">
+          <div className="bg-gray-800 border border-control rounded-xl p-4 space-y-2" role="alert">
             <p className="text-sm text-gray-200">{t("nearby.loadFailed")}</p>
             <Button size="sm" variant="secondary" onClick={() => { fetchReturnPoints().catch(() => {}); }}>
               {t("nearby.retry")}
@@ -189,7 +201,7 @@ export function NearbyPage() {
         )}
 
         {nearbyPoints.length > 0 && (
-          <p className="text-xs text-gray-500">{t("nearby.pointsFound", { count: nearbyPoints.length })}</p>
+          <p className="text-xs text-muted">{t("nearby.pointsFound", { count: nearbyPoints.length })}</p>
         )}
 
         {nearbyPoints.slice(0, showAll ? nearbyPoints.length : 50).map((p) => {
@@ -198,14 +210,14 @@ export function NearbyPage() {
           return (
             <div key={p.id} className="border border-gray-800 rounded-xl p-3 space-y-1.5 hover:border-gray-700 transition-colors">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-medium text-sm text-white leading-tight">{p.name}</h3>
+                <h3 className="font-medium text-sm text-ink leading-tight">{p.name}</h3>
                 <span className={`text-xs ${st.bg} ${st.text} px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0`}>
                   {t(`nearby.${key}`)}
                 </span>
               </div>
               <p className="text-xs text-gray-400">{p.address}</p>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 text-xs text-gray-500 flex-wrap">
+                <div className="flex items-center gap-3 text-xs text-muted flex-wrap">
                   {p.operatingHours && <span>{p.operatingHours}</span>}
                   {p.distanceKm !== undefined && (
                     <span className="text-gray-400">
@@ -214,10 +226,12 @@ export function NearbyPage() {
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={() => setReportTarget({ id: p.id, name: p.name })}
-                  className="text-xs text-gray-500 hover:text-red-400 active:text-red-300 transition-colors px-2 py-1 rounded-lg hover:bg-gray-800"
+                  aria-label={t("nearby.reportOne", { name: p.name })}
+                  className="min-h-[44px] text-xs text-muted hover:text-red-400 active:text-red-300 transition-colors px-2 py-1 rounded-lg hover:bg-gray-800"
                 >
-                  ⚠️ Report
+                  ⚠️ {t("nearby.report")}
                 </button>
               </div>
             </div>
@@ -230,15 +244,15 @@ export function NearbyPage() {
           </Button>
         )}
 
-        <p className="text-[11px] text-gray-600 leading-snug pt-1">{t("nearby.attribution")}</p>
+        <p className="text-[11px] text-muted leading-snug pt-1">{t("nearby.attribution")}</p>
       </div>
 
       {/* Floating report button */}
       {!showReportPicker && !reportTarget && (
         <button
           onClick={() => setShowReportPicker(true)}
-          className="fixed bottom-24 right-4 z-50 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white w-14 h-14 rounded-full shadow-lg shadow-red-900/30 flex items-center justify-center text-xl transition-colors"
-          aria-label="Report an issue"
+          className="fixed bottom-24 right-4 z-50 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white w-14 h-14 rounded-full shadow-lg shadow-red-900/30 flex items-center justify-center text-xl transition-colors"
+          aria-label={t("nearby.reportIssue")}
         >
           ⚠️
         </button>

@@ -5,7 +5,7 @@ export function PrivacyNotice() {
 
   return (
     <div className="px-4 py-6 space-y-4 text-sm text-gray-300 leading-relaxed">
-      <h2 className="text-lg font-bold text-white">{t("privacy.title")}</h2>
+      <h2 className="text-lg font-bold text-ink">{t("privacy.title")}</h2>
 
       <section>
         <h3 className="font-semibold text-gray-200 mb-1">{t("privacy.onDevice")}</h3>
@@ -48,7 +48,7 @@ export function PrivacyNotice() {
         </ul>
       </section>
 
-      <p className="text-xs text-gray-500 pt-4 border-t border-gray-800">{t("privacy.disclaimer")}</p>
+      <p className="text-xs text-muted pt-4 border-t border-gray-800">{t("privacy.disclaimer")}</p>
     </div>
   );
 }

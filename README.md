@@ -60,11 +60,20 @@ finds the nearest RVM to return it.
   return-point request, and the list header shows the snapshot's capture date
   and age. The map tiles are fetched live from CARTO.
 - **Redemption guidance** — how to use DBS PayLah! QR or EZ-Link at the machine.
-- **Privacy-first** — no account, no cookies, no data uploaded. Scans, photos
-  and local data stay on your device; what does leave it is disclosed in
-  `docs/PRIVACY.md`: opt-in shared reports, the MobileNet model download from
-  Google when the scan screen opens, and CARTO map tiles for the Nearby map.
-  Delete all local data with one tap.
+- **Privacy-first** — no account, no cookies, no analytics, no data uploaded.
+  Scans, photos and local data stay on your device; what does leave it is
+  disclosed in `docs/PRIVACY.md`: opt-in shared reports, the MobileNet model
+  download from Google when the camera starts or Identify opens, and CARTO map tiles for the
+  Nearby map. Delete all local data with one tap.
+- **Four languages** — English, Chinese, Malay and Tamil, auto-detected from
+  the browser and switchable in Settings; `src/i18n/locales.test.ts` fails CI
+  if the locale files drift apart.
+- **Follows the device colour scheme** — dark by default, light when the device
+  prefers light, no manual toggle (the palette is CSS variables in
+  `src/theme-vars.css`; see `docs/ACCESSIBILITY.md`). Accessibility and weight
+  are enforced: axe-core WCAG 2.0/2.1/2.2 A+AA clean in both themes, 44 px
+  targets, and `npm run check:bundle` budgets the first paint (the 1.95 MB
+  classifier chunk and the Leaflet map chunk load on demand).
 
 ## What Identify (experimental) can and cannot recognise
 
@@ -109,18 +118,25 @@ only these 6 ImageNet class names to a packaging category
 - **React 18** + **TypeScript** + **Vite**
 - **Tailwind CSS** for styling
 - **Zustand** for state management
-- **BarcodeDetector API** (native) + **barcode-detector** polyfill (zxing-wasm)
+- **BarcodeDetector API** (native) + **barcode-detector** polyfill (zxing-wasm,
+  `/zxing_reader.wasm` served from this app — no third-party CDN)
 - **TensorFlow.js** + **MobileNet v2** for on-device container type classification
 - **Leaflet** (used directly, no react-leaflet) with keyless CARTO `dark_all` raster tiles for maps
-- **Capacitor 6** for Android/iOS native wrappers
+- **Capacitor 6** config for Android/iOS native wrappers (`android/` and `ios/`
+  are gitignored; no native build is published — the PWA is the shipped surface)
 - **idb-keyval** for IndexedDB persistence
 - **vite-plugin-pwa** for service worker and offline support
+- **Vitest** (unit) + **Playwright** (end-to-end) for tests; data sources and
+  attribution are listed in [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md)
 
 ## Getting Started
 
+Requires Node 22 or newer (CI uses Node 22; verified on Node 26.15 / npm 12).
+A clean checkout needs only `npm ci` — no environment variables, no API keys.
+
 ```bash
-# Install dependencies
-npm install
+# Install dependencies from the committed lockfile
+npm ci
 
 # Start dev server
 npm run dev
@@ -132,6 +148,18 @@ npm run build
 # matrix, registry sync/import, postal filter, i18n parity, deposit-mark
 # accuracy gate on the calibration + held-out fixture sets, reports store)
 npm test
+
+# Headless-browser checks (Playwright + Chromium on a 390x844 phone viewport):
+# manual entry -> verdicts, registry import/refusal, nearby list + postal
+# search + Leaflet/CARTO map, offline snapshot fallback, the RVM report form ->
+# /api/reports, the live scanner (barcode + SG Return 10c mark) driven by
+# Chromium's fake camera fed with generated Y4M frames, and the polish suite:
+# colour scheme swap, axe-core (WCAG 2.0/2.1/2.2 A+AA) in dark and light, first
+# paint requests + LCP budget, and an offline run through the service worker.
+# Builds first, then serves the production build on 127.0.0.1:4823. External
+# requests (CARTO tiles, /api/reports, the MobileNet model download) are
+# stubbed per test. On a new machine: npx playwright install chromium
+npm run test:e2e
 
 # Measure the SG Return deposit-mark detector's accuracy on both labelled sets
 # (confusion matrix, threshold sweep, worst errors, per-class tables)
@@ -149,30 +177,64 @@ npm run fixtures:heldout      # separate held-out set
 npm run gen:mark-template
 npm run check:mark-template   # verify the committed template is up to date
 
+# Regenerate the theme colour layer (src/theme-vars.css) from the palette
+npm run gen:theme-vars
+npm run check:theme-vars      # verify the committed CSS is up to date
+
+# Bundle + precache budgets, after a build: no classifier/map modulepreload on
+# first paint, entry JS <= 400 KiB raw / 140 KiB gzip, CSS <= 60 KiB, precache
+# <= 2,200 KiB without the classifier chunk and with the offline essentials
+npm run build && npm run check:bundle
+
 # Benchmark one analysis pass (worst-case frame must stay under 250 ms)
 npm run bench:deposit
 
-# Preview production build
+# Preview production build (http://127.0.0.1:4173)
 npm run preview
 
 # Verify the live deploy (content types, manifest icons, data files, API)
 # Defaults to https://can-return.vercel.app; pass another base URL to override
 npm run check:live
 npm run check:live -- https://your-preview.vercel.app
+
+# Verify the hardened /api/reports endpoint against the live API
+npm run check:reports-api
+
+# Verify that a user-loaded registry turns barcode confirmation on (offline fixture)
+npm run check:registry
+
+# Guard the ImageNet label -> packaging category map (no model, no DOM)
+npm run check:classifier-map
 ```
 
-`npm run check:live` asserts content types and payloads, not just HTTP status
-codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
-asset still answers `200 text/html`; this script fails if any asset (app icons,
-favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
-`index.html`) does not come back with its real content type. For the
-return-point snapshot it also asserts `/rvm-locations.json` carries a valid
-`scrapedAt` timestamp and that `count === locations.length`.
+Verified on this branch (Node 26.15.1 / npm 12): `npm test` 13 files / 235
+passed (169 app tests + 66 theme-contrast assertions), `npm run
+check:theme-vars`, `npm run check:mark-template`, `npm run check:deposit`,
+`npm run check:classifier-map` and `npm run check:registry` (49 passed) all
+pass, `npm run build` succeeds, `npm run check:bundle` passes 12 of 12
+asserts (first paint = entry 376.11 KiB raw / 117.80 KiB gzip + 42.17 KiB CSS,
+modulepreload 0.67 KiB, the 1,907.98 KiB classifier chunk is on demand and not
+precached, precache ~2.1 MiB), and `npm run test:e2e` passes 42 checks after
+`npx playwright install chromium`.
+
+`npm run check:live` asserts statuses, content types and payloads. `vercel.json`
+rewrites only the app routes (`/`, `/nearby`, `/settings`) to `/index.html`, so an
+unknown path or a missing asset is a real 404 (served with the noindex
+`public/404.html`) instead of a `200` app shell. The script fails if an asset
+(app icons, favicon, `/rvm-locations.json`, anything referenced by `index.html`)
+does not come back with its real content type, if `/api/reports` is not the JSON
+API, if `/robots.txt` or `/sitemap.xml` is missing, or if an unknown path answers
+with the app shell. For the return-point snapshot it also asserts
+`/rvm-locations.json` carries a valid `scrapedAt` timestamp and that
+`count === locations.length`. Deploy path, env vars, and rollback are in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
 `npm run check:classifier-map`, `npm run check:mark-template`,
-`npm run check:deposit` (the deposit-mark accuracy gate on both labelled sets)
-and `npm run build` on every pull request. On a
+`npm run check:theme-vars`, `npm run check:deposit` (the deposit-mark accuracy
+gate on both labelled sets), `npm run build`, `npm run check:bundle` (bundle
+and precache budgets) and `npx playwright test` (the end-to-end suite) on every
+pull request. On a
 push to `main`, the `post-deploy` job waits for Vercel's production deployment
 of that commit (GitHub Deployments API, environment `Production`) to report
 success, then runs `npm run check:live` against
@@ -192,11 +254,6 @@ pruned after 7 days. `docs/API.md` documents the storage model, the 7-day
 prune, the 2000-report cap, the per-instance rate limit and the residual
 lost-update risk of keeping all reports in one Blob file.
 
-```bash
-# Check that a user-loaded registry turns barcode confirmation on (offline, fixture)
-npm run check:registry
-```
-
 `npm run check:registry` runs the real eligibility code against a 3-entry
 fixture registry with synthetic test-only GTINs: PET 500 ml and aluminium 330 ml
 come back `eligible`, glass 500 ml comes back `not_eligible` /
@@ -212,11 +269,6 @@ shipped row validates and confirms `eligible`, every row has a FairPrice source
 URL and `checkedAt`, a fresh install syncs the file and confirms a listed
 barcode, and barcodes not on the list (including real BCRS products left out of
 the starter list) stay `uncertain`.
-
-```bash
-# Guard the ImageNet label -> packaging category map (no model, no DOM)
-npm run check:classifier-map
-```
 
 `npm run check:classifier-map` parses the classifier sources and fails if any
 `PackagingCategory` has no source ImageNet class, or if an ImageNet class
@@ -255,61 +307,123 @@ npm run cap:ios
 
 ```
 src/
-├── main.tsx                 # Entry point
-├── App.tsx                  # Root component, initialises DB
-├── router.tsx               # Route definitions
-├── store.ts                 # Zustand global store
-├── index.css                # Tailwind base styles
+├── main.tsx                      # Entry point: i18n, CSS, React root
+├── App.tsx                       # RouterProvider + registry init (initDb)
+├── router.tsx                    # Routes: /, /nearby, /settings, * -> NotFoundPage
+├── router.test.ts                # routes <-> vercel.json rewrites <-> crawler files
+├── store.ts                      # Zustand store (registry, scans, classifier, nearby)
+├── index.css                     # Tailwind base styles
+├── i18n/
+│   ├── index.ts                  # i18next setup (en/zh/ms/ta, browser detect, saved choice)
+│   ├── locales.test.ts           # key-parity gate across the four locale files
+│   └── locales/{en,zh,ms,ta}.json
 ├── lib/
-│   ├── index.ts             # Re-exports all library modules
+│   ├── index.ts                  # Re-exports library modules
 │   ├── barcode/
-│   │   ├── scanner.ts       # Camera + image barcode decoding
+│   │   ├── gtin.ts, gtin.test.ts # GTIN normalisation (EAN/UPC/GTIN-14, check digit)
+│   │   ├── scanner.ts            # Cached detector: native BarcodeDetector or zxing-wasm polyfill
 │   │   └── types.ts
+│   ├── classifier/
+│   │   ├── packaging-classifier.ts, packaging-classifier.test.ts  # MobileNet v2 + ImageNet top-1 map
+│   │   └── types.ts
+│   ├── deposit-mark/
+│   │   ├── analyze.ts, analyze.test.ts   # NCC artwork + lettering match; accuracy gate
+│   │   ├── detector.ts                   # Frame -> RGBA -> analyze (DOM side)
+│   │   ├── mark-template.ts              # Embedded mark ink-coverage bitmap (generated)
+│   │   └── types.ts, pngjs.d.ts
 │   ├── eligibility/
-│   │   ├── matcher.ts       # Client-side eligibility engine
-│   │   ├── sync.ts          # Registry validation, sync, install
-│   │   ├── import.ts        # User-loaded registry file (Settings import)
+│   │   ├── matcher.ts, matcher.test.ts   # Verdict engine (verdict matrix, 150 ml–3 L bounds)
+│   │   ├── sync.ts, sync.test.ts         # Registry fetch/cache/validate/install
+│   │   ├── import.ts                     # User-loaded registry file (Settings import)
+│   │   ├── shipped-registry.test.ts      # Guards public/bcrs-products.json
 │   │   └── types.ts
+│   ├── reports/                          # RVM reports: device store, opt-in consent, /api client
+│   │   └── service.ts, consent.ts, types.ts
 │   ├── return-points/
-│   │   ├── service.ts       # Snapshot load, status/date helpers, sorting
+│   │   ├── service.ts, service.test.ts   # Snapshot parse, status/date helpers, postal filter, sort
 │   │   └── types.ts
-│   └── storage/
-│       └── local.ts         # IndexedDB persistence layer
+│   ├── scanner/lock.ts, lock.test.ts     # One barcode at a time, 3 s release
+│   └── storage/local.ts                  # IndexedDB persistence (bcrs:* keys)
+├── theme-vars.css                       # GENERATED palette: :root dark, @media (prefers-color-scheme: light)
+├── theme/theme-contrast.test.ts          # 66 WCAG contrast assertions, both themes
 ├── components/
-│   ├── ui/
-│   │   ├── Button.tsx
-│   │   └── Layout.tsx       # Shell with bottom nav
+│   ├── ui/Button.tsx, Layout.tsx         # Shell with bottom nav (lazy routes + Suspense)
 │   ├── scanner/
-│   │   ├── BarcodeScanner.tsx
-│   │   └── ManualEntry.tsx
-│   ├── results/
-│   │   └── EligibilityResult.tsx
-│   ├── map/
-│   │   └── ReturnPointMap.tsx
-│   └── privacy/
-│       └── PrivacyNotice.tsx
+│   │   ├── UnifiedScanner.tsx            # Live camera: barcode + deposit mark + classifier
+│   │   ├── ManualEntry.tsx, BarcodeScanner.tsx
+│   │   ├── DepositMarkScanner.tsx        # "10c Mark" tab
+│   │   └── PackageScanner.tsx            # "Identify (experimental)" tab
+│   ├── results/EligibilityResult.tsx, DepositMarkResult.tsx, ClassificationResult.tsx
+│   ├── reports/ReportForm.tsx
+│   ├── map/ReturnPointMap.tsx            # Leaflet + CARTO tiles
+│   └── privacy/PrivacyNotice.tsx
 └── pages/
-    ├── ScanPage.tsx          # Camera scan / manual entry
-    ├── NearbyPage.tsx        # Map + list of return points
-    └── SettingsPage.tsx      # Privacy notice, delete data, about
+    ├── ScanPage.tsx              # Camera scan / manual entry / identify
+    ├── NearbyPage.tsx            # Map + list of return points
+    ├── SettingsPage.tsx          # Language, privacy, reports opt-in, delete data, registry, about
+    └── NotFoundPage.tsx          # In-app 404 (noindex)
+
+api/
+├── reports.ts                    # Vercel serverless function: GET/POST/OPTIONS /api/reports
+├── reports.test.ts               # Validation, rate limit, conditional-write concurrency simulation
+└── reports.store.test.ts
 
 public/
-├── bcrs-products.json        # Curated starter registry (46 sourced entries; docs/STARTER-REGISTRY.md)
-├── rvm-locations.json        # Bundled Return Right snapshot (captured 2026-08-31T17:57:33Z)
-├── manifest.json             # PWA manifest
-└── icons/                    # App icons (192, 512, maskable)
+├── bcrs-products.json            # Curated starter registry (v3, 46 sourced entries; docs/STARTER-REGISTRY.md)
+├── rvm-locations.json            # Bundled Return Right snapshot (captured 2026-08-31T17:57:33Z, 1287 machines)
+├── manifest.json                 # PWA manifest
+├── 404.html                      # Static 404 page (noindex), served by Vercel for unknown paths
+├── robots.txt, sitemap.xml       # Crawler files (API disallowed)
+├── zxing_reader.wasm             # zxing-wasm reader served same-origin (no CDN)
+└── icons/                        # icon-192.png, icon-512.png, icon-512-maskable.png, apple-touch-icon.png, favicon.svg
+
+scripts/                          # Runnable checks and fixture tools (npm run check:*, measure:*, fixtures:*)
+├── check-live.mjs                # Live deploy assertions (status, content type, payload shape)
+├── check-reports-api.mjs         # Live /api/reports checks (CORS, ids, cap, 429)
+├── check-registry-import.mjs/.ts # Offline registry-import checks (fixture GTINs)
+├── check-classifier-map.mjs      # ImageNet label -> category map guard
+├── measure-deposit-mark.mjs      # Confusion matrix / sweep (measure:deposit, check:deposit)
+├── bench-deposit-mark.mjs        # One-pass timing budget
+├── gen-mark-template.mjs         # Regenerate/verify src/lib/deposit-mark/mark-template.ts
+├── gen-theme-vars.mjs            # Regenerate/verify src/theme-vars.css (gen:theme-vars, check:theme-vars)
+├── check-bundle.mjs              # Bundle + precache budgets after a build (check:bundle)
+├── make-mark-fixtures.mjs        # Regenerate calibration fixtures
+├── make-heldout-fixtures.mjs     # Regenerate held-out fixtures
+└── refresh-rvm-snapshot.mjs      # Refresh/import public/rvm-locations.json
 
 fixtures/
-├── deposit-mark/             # 108 labelled frames (56 positive / 52 negative) + manifest.json + source/
-│                             # calibration set for npm run measure:deposit and analyze.test.ts
-└── deposit-mark-heldout/     # 60 held-out frames (30 positive / 30 negative): warps, lighting, camera
-                              # artifacts, print contexts + fresh negatives; same artwork source
+├── deposit-mark/                 # 108 labelled frames (56 pos / 52 neg) + manifest.json + source/
+│                                 # calibration set for npm run measure:deposit and analyze.test.ts
+└── deposit-mark-heldout/         # 60 held-out frames (30 pos / 30 neg): warps, lighting, camera
+                                  # artifacts, print contexts + fresh negatives; same artwork source
+
+e2e/                              # Playwright end-to-end suite (npm run test:e2e)
+├── global-setup.ts               # writes the fake-camera Y4M frames to e2e/.media (gitignored)
+├── helpers/                      # Y4M + EAN-13 media builder, network stubs, snapshot expectations
+├── camera-scan.spec.ts           # live scanner: barcode verdicts + SG Return 10c mark (fake camera)
+├── manual-entry.spec.ts          # manual barcode entry -> eligible / uncertain / invalid
+├── nearby.spec.ts                # snapshot list + map, postal search, offline fallback, distance sort
+├── reports.spec.ts               # report form -> device save, opt-in upload, failure states
+├── settings.spec.ts              # starter registry panel, registry import/refusal, language, delete data
+├── polish.spec.ts                # colour scheme swap, axe-core (dark + light), first paint + LCP, offline SW run
+└── not-found.spec.ts             # unknown path renders the in-app 404
+playwright.config.ts              # 390x844 phone viewport, vite preview webServer, route stubs
 
 docs/
-├── ARCHITECTURE.md           # Architecture diagram + design decisions
-├── API.md                    # /api/reports: storage, limits, concurrency risk
-├── DEPOSIT-MARK-ACCURACY.md  # SG Return detector: dataset, counts, precision/recall, false positives
-└── PRIVACY.md                # Full privacy notice (plain language)
+├── ACCESSIBILITY.md              # Device colour scheme, WCAG audit, bundle + offline budgets
+├── ARCHITECTURE.md               # Architecture diagram, data flow, design decisions
+├── API.md                        # /api/reports: storage, limits, concurrency risk
+├── DATA-SOURCES.md               # Data sources, attribution and third-party licences
+├── DEPLOY.md                     # Deploy path, env vars, routing, rollback
+├── DEPOSIT-MARK-ACCURACY.md      # SG Return detector: dataset, counts, precision/recall, false positives
+├── PRIVACY.md                    # Full privacy notice (plain language)
+├── ROADMAP.md                    # Stage status, verified snapshot and open gaps
+└── STARTER-REGISTRY.md           # How the 46 starter-registry rows were sourced and checked
+
+LICENSE                           # MIT
+.env.example                      # Env var reference (no secrets; none required at build time)
+vercel.json                       # Build command, output dir, explicit SPA rewrites
+.github/workflows/ci.yml          # Unit + gates + build + e2e on PRs; post-deploy check:live on main
 ```
 
 ## Privacy
@@ -321,14 +435,15 @@ This app is designed for privacy by default:
   our server; when you grant location permission the map centres on you, so
   the CARTO tile requests for that area go to CARTO (see `docs/PRIVACY.md`).
 - Third-party requests: the MobileNet v2 model files are fetched once from
-  `storage.googleapis.com` (Google) when the scan screen opens, and the Nearby
+  `storage.googleapis.com` (Google) when the camera starts or Identify opens, and the Nearby
   map fetches raster tiles from `basemaps.cartocdn.com` (CARTO). Both carry
   your IP address and are listed in `docs/PRIVACY.md` and the in-app privacy
   notice.
-- The eligibility database is synced as a bulk file once per day — individual
-  scans are never transmitted. A registry you load from a file (Settings → Load
-  product registry) is read on-device, stored only on your device and never
-  uploaded.
+- The product registry is a static JSON file served from this same site
+  (`/bcrs-products.json`, the curated starter list) — the app re-reads it after
+  24 hours and caches it on-device; no barcode is ever transmitted. A registry
+  you load from a file (Settings → Load product registry) is read on-device,
+  stored only on your device and never uploaded.
 - RVM issue reports are saved on your device first. Sharing a report with the
   public community board is opt-in (Settings → Share reports, off by default)
   and needs a confirmation tap for each report; shared reports are anonymous
@@ -336,7 +451,9 @@ This app is designed for privacy by default:
   7 days. Nothing you write is uploaded silently.
 - No accounts, cookies, analytics, or ad SDKs.
 - Full details in `docs/PRIVACY.md` and the in-app Settings → Privacy Notice.
+  Data sources and attribution are listed in `docs/DATA-SOURCES.md`.
 
 ## License
 
-MIT
+MIT — see [`LICENSE`](LICENSE). Can Return? is an independent tool, not
+affiliated with NEA Singapore, the BCRS operator, or Return Right.

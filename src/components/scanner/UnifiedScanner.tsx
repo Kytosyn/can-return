@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { classifyPackaging, videoToCanvas, initClassifier, subscribeClassifier } from "../../lib/classifier/packaging-classifier";
 import { detectDepositMark } from "../../lib/deposit-mark/detector";
+// The classifier (TF.js + MobileNet, 1.95 MB of JS plus a ~14 MB model) is
+// loaded on demand when the camera starts — a type-only import here keeps the
+// module out of the scan page's static imports, so nothing classifier-related
+// is fetched before someone actually scans.
+type ClassifierModule = typeof import("../../lib/classifier/packaging-classifier");
 import { getDetector } from "../../lib/barcode/scanner";
 import {
   initialBarcodeLockState,
@@ -67,7 +71,12 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   // RELEASE_AFTER_MS of barcode-free frames so the next container scans.
   const barcodeLockRef = useRef<BarcodeLockState>(initialBarcodeLockState());
 
+  const classifierModuleRef = useRef<ClassifierModule | null>(null);
+  const classifierUnsubRef = useRef<(() => void) | null>(null);
+  const classifierLoadingRef = useRef(false);
+
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [classifierState, setClassifierState] = useState<ClassifierState>({
     ready: false, loadingMessage: null, error: null,
   });
@@ -77,14 +86,33 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   const [processing, setProcessing] = useState({ classify: false, deposit: false });
   const [barcodeStage, setBarcodeStage] = useState<BarcodeStage>("idle");
 
-  // Init classifier on mount
+  // On-demand classifier: the TF.js/MobileNet chunk and model are fetched when
+  // the camera starts (never on page load). The classifier is experimental and
+  // never blocks a verdict, so a failed chunk or model download just leaves the
+  // AI chip inactive — the barcode path is unaffected.
+  const loadClassifier = useCallback(async () => {
+    if (classifierModuleRef.current || classifierLoadingRef.current) return;
+    classifierLoadingRef.current = true;
+    try {
+      const mod = await import("../../lib/classifier/packaging-classifier");
+      classifierModuleRef.current = mod;
+      classifierUnsubRef.current = mod.subscribeClassifier((s) => {
+        classifierReadyRef.current = s.ready;
+        setClassifierState(s);
+      });
+      await mod.initClassifier();
+    } catch {
+      // Model or chunk unavailable (offline first run, blocked request).
+    } finally {
+      classifierLoadingRef.current = false;
+    }
+  }, []);
+
   useEffect(() => {
-    const unsub = subscribeClassifier((s) => {
-      classifierReadyRef.current = s.ready;
-      setClassifierState(s);
-    });
-    initClassifier().catch(() => {});
-    return unsub;
+    return () => {
+      classifierUnsubRef.current?.();
+      classifierUnsubRef.current = null;
+    };
   }, []);
 
   // --- Blur detection ---
@@ -188,12 +216,14 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
     };
 
     const runClassifyPass = async (video: HTMLVideoElement) => {
+      const classifier = classifierModuleRef.current;
+      if (!classifier) return;
       inFlightRef.current.classify = true;
       lastClassifyRef.current = performance.now();
       setProcessing((p) => ({ ...p, classify: true }));
       try {
-        const canvas = videoToCanvas(video);
-        const classification = await classifyPackaging(canvas);
+        const canvas = classifier.videoToCanvas(video);
+        const classification = await classifier.classifyPackaging(canvas);
         setResults((r) => ({ ...r, classification }));
       } catch {
         // Skip frame
@@ -269,6 +299,7 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
   }, [isFrameClear]);
 
   const startCamera = useCallback(async () => {
+    setCameraError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -281,11 +312,17 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         await videoRef.current.play();
         setCameraActive(true);
         startDetectionLoop();
+        // Camera is live: this is the moment the experimental classifier (and
+        // its 1.95 MB TF.js chunk + ~14 MB model) is worth fetching.
+        void loadClassifier();
       }
-    } catch {
+    } catch (err: any) {
       setResults((r) => ({ ...r, barcode: null }));
+      setCameraError(
+        err?.name === "NotAllowedError" ? t("barcode.cameraDenied") : t("barcode.cameraUnavailable"),
+      );
     }
-  }, [startDetectionLoop]);
+  }, [startDetectionLoop, loadClassifier, t]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -331,10 +368,14 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 
             {/* Status indicators */}
             <div className="absolute top-3 left-3 flex gap-1.5">
-              <StatusDot active={cameraActive} label="Camera" />
-              <StatusDot active={classifierState.ready} label="AI (experimental)" loading={!classifierState.ready} />
-              {processing.classify && <StatusDot active label="Scanning" pulse />}
-              {processing.deposit && <StatusDot active label="Checking" pulse />}
+              <StatusDot active={cameraActive} label={t("live.statusCamera")} />
+              <StatusDot
+                active={classifierState.ready}
+                label={t("live.statusAi")}
+                loading={!classifierState.ready}
+              />
+              {processing.classify && <StatusDot active label={t("live.statusScanning")} pulse />}
+              {processing.deposit && <StatusDot active label={t("live.statusChecking")} pulse />}
             </div>
           </div>
         )}
@@ -350,6 +391,17 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         )}
       </div>
 
+      {/* Camera error state (permission denied / no camera): the Start
+          Scanning button above stays available as the retry. */}
+      {cameraError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-800 bg-red-950 px-3 py-2 text-sm text-red-300"
+        >
+          {cameraError}
+        </p>
+      )}
+
       {/* Action buttons */}
       <div className="flex gap-3">
         {!cameraActive ? (
@@ -359,7 +411,7 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
         ) : (
           <>
             <Button onClick={stopCamera} variant="secondary" className="flex-1">
-              Stop
+              {t("live.stop")}
             </Button>
             {barcodeStage === "locked" && (
               <Button onClick={handleReset} variant="secondary" className="flex-1">
@@ -378,14 +430,15 @@ export function UnifiedScanner({ onEligibilityResult }: Props) {
 function StatusDot({ active, label, loading, pulse }: {
   active: boolean; label: string; loading?: boolean; pulse?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-      active ? "bg-green-900/80 text-green-300" : "bg-gray-800/80 text-gray-400"
+      active ? "bg-green-900/80 text-green-300" : "bg-gray-800/80 text-muted"
     }`}>
       <span className={`w-1.5 h-1.5 rounded-full ${
         active ? "bg-green-400" : "bg-gray-500"
       } ${pulse ? "animate-pulse" : ""}`} />
-      {loading ? "Loading…" : label}
+      {loading ? t("live.loading") : label}
     </div>
   );
 }
@@ -465,13 +518,13 @@ function LiveResultsOverlay({ results, processing, classifierReady, barcodeStage
                 {t("classification.experimental", { defaultValue: "experimental" })}
               </span>
             </p>
-            <p className="text-white font-medium">
+            <p className="text-ink font-medium">
               {results.classification.matched && results.classification.label
                 ? results.classification.label
                 : t("classification.noMatch", { defaultValue: "No confident match" })}
             </p>
             {results.classification.matched && (
-              <p className="text-gray-500">{Math.round(results.classification.confidence * 100)}%</p>
+              <p className="text-muted">{Math.round(results.classification.confidence * 100)}%</p>
             )}
             <p className="text-amber-400/90 mt-1 leading-tight">
               {t("live.experimentalCaveat", { defaultValue: "Experimental — not a BCRS verdict" })}
@@ -502,14 +555,14 @@ function LiveResultsOverlay({ results, processing, classifierReady, barcodeStage
         {/* Loading placeholders */}
         {!results.classification && classifierReady && (
           <div className="flex-1 bg-gray-800/60 rounded-lg px-3 py-2 text-xs animate-pulse">
-            <p className="text-gray-500">{t("live.container", { defaultValue: "Container" })}</p>
-            <p className="text-gray-600">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
+            <p className="text-muted">{t("live.container", { defaultValue: "Container" })}</p>
+            <p className="text-muted">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
           </div>
         )}
         {!results.depositMark && (
           <div className="flex-1 bg-gray-800/60 rounded-lg px-3 py-2 text-xs animate-pulse">
-            <p className="text-gray-500">{t("live.depositMark", { defaultValue: "10c Mark" })}</p>
-            <p className="text-gray-600">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
+            <p className="text-muted">{t("live.depositMark", { defaultValue: "10c Mark" })}</p>
+            <p className="text-muted">{t("live.scanning", { defaultValue: "Scanning…" })}</p>
           </div>
         )}
       </div>

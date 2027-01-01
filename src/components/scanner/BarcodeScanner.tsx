@@ -67,7 +67,7 @@ export function BarcodeScanner({ onDetected, onError }: Props) {
       </div>
 
       {lastError && (
-        <p className="text-red-600 text-sm text-center">{lastError}</p>
+        <p className="text-red-400 text-sm text-center">{lastError}</p>
       )}
 
       <Button

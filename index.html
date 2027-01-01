@@ -1,9 +1,14 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The device decides the scheme: dark is the default when it expresses no
+         preference, light follows prefers-color-scheme (src/theme-vars.css).
+         No `dark` class and no theme toggle. -->
+    <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#030712" />
+    <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
     <meta name="description" content="Check if your drink container carries a 10-cent BCRS deposit and find nearby return machines in Singapore." />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />

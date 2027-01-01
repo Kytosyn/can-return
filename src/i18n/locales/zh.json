@@ -1,6 +1,11 @@
 {
-  "app": { "name": "能退吗？", "tagline": "检查您的饮料容器是否附有10分BCRS押金" },
-  "nav": { "scan": "扫描", "nearby": "附近", "settings": "设置" },
+  "app": { "name": "能退吗？", "tagline": "检查您的饮料容器是否附有10分BCRS押金", "loading": "加载中…" },
+  "nav": { "scan": "扫描", "nearby": "附近", "settings": "设置", "primary": "主导航" },
+  "notFound": {
+    "title": "找不到页面",
+    "body": "该地址不属于「能退吗？」。",
+    "home": "检查容器"
+  },
   "scan": {
     "barcode": "条码",
     "manual": "手动",
@@ -9,6 +14,7 @@
     "privacyNote": "所有扫描在您的设备上进行，不会上传任何数据。",
     "privacyNoteIdentify": "图像分析在您的设备上进行，不会上传任何内容。",
     "privacyNoteDeposit": "押金标记检测在您的设备上进行，不会上传任何图像。",
+    "modeGroup": "扫描模式",
     "identify": "识别（实验性）"
   },
   "live": {
@@ -23,7 +29,13 @@
     "depositHeuristic": "模板匹配",
     "depositSuggested": "匹配到标记",
     "depositNotFound": "未发现",
-    "depositCaveat": "仅为视觉模板匹配——是否符合资格请扫描条码"
+    "depositCaveat": "仅为视觉模板匹配——是否符合资格请扫描条码",
+    "statusCamera": "相机",
+    "statusAi": "AI（实验性）",
+    "statusScanning": "扫描中",
+    "statusChecking": "检测中",
+    "loading": "加载中…",
+    "stop": "停止"
   },
   "barcode": {
     "tapToScan": "点击下方「开始扫描」",
@@ -103,6 +115,35 @@
     "scanAgain": "重新扫描",
     "findReturnPoints": "查找退还点"
   },
+  "report": {
+    "title": "报告问题",
+    "issueGroup": "问题类型",
+    "issue": {
+      "full": "机器已满",
+      "broken": "损坏／无法使用",
+      "offline": "离线／未接通电源",
+      "damaged": "损坏／脏污",
+      "slow": "缓慢／卡住",
+      "other": "其他问题"
+    },
+    "detailsPlaceholder": "补充说明（可选）",
+    "submit": "提交报告",
+    "submitting": "正在提交…",
+    "cancel": "取消",
+    "footnote": "报告会保存在您的设备上。只有在设置中开启「分享报告」并确认发送后，才会发送到公共看板。",
+    "savedTitle": "报告已保存在此设备",
+    "sharedTitle": "报告已匿名分享",
+    "sharedBody": "其他用户会看到这条提示。谢谢。",
+    "shareQuestion": "是否将此报告匿名分享给其他用户？将把机器编号、问题类型及您输入的文字（最多 {{max}} 个字符）发送到本应用自己的服务器。不会附带账户、姓名或设备编号，并在 7 天后删除。",
+    "sendAnonymously": "匿名发送",
+    "sending": "正在发送…",
+    "keepOnDevice": "仅保留在设备上",
+    "savedOffline": "仅保存在此设备上——未上传任何内容。如需与其他用户分享，请在<1>设置 → 分享报告</1>中开启。",
+    "done": "完成",
+    "errorBlocked": "分享功能已关闭，因此未发送任何内容。您可以在设置 → 分享报告中开启。",
+    "errorRateLimited": "当前报告过多。请几分钟后重试——这份报告仍保存在您的设备上。",
+    "errorOffline": "无法连接到服务器。没有丢失任何内容——这份报告仍保存在您的设备上。"
+  },
   "nearby": {
     "title": "附近的退还点",
     "subtitle": "查找您附近的Return Right自动退瓶机",
@@ -113,6 +154,17 @@
     "useMyLocation": "📍 使用我的位置",
     "or": "或",
     "postalCode": "邮编",
+    "reportSheetTitle": "报告问题：选择机器…",
+    "close": "关闭",
+    "reportSearchPlaceholder": "按名称或地址搜索…",
+    "noMachines": "未找到机器",
+    "report": "报告",
+    "reportOne": "报告 {{name}} 的问题",
+    "reportIssue": "报告问题",
+    "distanceAwayM": "距离 {{n}} 米",
+    "distanceAwayKm": "距离 {{n}} 公里",
+    "userReports_one": "{{count}} 条用户报告",
+    "userReports_other": "{{count}} 条用户报告",
     "go": "搜索",
     "locationDenied": "位置权限被拒绝。请改用邮编。",
     "locationError": "无法获取位置。请改用邮编。",
@@ -207,7 +259,7 @@
     "userReports": "分享报告（需主动开启）：",
     "userReportsDesc": "默认关闭。如果您在设置中开启「分享报告」并每次确认发送，机器ID、问题类型及您输入的文字（最多200个字符）将被发送到本应用自己的服务器（can-return.vercel.app），匿名存储在一个任何人可读取的公共JSON文件中，并于7天后删除。不会附带姓名、帐户或设备ID。",
     "classifierModel": "容器分类模型：",
-    "classifierModelDesc": "打开扫描屏幕时，应用会从 Google 的公共存储桶 storage.googleapis.com 下载 MobileNet v2 模型文件（约 14 MB）。该请求会将您的 IP 地址发送给 Google；您用于分类的照片不会被发送。",
+    "classifierModelDesc": "当您启动相机（或打开「识别」标签）时，应用会从 Google 的公共存储桶 storage.googleapis.com 下载 MobileNet v2 模型文件（约 14 MB）；页面加载时不会下载。该请求会将您的 IP 地址发送给 Google；您用于分类的照片不会被发送。",
     "mapTiles": "地图瓦片：",
     "mapTilesDesc": "\"附近\"地图使用来自 basemaps.cartocdn.com（CARTO，数据来自 OpenStreetMap）的栅格瓦片绘制。每个瓦片请求都会携带您的 IP 地址和正在显示的地图区域的坐标。当您授予位置权限时，地图会以您的位置为中心，因此这些瓦片坐标会反映您所在的区域。",
     "geolocation": "地理位置：",

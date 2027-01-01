@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import markerIconUrl from "leaflet/dist/images/marker-icon.png";
@@ -6,7 +7,7 @@ import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import type { GeoPosition, ReturnPoint } from "../../lib/return-points/types";
 import { getRvmReportSummary, syncReportsFromApi } from "../../lib/reports/service";
-import { ISSUE_LABELS, type ReportIssueType } from "../../lib/reports/types";
+import { type ReportIssueType } from "../../lib/reports/types";
 
 /**
  * Keyless map stack: Leaflet with CARTO `dark_all` raster tiles.
@@ -23,8 +24,14 @@ const SG_CENTER: [number, number] = [1.3521, 103.8198];
 const STATUS_COLORS: Record<string, string> = {
   RUNNING: "#22c55e", FULL: "#f59e0b", ERROR: "#ef4444", OFFLINE: "#6b7280", MAINTENANCE: "#6b7280",
 };
-const STATUS_LABELS: Record<string, string> = {
-  RUNNING: "Online", FULL: "Full", ERROR: "Error", OFFLINE: "Offline", MAINTENANCE: "Maintenance",
+// Locale keys for the popup's status pill (the list uses statusKey() from
+// lib/return-points/service for the same labels).
+const STATUS_KEYS: Record<string, string> = {
+  RUNNING: "nearby.statusOnline",
+  FULL: "nearby.statusFull",
+  ERROR: "nearby.statusError",
+  OFFLINE: "nearby.statusOffline",
+  MAINTENANCE: "nearby.statusMaintenance",
 };
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -40,6 +47,7 @@ interface Props {
 }
 
 export function ReturnPointMap({ points, userPosition }: Props) {
+  const { t } = useTranslation();
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
@@ -74,19 +82,21 @@ export function ReturnPointMap({ points, userPosition }: Props) {
       const reportCount = report?.count ?? 0;
 
       const icon = L.divIcon({
-        className: "", iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -12],
-        html: `<div style="width:20px;height:20px;border-radius:50%;background:${color};border:2px solid rgba(255,255,255,0.3);box-shadow:0 2px 6px rgba(0,0,0,0.4);cursor:pointer;${reportCount > 0 ? "box-shadow:0 0 0 2px #ef4444,0 2px 6px rgba(0,0,0,0.4);" : ""}"></div>`,
+        // 28 px hit area: the WCAG 2.2 minimum target size is 24 px, and these
+        // are the map's primary tap targets on a phone.
+        className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -16],
+        html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2px solid rgba(255,255,255,0.3);box-shadow:0 2px 6px rgba(0,0,0,0.4);cursor:pointer;${reportCount > 0 ? "box-shadow:0 0 0 2px #ef4444,0 2px 6px rgba(0,0,0,0.4);" : ""}"></div>`,
       });
 
       const props = { ...p, id: p.id, name: p.name, address: p.address, status: p.status || "RUNNING", hours: p.operatingHours || "", distance: p.distanceKm, reportCount, topIssue: report?.topIssue ?? "" };
-      L.marker([p.latitude, p.longitude], { icon }).bindPopup(buildPopupHtml(props), { maxWidth: 320 }).addTo(layer);
+      L.marker([p.latitude, p.longitude], { icon, title: p.name, alt: p.name }).bindPopup(buildPopupHtml(props, t), { maxWidth: 320 }).addTo(layer);
     });
 
     if (!userPosition && validPoints.length > 0) {
       const bounds = L.latLngBounds(validPoints.map((p) => [p.latitude, p.longitude]));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
-  }, [validPoints, reportSummary, userPosition]);
+  }, [validPoints, reportSummary, userPosition, t]);
 
   useEffect(() => {
     const map = leafletMap.current;
@@ -109,29 +119,36 @@ export function ReturnPointMap({ points, userPosition }: Props) {
 }
 
 function Legend() {
+  const { t } = useTranslation();
   return (
     <div className="absolute bottom-3 left-3 z-[1000] bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 text-xs text-gray-300 flex gap-3 border border-gray-700">
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" /> Online</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> Full</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Error</span>
-      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500 inline-block" /> Offline</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" aria-hidden="true" /> {t("nearby.statusOnline")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block" aria-hidden="true" /> {t("nearby.statusFull")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" aria-hidden="true" /> {t("nearby.statusError")}</span>
+      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500 inline-block" aria-hidden="true" /> {t("nearby.statusOffline")}</span>
     </div>
   );
 }
 
-function buildPopupHtml(p: any): string {
+type Translate = (key: string, opts?: Record<string, unknown>) => string;
+
+function buildPopupHtml(p: any, t: Translate): string {
   const status = (p.status || "RUNNING").toUpperCase();
   const color = STATUS_COLORS[status] || "#6b7280";
-  const label = STATUS_LABELS[status] || "Unknown";
+  const label = STATUS_KEYS[status] ? t(STATUS_KEYS[status]) : "Unknown";
   const bg = color === "#22c55e" ? "#065f46" : color === "#f59e0b" ? "#78350f" : "#374151";
   const text = color === "#22c55e" ? "#6ee7b7" : color === "#f59e0b" ? "#fcd34d" : "#9ca3af";
   const dist = p.distance != null
-    ? `<div style="margin-top:8px;font-size:11px;color:#6b7280;">${p.distance < 1 ? `${Math.round(p.distance * 1000)}m away` : `${Number(p.distance).toFixed(1)}km away`}</div>`
+    ? `<div style="margin-top:8px;font-size:11px;color:#6b7280;">${
+        p.distance < 1
+          ? t("nearby.distanceAwayM", { n: Math.round(p.distance * 1000) })
+          : t("nearby.distanceAwayKm", { n: Number(p.distance).toFixed(1) })
+      }</div>`
     : "";
   const rc = p.reportCount || 0;
   const ti = p.topIssue || "";
   const rhtml = rc > 0
-    ? `<div style="margin-top:8px;padding:6px 8px;background:#7f1d1d;border:1px solid #991b1b;border-radius:8px;font-size:11px;color:#fca5a5;">⚠️ ${rc} user report${rc > 1 ? "s" : ""}${ti ? ` — ${ISSUE_LABELS[ti as ReportIssueType]?.label || ti}` : ""}</div>`
+    ? `<div style="margin-top:8px;padding:6px 8px;background:#7f1d1d;border:1px solid #991b1b;border-radius:8px;font-size:11px;color:#fca5a5;">⚠️ ${t("nearby.userReports", { count: rc })}${ti ? ` — ${t(`report.issue.${ti}`)}` : ""}</div>`
     : "";
 
   return `<div style="background:#1f2937;color:#e5e7eb;padding:14px 16px;border-radius:12px;min-width:220px;max-width:300px;font-family:system-ui,sans-serif;border:1px solid #374151;">
@@ -142,6 +159,6 @@ function buildPopupHtml(p: any): string {
       ${p.hours ? `<span style="color:#9ca3af;">${p.hours}</span>` : ""}
     </div>
     ${dist}${rhtml}
-    <button onclick="window.__reportRvm('${p.id}', '${(p.name || "").replace(/'/g, "\\'")}')" style="margin-top:10px;width:100%;padding:8px;background:#374151;color:#d1d5db;border:1px solid #4b5563;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:system-ui,sans-serif;">📝 Report an issue</button>
+    <button onclick="window.__reportRvm('${p.id}', '${(p.name || "").replace(/'/g, "\\'")}')" style="margin-top:10px;width:100%;padding:8px;background:#374151;color:#d1d5db;border:1px solid #4b5563;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:system-ui,sans-serif;">📝 ${t("nearby.reportIssue")}</button>
   </div>`;
 }

@@ -98,7 +98,7 @@ export function PackageScanner({ onClassified, onError }: Props) {
         )}
       </div>
 
-      <p className="text-xs text-center text-gray-500">{t("package.privacyNote")}</p>
+      <p className="text-xs text-center text-muted">{t("package.privacyNote")}</p>
     </div>
   );
 }
