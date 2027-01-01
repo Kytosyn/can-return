@@ -64,8 +64,9 @@ is ever uploaded silently.
     the report.
   - **Where it goes:** `POST https://can-return.vercel.app/api/reports`,
     which stores it in Vercel Blob storage (the same hosting as the rest of
-    this site) in a single public JSON file. That file is readable by anyone
-    who requests the API — that is the point of the community board.
+    this site) in a single **private** JSON file, readable only by the API
+    (not by blob URL). The API's `GET /api/reports` list is public — that is
+    the point of the community board.
   - **Retention:** reports older than 7 days are deleted when the API is
     next read, and the list is capped at 2,000 reports. Your local copy
     stays on your device until you delete local data.

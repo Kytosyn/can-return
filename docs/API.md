@@ -2,7 +2,14 @@
 
 The app's only write endpoint. It is a Vercel serverless function
 (`api/reports.ts`) backed by one JSON file in Vercel Blob
-(`rvm-reports.json`, public, `application/json`). There is no database.
+(`rvm-reports.json`, **private** access, `application/json`). There is no
+database.
+
+The Blob store itself is private: the API writes with `access: "private"`
+and reads with the authenticated `@vercel/blob` `get()` call
+(`access: "private"`, `useCache: false`). The blob URL is never publicly
+readable; the stored file is exposed to the app only through
+`GET /api/reports`.
 
 ## What it stores
 
@@ -50,8 +57,10 @@ things about that:
 1. **Conditional write.** `head()` returns the blob's ETag on Vercel Blob and
    `put()` is sent with `ifMatch`. If another writer changed the file since
    our read, the write is rejected (`BlobPreconditionFailedError`) instead of
-   silently overwriting it. (If a store rejects conditional writes, the code
-   falls back to an unconditional put and relies on step 2.)
+   silently overwriting it. Only when the store explicitly rejects the
+   conditional header itself as unsupported does the code fall back to an
+   unconditional put and rely on step 2; any other put error (access, auth,
+   quota, 5xx, network) fails the request instead of being retried blindly.
 2. **Verify-and-retry.** After each put it re-reads the file and requires the
    new report's id **and** the id that was newest before the write to both be
    present. If either vanished it waits a short jitter (10–40 ms), re-reads,
@@ -60,10 +69,11 @@ things about that:
 If the file exists but cannot be read, a POST returns `500` rather than
 overwriting a board it could not read.
 
-Writes set `allowOverwrite: true`: the board is overwritten in place by
+Writes set `access: "private"` (the Blob store is configured for private
+access; a public put fails with "Cannot use public access on a private
+store") and `allowOverwrite: true`: the board is overwritten in place by
 design, and `@vercel/blob` 2.9 refuses to overwrite an existing pathname
-unless that flag is set (the previous code omitted it, so a POST against an
-existing board returned `500`).
+unless that flag is set.
 
 **Residual risk (measured in `api/reports.test.ts`'s simulated Vercel Blob,
 20 simultaneous submissions, mean of 10 seeds):**
