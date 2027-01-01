@@ -1,6 +1,6 @@
 # Roadmap — Can Return? (production-ready)
 
-_Last updated: 31 December 2026 (SGT)_
+_Last updated: 1 January 2027 (SGT)_
 
 Umbrella card: `t_5c641698`. Stage cards: 1 MVP, 2 Tests, 3 Deploy, 4 Docs, 5 Polish.
 
@@ -89,7 +89,7 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 ## Open decisions (need Eddy / COS)
 
 1. **Dataset source** for BCRS-registered products: no sync source exists in the repo; pick an approved public/curated source (no purchases or scraping sign-ups without OK). Until then the app lets a user load a registry file on-device (Settings → Load product registry, card t_d966e1a3) and the bundled `public/bcrs-products.json` stays an empty seed; deciding who curates and hosts a distributable registry is still open.
-2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right): acceptable as upstream with attribution + fallback, or switch to static snapshots?
+2. **`bts.bcrs.sg`** (unofficial BCRS BTS endpoint powering Return Right) — **decided 1 Jan 2027 (CoS, card t_6eec2a69): snapshot-only.** The endpoint answered HTTP 403 (Azure Application Gateway) on every path from both egress points we can reach (CT100 and the Hermes web-extract egress) on 2026-12-31. `public/rvm-locations.json` (captured 2026-08-31T17:57:33Z, 1287 machines) is the only return-point source: the app makes no live return-point request, shows the snapshot's capture date and age instead of "updated today", and has a documented refresh path (`scripts/refresh-rvm-snapshot.mjs`, see `docs/ARCHITECTURE.md` → "Return-point snapshot"). Revisit only if a working live source is verified from a Singapore network.
 3. **Mapbox** token: keep optional with Leaflet fallback, or go Leaflet-only to stay keyless and lighter?
 4. **Reports feature**: keep with privacy disclosure, or hide for MVP (outside the mandate)?
 5. **Reference images** for SG Return mark and container material: the SG Return mark now has a labelled fixture set (108 synthetic composites of the public bcrs.sg mark artwork + hard negatives, `fixtures/deposit-mark/`); real **field photos** of containers in hand are still needed to validate the detector outside synthetic frames. Container-material reference photos are still needed for the classifier.

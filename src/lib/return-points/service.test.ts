@@ -1,9 +1,24 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { distanceKm, filterByPostal, loadReturnPoints, sortByDistance } from "./service";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  RVM_SNAPSHOT_URL,
+  distanceKm,
+  filterByPostal,
+  formatSnapshotDate,
+  loadReturnPoints,
+  parseSnapshot,
+  snapshotAgeDays,
+  sortByDistance,
+  statusKey,
+} from "./service";
 import type { ReturnPoint } from "./types";
+import snapshotDoc from "../../../public/rvm-locations.json";
+import en from "../../i18n/locales/en.json";
+import zh from "../../i18n/locales/zh.json";
+import ms from "../../i18n/locales/ms.json";
+import ta from "../../i18n/locales/ta.json";
 
-const idb = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
-vi.mock("idb-keyval", () => ({ get: idb.get, set: idb.set }));
+const SCRAPED_AT = "2026-08-31T17:57:33Z";
+const LOCALES: Record<string, Record<string, unknown>> = { en, zh, ms, ta };
 
 function point(id: string, postalCode: string, latitude = 1.35, longitude = 103.85): ReturnPoint {
   return {
@@ -109,92 +124,188 @@ describe("distance helpers used by the nearby list", () => {
   });
 });
 
-const SNAPSHOT_URL = "/rvm-locations.json";
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as unknown as Response;
-}
-
-/** Upstream API always fails; the snapshot answers with `snapshot`. */
-function stubSnapshot(snapshot: () => Response | Promise<Response>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes("bts.bcrs.sg")) throw new Error("upstream unreachable");
-    if (url === SNAPSHOT_URL) return snapshot();
-    throw new Error(`unexpected fetch: ${url}`);
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
-const SNAPSHOT_ROW = {
-  id: 42,
-  name: "Real Machine",
-  address: "1 Real Street",
-  postalCode: "123456",
-  lat: 1.35,
-  lng: 103.85,
-  hours: "08:00–22:00",
-  status: "RUNNING",
-};
-
-describe("loadReturnPoints — an unloadable snapshot is an honest empty result", () => {
-  beforeEach(() => {
-    idb.get.mockReset().mockResolvedValue(undefined);
-    idb.set.mockReset().mockResolvedValue(undefined);
+describe("parseSnapshot — the snapshot keeps its own capture date", () => {
+  it("reports scrapedAt as dataAsOf, never the current time", () => {
+    const parsed = parseSnapshot(snapshotDoc);
+    expect(parsed.dataAsOf).toBe(SCRAPED_AT);
+    expect(parsed.dataAsOf).not.toBe(new Date().toISOString());
+    expect(new Date(parsed.dataAsOf).getTime()).toBeLessThan(Date.parse("2026-09-01T00:00:00Z"));
+    expect(parsed.points.length).toBe(snapshotDoc.count);
   });
 
+  it("keeps the raw status on every machine", () => {
+    const { points } = parseSnapshot(snapshotDoc);
+    // The snapshot stores one status lower-case ("offline"); statusKey() upper-cases it.
+    const statuses = new Set(points.map((p) => String(p.status).toUpperCase()));
+    expect(statuses).toEqual(new Set(["RUNNING", "FULL", "ERROR", "OFFLINE", "MAINTENANCE", "UNKNOWN"]));
+    expect(points.every((p) => p.isOperational === (p.status === "RUNNING"))).toBe(true);
+  });
+
+  it("keeps both UNKNOWN machines from the bundled snapshot", () => {
+    const { points } = parseSnapshot(snapshotDoc);
+    const unknown = points.filter((p) => p.status === "UNKNOWN");
+    expect(unknown.map((p) => p.id).sort()).toEqual(["3067", "3069"]);
+    expect(unknown.map((p) => p.name).sort()).toEqual([
+      "Lasalle College of the Arts",
+      "Nanyang Academy of Fine Arts",
+    ]);
+  });
+
+  it("rejects a snapshot without a valid scrapedAt, without locations, or with a wrong count", () => {
+    const two = { ...snapshotDoc, locations: snapshotDoc.locations.slice(0, 2), count: 2 };
+    expect(parseSnapshot(two).dataAsOf).toBe(SCRAPED_AT);
+    expect(() => parseSnapshot({ ...two, scrapedAt: "" })).toThrow(/scrapedAt/);
+    expect(() => parseSnapshot({ ...two, scrapedAt: "yesterday" })).toThrow(/scrapedAt/);
+    expect(() => parseSnapshot({ ...two, locations: [] })).toThrow(/no locations/);
+    expect(() => parseSnapshot({ ...two, count: 3 })).toThrow(/count/);
+    expect(() => parseSnapshot(null)).toThrow(/scrapedAt/);
+  });
+});
+
+describe("loadReturnPoints — snapshot-only, no upstream request", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("returns source none with no points when the snapshot 404s (no sample machines)", async () => {
-    stubSnapshot(() => jsonResponse({}, 404));
+  it("requests only the same-origin snapshot and reports its scrapedAt", async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => snapshotDoc }));
+    vi.stubGlobal("fetch", fetchMock);
+
     const cache = await loadReturnPoints();
-    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
-    expect(cache.points).toEqual([]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(RVM_SNAPSHOT_URL);
+    expect(fetchMock.mock.calls.map((c) => String(c[0])).join(" ")).not.toMatch(/bts\.bcrs\.sg|returnright\.sg/);
+    expect(cache.source).toBe("snapshot");
+    expect(cache.stale).toBe(true);
+    expect(cache.lastSynced).toBe(SCRAPED_AT);
+    expect(cache.dataAsOf).toBe(SCRAPED_AT);
+    expect(cache.points.length).toBe(snapshotDoc.count);
+  });
+});
+
+describe("loadReturnPoints — an unloadable snapshot is an honest empty result", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const NONE = { points: [], source: "none", stale: true, lastSynced: null, dataAsOf: null };
+
+  it("returns source none with no points when the snapshot 404s (no sample machines)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
     expect(JSON.stringify(cache)).not.toMatch(/rvm-00|NTUC|Giant|Sheng Siong|Cheers|Cold Storage/);
-    expect(idb.set).not.toHaveBeenCalled();
   });
 
   it("returns source none when fetching the snapshot throws (offline)", async () => {
-    stubSnapshot(() => {
-      throw new Error("network down");
-    });
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
     const cache = await loadReturnPoints();
-    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+    expect(cache).toEqual(NONE);
   });
 
   it("treats a 200 snapshot with an empty locations array as a failure, not 0 machines", async () => {
-    stubSnapshot(() => jsonResponse({ locations: [] }));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, count: 0, locations: [] }) })));
     const cache = await loadReturnPoints();
-    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+    expect(cache).toEqual(NONE);
   });
 
   it("treats a 200 snapshot with no locations array as a failure", async () => {
-    stubSnapshot(() => jsonResponse({ count: 0 }));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ count: 0 }) })));
     const cache = await loadReturnPoints();
-    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+    expect(cache).toEqual(NONE);
   });
 
   it("treats a 200 snapshot whose locations is not an array as a failure", async () => {
-    stubSnapshot(() => jsonResponse({ locations: "nope" }));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, locations: "nope" }) })));
     const cache = await loadReturnPoints();
-    expect(cache).toEqual({ points: [], source: "none", stale: true, lastSynced: null });
+    expect(cache).toEqual(NONE);
   });
 
-  it("still uses a valid snapshot as the stale offline fallback", async () => {
-    stubSnapshot(() => jsonResponse({ locations: [SNAPSHOT_ROW] }));
+  it("treats a snapshot without scrapedAt as a failure (the UI cannot state its age)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ count: 1, locations: [{ id: 42, name: "Real Machine", lat: 1.35, lng: 103.85, status: "RUNNING" }] }) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("still uses a valid snapshot and carries its scrapedAt", async () => {
+    const row = { id: 42, name: "Real Machine", address: "1 Real Street", postalCode: "123456", lat: 1.35, lng: 103.85, hours: "08:00–22:00", status: "RUNNING" };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, count: 1, locations: [row] }) })));
     const cache = await loadReturnPoints();
     expect(cache.source).toBe("snapshot");
     expect(cache.stale).toBe(true);
+    expect(cache.lastSynced).toBe(SCRAPED_AT);
+    expect(cache.dataAsOf).toBe(SCRAPED_AT);
     expect(cache.points).toHaveLength(1);
     expect(cache.points[0].id).toBe("42");
     expect(cache.points[0].status).toBe("RUNNING");
     expect(cache.points[0].capacityPercent).toBeNull();
+  });
+});
+
+describe("statusKey — UNKNOWN never renders as Online", () => {
+  it("maps each snapshot status to its own badge key", () => {
+    expect(statusKey("RUNNING")).toBe("statusOnline");
+    expect(statusKey("FULL")).toBe("statusFull");
+    expect(statusKey("ERROR")).toBe("statusError");
+    expect(statusKey("OFFLINE")).toBe("statusOffline");
+    expect(statusKey("MAINTENANCE")).toBe("statusMaintenance");
+    expect(statusKey("UNKNOWN")).toBe("statusUnknown");
+    expect(statusKey(" unknown ")).toBe("statusUnknown");
+    expect(statusKey("offline")).toBe("statusOffline");
+  });
+
+  it("falls back to statusUnknown for blank or unrecognised statuses, never statusOnline", () => {
+    expect(statusKey("")).toBe("statusUnknown");
+    expect(statusKey(undefined)).toBe("statusUnknown");
+    expect(statusKey("SOMETHING_NEW")).toBe("statusUnknown");
+  });
+
+  it("maps the 2 UNKNOWN snapshot machines to statusUnknown", () => {
+    const unknown = snapshotDoc.locations.filter((l) => l.status === "UNKNOWN");
+    expect(unknown.length).toBe(2);
+    for (const machine of unknown) {
+      expect(statusKey(machine.status), machine.name).toBe("statusUnknown");
+    }
+  });
+
+  it("every status in the bundled snapshot has a non-empty badge label in all four locales", () => {
+    const statuses = new Set(snapshotDoc.locations.map((l) => String(l.status)));
+    expect(statuses.has("UNKNOWN")).toBe(true);
+    for (const status of statuses) {
+      const key = statusKey(status);
+      if (status !== "RUNNING") expect(key, status).not.toBe("statusOnline");
+      for (const [locale, dict] of Object.entries(LOCALES)) {
+        const nearby = dict.nearby as Record<string, string>;
+        expect(typeof nearby[key], `${locale} nearby.${key}`).toBe("string");
+        expect(nearby[key].trim().length, `${locale} nearby.${key}`).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe("snapshot date and age shown in the Nearby header", () => {
+  it("snapshotAgeDays counts calendar days since scrapedAt", () => {
+    expect(snapshotAgeDays(SCRAPED_AT, new Date("2027-01-01T00:00:00Z"))).toBe(123);
+    expect(snapshotAgeDays(SCRAPED_AT, new Date("2027-01-01T12:00:00Z"))).toBe(123);
+    expect(snapshotAgeDays(SCRAPED_AT, new Date("2026-09-01T00:00:00Z"))).toBe(1);
+    expect(snapshotAgeDays(SCRAPED_AT, new Date("2026-08-31T23:59:59Z"))).toBe(0);
+    expect(snapshotAgeDays(SCRAPED_AT, new Date("2026-08-01T00:00:00Z"))).toBe(0);
+    expect(snapshotAgeDays("not-a-date", new Date("2027-01-01T00:00:00Z"))).toBeNull();
+  });
+
+  it("formatSnapshotDate renders the capture date, not today", () => {
+    expect(formatSnapshotDate(SCRAPED_AT, "en")).toBe("31 Aug 2026");
+    expect(formatSnapshotDate(SCRAPED_AT, "zh")).toContain("2026");
+    expect(formatSnapshotDate(SCRAPED_AT, "ms")).toContain("2026");
+    expect(formatSnapshotDate(SCRAPED_AT, "ta")).toContain("2026");
+    expect(formatSnapshotDate(SCRAPED_AT, "en")).not.toBe(formatSnapshotDate(new Date().toISOString(), "en"));
+    expect(formatSnapshotDate("", "en")).toBe("");
+  });
+
+  it("the old /rvm-locations.json really is the 31 Aug 2026 snapshot", () => {
+    expect(snapshotDoc.scrapedAt).toBe(SCRAPED_AT);
+    expect(snapshotDoc.count).toBe(snapshotDoc.locations.length);
+    expect(snapshotDoc.count).toBeGreaterThanOrEqual(1000);
   });
 });

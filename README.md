@@ -45,10 +45,16 @@ finds the nearest RVM to return it.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by
-  distance or postal code. Works offline with cached data.
+  distance or postal code. The list works offline from a bundled snapshot
+  (`/rvm-locations.json`, captured 31 Aug 2026) — the app makes no live
+  return-point request, and the list header shows the snapshot's capture date
+  and age. The map tiles are fetched live from CARTO.
 - **Redemption guidance** — how to use DBS PayLah! QR or EZ-Link at the machine.
-- **Full privacy** — no account, no cookies, no data uploaded. Delete all local
-  data with one tap.
+- **Privacy-first** — no account, no cookies, no data uploaded. Scans, photos
+  and local data stay on your device; what does leave it is disclosed in
+  `docs/PRIVACY.md`: opt-in shared reports, the MobileNet model download from
+  Google when the scan screen opens, and CARTO map tiles for the Nearby map.
+  Delete all local data with one tap.
 
 ## What Identify (experimental) can and cannot recognise
 
@@ -140,7 +146,9 @@ npm run check:live -- https://your-preview.vercel.app
 codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
 asset still answers `200 text/html`; this script fails if any asset (app icons,
 favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
-`index.html`) does not come back with its real content type.
+`index.html`) does not come back with its real content type. For the
+return-point snapshot it also asserts `/rvm-locations.json` carries a valid
+`scrapedAt` timestamp and that `count === locations.length`.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
 `npm run check:classifier-map`, `npm run measure:deposit` and `npm run build`
@@ -189,6 +197,20 @@ npm run check:classifier-map
 contradicts the material of the category it maps to (so two classes with
 contradictory materials can never share a category).
 
+```bash
+# Refresh the bundled Return Right snapshot (public/rvm-locations.json)
+npm run refresh:rvm
+# Import a machine list captured from a Singapore network
+npm run refresh:rvm -- --file ~/bts-locations.json
+```
+
+`npm run refresh:rvm` is the documented refresh path for the return-point
+snapshot described in `docs/ARCHITECTURE.md` → "Return-point snapshot". With no
+arguments it probes the BCRS BTS endpoint; from CT100 that is HTTP 403, so the
+script exits 1 and tells you to import a `--file` export captured on a Singapore
+network instead (it accepts the API response, an existing snapshot, or a plain
+array, and rejects invalid rows, duplicate ids or fewer than 1000 machines).
+
 ### Capacitor (Android/iOS)
 
 ```bash
@@ -223,7 +245,7 @@ src/
 │   │   ├── import.ts        # User-loaded registry file (Settings import)
 │   │   └── types.ts
 │   ├── return-points/
-│   │   ├── service.ts       # API fetch, geolocation, sorting
+│   │   ├── service.ts       # Snapshot load, status/date helpers, sorting
 │   │   └── types.ts
 │   └── storage/
 │       └── local.ts         # IndexedDB persistence layer
@@ -247,6 +269,7 @@ src/
 
 public/
 ├── bcrs-products.json        # Empty seed registry (barcode confirmation needs a loaded registry)
+├── rvm-locations.json        # Bundled Return Right snapshot (captured 2026-08-31T17:57:33Z)
 ├── manifest.json             # PWA manifest
 └── icons/                    # App icons (192, 512, maskable)
 
@@ -266,7 +289,14 @@ docs/
 This app is designed for privacy by default:
 
 - Barcode decoding happens entirely on your device.
-- No barcode, photo, or location data is ever sent to a server.
+- No barcode or photo is ever sent to a server. Your location is not sent to
+  our server; when you grant location permission the map centres on you, so
+  the CARTO tile requests for that area go to CARTO (see `docs/PRIVACY.md`).
+- Third-party requests: the MobileNet v2 model files are fetched once from
+  `storage.googleapis.com` (Google) when the scan screen opens, and the Nearby
+  map fetches raster tiles from `basemaps.cartocdn.com` (CARTO). Both carry
+  your IP address and are listed in `docs/PRIVACY.md` and the in-app privacy
+  notice.
 - The eligibility database is synced as a bulk file once per day — individual
   scans are never transmitted. A registry you load from a file (Settings → Load
   product registry) is read on-device, stored only on your device and never
@@ -275,7 +305,7 @@ This app is designed for privacy by default:
   public community board is opt-in (Settings → Share reports, off by default)
   and needs a confirmation tap for each report; shared reports are anonymous
   (machine ID, issue type, optional text up to 200 chars) and expire after
-  7 days. Nothing is uploaded silently.
+  7 days. Nothing you write is uploaded silently.
 - No accounts, cookies, analytics, or ad SDKs.
 - Full details in `docs/PRIVACY.md` and the in-app Settings → Privacy Notice.
 

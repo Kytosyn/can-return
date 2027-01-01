@@ -146,6 +146,14 @@ async function main() {
       if (locations.length < MIN_RVM_LOCATIONS) {
         return `locations.length is ${locations.length}, expected >= ${MIN_RVM_LOCATIONS}`;
       }
+      // The Nearby header shows this capture date; without it the UI cannot
+      // say how old the snapshot is.
+      if (typeof data.scrapedAt !== 'string' || !data.scrapedAt || Number.isNaN(Date.parse(data.scrapedAt))) {
+        return `scrapedAt is missing or not an ISO timestamp (got ${JSON.stringify(data.scrapedAt)})`;
+      }
+      if (data.count !== locations.length) {
+        return `count is ${JSON.stringify(data.count)} but locations.length is ${locations.length}`;
+      }
       return null;
     },
   });

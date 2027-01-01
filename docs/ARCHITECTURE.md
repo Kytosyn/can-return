@@ -23,8 +23,8 @@ native wrappers for the app stores.
 | **State** | Zustand | 1.1 KB, no boilerplate, hooks-based. Works outside React for service-worker or Capacitor bridge scenarios. |
 | **Persistence** | idb-keyval (IndexedDB) | Simple key-value wrapper over IndexedDB. Works in all modern browsers and Capacitor webviews. No server dependency. |
 | **Barcode scanning** | BarcodeDetector API + barcode-detector polyfill (zxing-wasm) | Native API where available (Chrome 83+), WASM polyfill elsewhere. Fully client-side — images never leave the device. |
-| **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~8 MB model, cached after first load, code-split from main bundle. |
-| **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — nothing is loaded from a CDN at runtime. |
+| **Image classification** | TensorFlow.js + MobileNet v2 (experimental) | On-device container guess from real pretrained MobileNet v2 weights trained on ImageNet-1k (`@tensorflow-models/mobilenet`, Apache-2.0). ImageNet class labels are mapped to packaging categories via a small documented heuristic map; the result is labelled experimental and **never** changes an eligibility verdict. No random/placeholder reference embeddings are shipped. ~14 MB model, downloaded once from `storage.googleapis.com` and cached by the service worker, code-split from main bundle. |
+| **Maps** | Leaflet (direct, no react-leaflet) + CARTO `dark_all` raster tiles | Keyless: no API key, no account, no env vars, no Mapbox GL JS. Drag-zoom raster map with status-coloured divIcon markers and popups. Leaflet's marker images are imported through Vite so they ship as local hashed assets — only the map tiles themselves are fetched at runtime, from `https://{s}.basemaps.cartocdn.com` (see Privacy). |
 | **Mobile wrapper** | Capacitor 6 | Wraps the same PWA build in a native shell. Provides access to native camera, geolocation, and push notifications. Single codebase for Android + iOS. |
 | **PWA** | vite-plugin-pwa (Workbox) | Automatic service worker generation, offline caching, install prompt support. |
 
@@ -66,14 +66,14 @@ native wrappers for the app stores.
 │          │  │  (client-side matching)  │   │              │
 │          │  └──────────────────────────┘   │              │
 │          │  ┌──────────────────────────┐   │              │
-│          │  │  Return Points Service   │   │              │
-│          │  │  (API + local cache)     │   │              │
+│          │  │  Return Point Snapshot   │   │              │
+│          │  │  (bundled, no live API)  │   │              │
 │          │  └──────────────────────────┘   │              │
 │          │  ┌──────────────────────────┐   │              │
 │          │  │  Local Storage (IDB)     │   │              │
 │          │  │  - Eligibility DB        │   │              │
 │          │  │  - Scan history          │   │              │
-│          │  │  - Return points cache   │   │              │
+│          │  │  - Snapshot (no cache)   │   │              │
 │          │  └──────────────────────────┘   │              │
 │          └─────────────────────────────────┘              │
 └──────────────────────────────────────────────────────────┘
@@ -85,7 +85,7 @@ native wrappers for the app stores.
                │  (lightweight)     │
                │                    │
                │  - Eligibility DB  │
-               │  - Return points   │
+               │  - Registry only   │
                │  (read-only JSON)  │
                └────────────────────┘
 ```
@@ -101,8 +101,10 @@ to get a rough packaging-type guess. Eligibility is never derived from it.
 
 1. User opens the "Identify (experimental)" tab and either captures a photo or
    uploads one.
-2. TensorFlow.js loads MobileNet v2 (~8 MB, cached after first load) with its
-   pretrained ImageNet-1k weights (`@tensorflow-models/mobilenet`, Apache-2.0).
+2. TensorFlow.js loads MobileNet v2 (~14 MB, downloaded from Google's public
+   `tfjs-models` bucket at `storage.googleapis.com` and cached by the service
+   worker after the first load) with its pretrained ImageNet-1k weights
+   (`@tensorflow-models/mobilenet`, Apache-2.0).
 3. `mobilenet.classify(image, 10)` returns the real top-10 ImageNet labels and
    softmax probabilities. A documented heuristic map
    (`IMAGENET_CLASS_TO_CATEGORY` in `src/lib/classifier/packaging-classifier.ts`)
@@ -133,8 +135,13 @@ a future reference-embedding dataset, which must ship as a JSON asset with a
 documented, licensed image source before real similarity matching is enabled.
 
 **Privacy:** The model and all inference run entirely on-device. The image
-never leaves the browser. The MobileNet model weights are downloaded once from
-a CDN and cached by the service worker.
+never leaves the browser. The MobileNet model weights are fetched once from
+Google's public `tfjs-models` bucket (`storage.googleapis.com`) when the scan
+screen opens — a third-party request to Google that carries the user's IP
+address, made without opt-in — and are cached by the service worker
+(`CacheFirst`, cache `mobilenet-model`), so later visits do not re-fetch them.
+This request is disclosed in `docs/PRIVACY.md` and in the in-app privacy
+notice.
 
 **Limitations:** This is an experimental ImageNet-landmark guess, not a
 material classifier and not a product identifier. Only the top-1 label at
@@ -241,12 +248,93 @@ remains the empty seed.
 
 ### Return Point Lookup
 
+Return-point data is **snapshot-only**: the app makes no live request to any
+upstream machine API.
+
 1. User taps "Use my location" → just-in-time permission prompt with
    plain-language explanation.
-2. If granted, coordinates are used to sort return points by distance.
+2. If granted, coordinates are used on-device to sort the bundled snapshot's
+   points by distance and to centre the map on the user's position at zoom 14.
 3. If denied, user can enter a 6-digit Singapore postal code instead.
-4. Return point data is fetched from the API once per day and cached in
-   IndexedDB. If offline, stale data is used.
+4. `loadReturnPoints()` reads the same-origin bundled snapshot
+   `public/rvm-locations.json`; `parseSnapshot()` validates `scrapedAt`,
+   `locations[]` and `count`. `lastSynced` and `dataAsOf` are the file's
+   `scrapedAt` — never "now". The list header shows that capture date and its
+   age ("Data from 31 Aug 2026 · N days old") and an amber banner says the
+   list is a bundled snapshot whose machine statuses may have changed.
+5. Each machine status maps through `statusKey()`: RUNNING / FULL / ERROR /
+   OFFLINE / MAINTENANCE / UNKNOWN have their own badge; UNKNOWN (and any
+   unrecognised value) renders "Unknown", never the green "Online" badge.
+6. If the snapshot itself cannot be read (non-ok response, network error, or a
+   payload without a valid `scrapedAt` / non-empty `locations[]` / matching
+   `count`), the result is `{ points: [], source: "none", stale: true,
+   lastSynced: null, dataAsOf: null }`: the list is empty and the page shows
+   `nearby.loadFailed` with a "Try again" button (`nearby.retry`) rather than
+   placeholder machines.
+
+### Return-point snapshot
+
+`public/rvm-locations.json` ships with the build and is the only return-point
+data source:
+
+```json
+{
+  "scrapedAt": "2026-08-31T17:57:33Z",
+  "count": 1287,
+  "locations": [
+    {
+      "id": 2406,
+      "name": "FairPrice Bukit Panjang Plaza",
+      "address": "No.1 Jelebu Rd, …, 677743",
+      "postalCode": "677743",
+      "lat": 1.38133,
+      "lng": 103.7643,
+      "status": "RUNNING",
+      "hours": "Mon - Sun:  08:00 AM - 11:00 PM",
+      "supplier": "SGRECYCLE001",
+      "color": "Red"
+    }
+  ]
+}
+```
+
+- The bundled snapshot was captured 2026-08-31T17:57:33Z: 1287 machines —
+  RUNNING 1136, FULL 108, OFFLINE 21, ERROR 18, MAINTENANCE 2, UNKNOWN 2.
+- **Why snapshot-only:** the upstream BCRS BTS endpoint
+  (`https://bts.bcrs.sg/api/v1/locations`, the unofficial endpoint behind
+  returnright.sg) answered HTTP 403 (Azure Application Gateway) on every path
+  from both egress points available on 2026-12-31 (CT100 and the Hermes
+  web-extract egress). The app therefore makes no live request and the service
+  worker has no runtime route for that host. See decision 2 in
+  `docs/ROADMAP.md`. Revisit only if a working source is verified from a
+  Singapore network.
+- **Refresh procedure** (`scripts/refresh-rvm-snapshot.mjs`, wired as
+  `npm run refresh:rvm`):
+  1. Try the upstream directly: `node scripts/refresh-rvm-snapshot.mjs`. From
+     CT100 this exits 1 with `upstream returned HTTP 403`, which is expected
+     until a reachable source exists.
+  2. Otherwise capture the machine list from a Singapore network (a browser or
+     device on a Singapore connection — e.g. save the BTS API response JSON)
+     and import it:
+     `node scripts/refresh-rvm-snapshot.mjs --file ~/bts-locations.json`.
+     `--scraped-at <ISO>` sets the capture time (default: the file's own
+     `scrapedAt`, else now); `--out <path>` sets the output file; `--dry-run`
+     validates and prints the summary without writing.
+  3. The script accepts `{data:[…]}` (API response), `{scrapedAt,count,locations}`
+     (an existing snapshot) or a plain array; normalises each machine to the
+     snapshot schema; rejects missing/invalid id, name, lat, lng or status,
+     duplicate ids and fewer than 1000 locations (`--min`); writes minified
+     JSON with `scrapedAt`, `count` and `locations`; and prints the status
+     histogram.
+  4. Commit the refreshed file, then run `npm run build`, `npm test` and
+     `npm run check:live`. The live check asserts `scrapedAt` is a valid ISO
+     timestamp and `count === locations.length`.
+7. The map is drawn with Leaflet raster tiles from
+   `https://{s}.basemaps.cartocdn.com` (CARTO, © OpenStreetMap contributors).
+   Tile requests carry the request IP and the tile coordinates of the
+   displayed viewport; when the map is centred on the user's coordinates
+   (step 2) those tile coordinates reflect the user's neighbourhood (see
+   Privacy). Tiles are not cached for offline use.
 
 ## Data Models
 
@@ -286,6 +374,7 @@ interface ReturnPoint {
   type: "rvm" | "collection_point";
   isOperational: boolean;
   capacityPercent: number | null;  // 0–100, null if unknown
+  status?: string;  // snapshot status: RUNNING, FULL, ERROR, OFFLINE, MAINTENANCE, UNKNOWN
 }
 ```
 
@@ -305,16 +394,27 @@ interface ScanRecord {
 **Why this approach:**
 
 1. **Privacy:** Barcodes and camera images never leave the device for
-   eligibility checks. The only network requests are bulk dataset syncs
-   (once per day) and return-point fetching — both are read-only and carry
-   no user-identifying data.
+   eligibility checks. Network requests are: the daily bulk eligibility-dataset
+   sync and return-point/report fetches (read-only, no user-identifying data);
+   the MobileNet model files from `storage.googleapis.com` when the scan screen
+   opens (third-party request to Google, carrying the request IP, cached by the
+   service worker after the first download); and CARTO raster map tiles for
+   the Nearby map (third-party request to `basemaps.cartocdn.com`, carrying the
+   request IP and the displayed tile coordinates — which reflect the user's
+   area when the map is centred on their location). Both third-party requests
+   are disclosed in `docs/PRIVACY.md` and the in-app privacy notice.
 
 2. **Speed:** Client-side matching is instant. No network round-trip per
    scan means the result appears in <50 ms, even on slow mobile connections.
 
-3. **Reliability:** The app works fully offline after the first sync.
-   Singapore MRT tunnels and areas with poor coverage won't break the
-   experience.
+3. **Reliability:** Barcode checks work fully offline after the first sync
+   (the eligibility database is cached on-device). The container classifier
+   works offline after its model has been downloaded once (service-worker
+   cached). The Nearby list is read from the bundled snapshot in the app and
+   works offline, but the map
+   needs a network connection because CARTO tiles are fetched live. Singapore
+   MRT tunnels therefore don't break barcode checks or the list, but do blank
+   the map tiles.
 
 4. **Low friction:** No account, no login, no cookies. Privacy-focused
    users can open the PWA URL, scan a barcode, and close the tab with zero
