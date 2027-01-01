@@ -177,6 +177,13 @@ on the container), and we do not invent barcodes, so:
   becomes the active registry immediately, so scans answer against it. On
   failure **nothing changes** — the file is not saved and the previous registry
   stays active.
+- **Delete Local Data** (Settings) — `clearAllData()` empties every `bcrs:`
+  IndexedDB key, then `resetEligibility()` puts the store back to the bundled
+  seed (`eligibilityDb`, `registryStatus: null`, `dbReady: false`, `lastScan`
+  cleared). A store epoch counter voids any scan that was in flight, so it
+  cannot repopulate `lastScan` or write history after the wipe. Memory and
+  storage therefore agree immediately: the eligibility card shows "no registry
+  installed" and scans answer `uncertain / no_registry` without a reload.
 
 Refusal rules for an imported file, surfaced in Settings as the reason:
 
@@ -201,9 +208,11 @@ shown in Settings; `RegistryStatus.origin` is `"import"` for a loaded file.
 3-entry fixture with synthetic test-only GTINs: PET 500 ml and aluminium 330 ml
 → `eligible`, glass 500 ml → `not_eligible / excluded_material`, EAN-13 / UPC-A /
 GTIN-14 forms of the same GTIN all resolve, every refusal above leaves the
-installed registry untouched, and a sync that fetches the empty seed keeps a
-loaded registry (origin `cache`, verdicts unchanged). `public/bcrs-products.json`
-remains the empty seed.
+installed registry untouched, a sync that fetches the empty seed keeps a
+loaded registry (origin `cache`, verdicts unchanged), and a Delete Local Data
+round trip (import → `clearAllData()` → `resetEligibility()`) asserts
+`eligibilityDb.entries === 0` and `checkEligibility(PET)` →
+`uncertain / no_registry`. `public/bcrs-products.json` remains the empty seed.
 
 ### Return Point Lookup
 

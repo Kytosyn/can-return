@@ -25,6 +25,7 @@ export function SettingsPage() {
   const registrySyncing = useAppStore((s) => s.registrySyncing);
   const refreshRegistry = useAppStore((s) => s.refreshRegistry);
   const importRegistryFile = useAppStore((s) => s.importRegistryFile);
+  const resetEligibility = useAppStore((s) => s.resetEligibility);
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const locale = i18n.language === "zh" ? "zh-CN" : i18n.language === "ms" ? "ms-MY" : i18n.language === "ta" ? "ta-IN" : "en-SG";
@@ -96,6 +97,11 @@ export function SettingsPage() {
   const handleDelete = async () => {
     if (!confirming) { setConfirming(true); return; }
     await clearAllData();
+    // Storage is empty now, so drop the loaded registry from memory too: the
+    // eligibility card goes back to "no registry installed" and scans stop
+    // answering from the deleted registry without a reload.
+    resetEligibility();
+    setImportNote(null); // the import message described the registry just deleted
     setShareReports(false); // Delete Local Data also clears the opt-in flag
     setDeleted(true);
     setConfirming(false);
