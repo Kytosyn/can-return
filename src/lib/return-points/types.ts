@@ -13,21 +13,27 @@ export interface ReturnPoint {
   isOperational: boolean;
   /** 0–100 capacity remaining, null if unknown */
   capacityPercent: number | null;
-  /** Raw status from API: RUNNING, FULL, ERROR, OFFLINE, MAINTENANCE */
+  /** Raw status from the snapshot: RUNNING, FULL, ERROR, OFFLINE, MAINTENANCE, UNKNOWN */
   status?: string;
 }
 
 export interface ReturnPointsCache {
-  /** ISO timestamp of the data, or null when no data could be loaded */
+  /**
+   * The bundled snapshot's `scrapedAt` timestamp (ISO 8601), or null when the
+   * snapshot could not be loaded. This is the date the data was captured — it
+   * is never "now", because the app makes no live return-point requests.
+   */
   lastSynced: string | null;
+  /** Alias of `lastSynced`: the moment the bundled snapshot was captured. */
+  dataAsOf: string | null;
   points: ReturnPoint[];
-  /** Where this copy came from: live API, on-device cache, bundled snapshot, or none */
-  source?: ReturnPointsSource;
-  /** True when the live upstream could not be reached — data may be stale */
-  stale?: boolean;
+  /** Where this copy came from: the bundled snapshot, or none (load failed) */
+  source: ReturnPointsSource;
+  /** True whenever the data is a bundled snapshot that may lag machine status */
+  stale: boolean;
 }
 
-export type ReturnPointsSource = "network" | "cache" | "snapshot" | "none";
+export type ReturnPointsSource = "snapshot" | "none";
 
 export interface GeoPosition {
   latitude: number;
