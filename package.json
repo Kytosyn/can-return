@@ -12,6 +12,7 @@
     "bench:deposit": "node scripts/bench-deposit-mark.mjs",
     "check:reports-api": "node scripts/check-reports-api.mjs",
     "check:registry": "node scripts/check-registry-import.mjs",
+    "check:classifier-map": "node scripts/check-classifier-map.mjs",
     "refresh:rvm": "node scripts/refresh-rvm-snapshot.mjs",
     "cap:sync": "cap sync",
     "cap:android": "cap open android",

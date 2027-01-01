@@ -1,11 +1,15 @@
-import { put, head } from "@vercel/blob";
+import { put, head, get, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "node:crypto";
 
 /**
- * Public RVM reports API using Vercel Blob.
+ * RVM reports API using Vercel Blob.
  *
- * Stores all reports as a single JSON file in Blob storage.
+ * Stores all reports as a single JSON file in Blob storage, written with
+ * PRIVATE access and read only through authenticated `get()` calls from this
+ * function. The blob store is configured as private, so a public `put` (or a
+ * bare unauthenticated `fetch` of the blob URL) fails; reports are exposed
+ * to the app only via `GET /api/reports`, never by blob URL.
  * Free tier: 500MB storage, 10GB bandwidth/month.
  *
  * Privacy: reports are anonymous. The API does not store user IDs, IP
@@ -21,9 +25,29 @@ import { randomUUID } from "node:crypto";
  *  - Simple in-memory per-IP rate limit (RATE_LIMIT_MAX posts per window).
  *  - `description` is trimmed and capped at 200 characters; `rvmId` at 64.
  *  - Reports are pruned after 7 days (on read) and capped at MAX_REPORTS.
+ *  - Reads use the authenticated SDK `get()` with private access and
+ *    `useCache: false`, so every read is fresh from origin storage.
+ *  - Writes send `allowOverwrite: true`: the board is overwritten in place by
+ *    design, and @vercel/blob 2.9 rejects overwriting an existing path
+ *    without it.
+ *
+ * Concurrency (see docs/API.md): this file is one JSON array, so a POST is a
+ * read-modify-write with no cross-request transaction. Without a database this
+ * REDUCES, but CANNOT ELIMINATE, concurrent loss:
+ *  - When `head` returns an ETag (Vercel Blob does), `put` carries `ifMatch`,
+ *    so a write that raced another writer is rejected with
+ *    BlobPreconditionFailedError instead of silently overwriting it.
+ *  - After every `put` (conditional or not) `appendReport` re-reads the file
+ *    and requires the new report id AND the id that was newest before the
+ *    write to both be present. If either vanished it re-reads, merges every
+ *    vanished id back in, and retries — at most 3 attempts with a short jitter.
+ *  - A burst of simultaneous submissions can still exhaust those 3 attempts
+ *    or lose the very first write (there is no ETag before the file exists),
+ *    and a store that ignores `ifMatch` degrades to last-write-wins.
+ * Only a real database (or one blob per report) removes the residual risk.
  */
 
-interface RvmReport {
+export interface RvmReport {
   id: string;
   rvmId: string;
   issue: string;
@@ -38,8 +62,113 @@ const MAX_DESCRIPTION_LEN = 200;
 const MAX_RVM_ID_LEN = 64;
 const VALID_ISSUES = ["full", "broken", "offline", "damaged", "slow", "other"];
 
-// Simple per-IP rate limit. Module scope → survives on a warm lambda only,
-// which is enough to blunt bulk spam without any persistent state.
+// ---------------------------------------------------------------------------
+// Blob store seam
+// ---------------------------------------------------------------------------
+
+/** Subset of @vercel/blob `head()` the API relies on. `etag` enables conditional writes. */
+export interface BlobHead {
+  url: string;
+  etag?: string;
+}
+
+export interface BlobReadResponse {
+  ok: boolean;
+  status?: number;
+  text(): Promise<string>;
+}
+
+export type BlobAccess = "public" | "private";
+
+/**
+ * The report store is private: blobs are written with private access and read
+ * through the authenticated SDK `get()` — never a bare public URL fetch.
+ * `BLOB_ACCESS` is applied to every put and read.
+ */
+export const BLOB_ACCESS: BlobAccess = "private";
+
+export interface BlobPutOptions {
+  access: BlobAccess;
+  contentType: string;
+  addRandomSuffix: false;
+  /** The report board is overwritten in place by design; @vercel/blob 2.9+ refuses to overwrite a path unless this is true. */
+  allowOverwrite?: boolean;
+  /** Conditional overwrite: only write if the blob's current ETag matches. */
+  ifMatch?: string;
+}
+
+export interface BlobReadOptions {
+  access: BlobAccess;
+  /** Bypass CDN caching and read the latest bytes from origin storage. */
+  useCache?: boolean;
+}
+
+/** The Blob primitives the reports API needs. Injectable for tests. */
+export interface ReportStore {
+  head(path: string): Promise<BlobHead | null>;
+  /** Authenticated read (SDK `get`) of a blob URL or pathname. Returns null when the blob does not exist. */
+  get(urlOrPathname: string, options: BlobReadOptions): Promise<BlobReadResponse | null>;
+  put(path: string, body: string, options: BlobPutOptions): Promise<unknown>;
+}
+
+function isBlobNotFound(err: unknown): boolean {
+  return err instanceof BlobNotFoundError || /not_found|does not exist/i.test(String((err as Error)?.message ?? err));
+}
+
+function isPreconditionFailed(err: unknown): boolean {
+  return (
+    err instanceof BlobPreconditionFailedError ||
+    /precondition failed|etag mismatch|precondition_failed/i.test(String((err as Error)?.message ?? err))
+  );
+}
+
+/**
+ * True only when the error says the conditional (`ifMatch`) part of the write
+ * itself was rejected as unsupported — e.g. an older Blob API or an emulator
+ * without conditional overwrite. Every other failure (access, auth, quota,
+ * 5xx, network) must fail the request: blindly retrying it as an unconditional
+ * put could clobber a concurrent writer and hides the real cause behind a
+ * second, equally failing write.
+ */
+function isConditionalUnsupported(err: unknown): boolean {
+  const msg = String((err as Error)?.message ?? err);
+  return (
+    /if[-_ ]?match|conditional[-_ ]?(write|overwrite|put)/i.test(msg) &&
+    /not supported|unsupported|unknown|unrecognized|unexpected|invalid|bad request/i.test(msg)
+  );
+}
+
+/** Production store: @vercel/blob head/get/put, all authenticated (private). Exported for tests. */
+export const blobStore: ReportStore = {
+  head: async (path) => {
+    try {
+      const blob = await head(path);
+      return { url: blob.url, etag: blob.etag };
+    } catch (err) {
+      // A missing file is a legitimate empty state; any other error must not be
+      // mistaken for "no reports" (that would let a write wipe the file).
+      if (isBlobNotFound(err)) return null;
+      throw err;
+    }
+  },
+  get: async (urlOrPathname, options) => {
+    // Private blobs cannot be fetched by URL; get() sends the auth header and
+    // useCache: false appends ?cache=0 so a read right after a put is fresh.
+    const result = await get(urlOrPathname, { access: options.access, useCache: options.useCache ?? false });
+    if (!result) return null;
+    if (result.statusCode !== 200) return { ok: false, status: result.statusCode, text: async () => "" };
+    const body = await new Response(result.stream).text();
+    return { ok: true, status: 200, text: async () => body };
+  },
+  put: (path, body, options) => put(path, body, options),
+};
+
+// ---------------------------------------------------------------------------
+// Read helpers
+// ---------------------------------------------------------------------------
+
+/** Simple per-IP rate limit. Module scope → survives on a warm lambda only,
+ * which is enough to blunt bulk spam without any persistent state. */
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const rateHits = new Map<string, number[]>();
@@ -106,33 +235,201 @@ function normalize(raw: unknown): RvmReport | null {
   };
 }
 
+interface ReportSnapshot {
+  reports: RvmReport[];
+  etag?: string;
+}
+
+/**
+ * Read and normalise the report file.
+ *
+ * Throws when the file exists but cannot be read or parsed, so a write can
+ * never mistake a transient read failure for an empty board and overwrite
+ * every stored report. A missing file returns an empty snapshot, not an error.
+ */
+async function readSnapshot(store: ReportStore): Promise<ReportSnapshot> {
+  const exists = await store.head(BLOB_PATH);
+  if (!exists) return { reports: [] };
+
+  const res = await store.get(exists.url, { access: BLOB_ACCESS, useCache: false });
+  if (!res || !res.ok) throw new Error(`reports blob read failed (HTTP ${res?.status ?? "unknown"})`);
+  const data = JSON.parse(await res.text()) as unknown;
+  if (!Array.isArray(data)) throw new Error("reports blob is not a JSON array");
+  return {
+    reports: data.map(normalize).filter((r): r is RvmReport => r !== null),
+    ...(exists.etag ? { etag: exists.etag } : {}),
+  };
+}
+
+/** GET path: unreadable board reads as empty (as before), never an error. */
 async function loadReports(): Promise<RvmReport[]> {
   try {
-    const exists = await head(BLOB_PATH).catch(() => null);
-    if (!exists) return [];
-
-    const res = await fetch(exists.url);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
-    return data.map(normalize).filter((r): r is RvmReport => r !== null);
+    return (await readSnapshot(blobStore)).reports;
   } catch {
     return [];
   }
 }
 
-async function saveReports(reports: RvmReport[]): Promise<void> {
-  await put(BLOB_PATH, JSON.stringify(reports), {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-  });
-}
-
-function pruneExpired(reports: RvmReport[]): RvmReport[] {
-  const cutoff = Date.now() - MAX_AGE_MS;
+function pruneExpired(reports: RvmReport[], now: number = Date.now()): RvmReport[] {
+  const cutoff = now - MAX_AGE_MS;
   return reports.filter((r) => new Date(r.createdAt).getTime() > cutoff);
 }
+
+/**
+ * Dedupe by id, newest first (createdAt desc, stable), drop reports older
+ * than 7 days, cap at MAX_REPORTS.
+ */
+function finalize(reports: RvmReport[], now: number = Date.now()): RvmReport[] {
+  const seen = new Set<string>();
+  const unique: RvmReport[] = [];
+  for (const r of reports) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    unique.push(r);
+  }
+  const fresh = pruneExpired(unique, now);
+  const time = (r: RvmReport) => {
+    const t = new Date(r.createdAt).getTime();
+    return Number.isFinite(t) ? t : -Infinity;
+  };
+  fresh.sort((a, b) => time(b) - time(a));
+  return fresh.length > MAX_REPORTS ? fresh.slice(0, MAX_REPORTS) : fresh;
+}
+
+// ---------------------------------------------------------------------------
+// Append (read-modify-write with conditional write + verify-and-retry)
+// ---------------------------------------------------------------------------
+
+export interface AppendOptions {
+  /** Maximum put attempts, including the first. Default 3. */
+  maxAttempts?: number;
+  /** Jitter in milliseconds to wait before a retry. Default 10–40 ms. */
+  jitterMs?: () => number;
+  /** Sleep implementation. Injectable so tests can drive a virtual clock. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface AppendResult {
+  /** Reports as last written / merged by this call. */
+  reports: RvmReport[];
+  /** Number of put attempts used (1..maxAttempts). */
+  attempts: number;
+  /** True when the final re-read confirmed the new report and the previous newest report both survived. */
+  verified: boolean;
+}
+
+const MAX_ATTEMPTS = 3;
+
+function defaultJitterMs(): number {
+  return 10 + Math.floor(Math.random() * 30);
+}
+
+/**
+ * Append one report to the shared Blob file.
+ *
+ * 1. Read the file (throw if it exists but cannot be read).
+ * 2. Put the file with the new report first. When the store returns an ETag,
+ *    the put is conditional (`ifMatch`), so a concurrent writer that got in
+ *    first causes a precondition failure instead of a silent overwrite.
+ * 3. Re-read and require the new report id AND the id that was newest before
+ *    this write to both be present. If not, wait a short jitter, re-read the
+ *    file, merge every id that vanished back in, and retry — at most 3
+ *    attempts.
+ *
+ * Without a database this reduces, but cannot eliminate, concurrent loss:
+ * a burst larger than the attempt budget, the first-ever write (no ETag yet)
+ * and a store that ignores `ifMatch` can still lose a report.
+ */
+export async function appendReport(
+  store: ReportStore,
+  report: RvmReport,
+  options: AppendOptions = {},
+): Promise<AppendResult> {
+  const maxAttempts = Math.max(1, Math.floor(options.maxAttempts ?? MAX_ATTEMPTS));
+  const jitterMs = options.jitterMs ?? defaultJitterMs;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const now = Date.now();
+
+  const initial = await readSnapshot(store);
+  // The report that was first (newest) before this write. Required to survive
+  // every attempt, together with our own report.
+  const anchorId = pruneExpired(initial.reports, now)[0]?.id ?? null;
+
+  let candidate = finalize([report, ...initial.reports], now);
+  let etag = initial.etag;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (attempt > 1) {
+      // Wait a short jitter, then re-read, so a retry writes against the
+      // current file and ETag rather than the state we saw before sleeping.
+      await sleep(jitterMs());
+      const fresh = await readSnapshot(store);
+      candidate = finalize([report, ...candidate, ...fresh.reports], now);
+      etag = fresh.etag;
+    }
+
+    const body = JSON.stringify(candidate);
+    let conflict = false;
+    const putOptions: BlobPutOptions = {
+      access: BLOB_ACCESS,
+      contentType: "application/json",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      ...(etag ? { ifMatch: etag } : {}),
+    };
+    try {
+      await store.put(BLOB_PATH, body, putOptions);
+    } catch (err) {
+      if (isPreconditionFailed(err)) {
+        // Another writer changed the file between our read and put. Our write
+        // definitely did not land, so there is nothing to verify — retry.
+        conflict = true;
+      } else if (etag && isConditionalUnsupported(err)) {
+        // The store rejected the conditional header itself (not a lost race):
+        // fall back to an unconditional put and let the verify pass below
+        // detect and repair any lost update.
+        console.warn("Reports API: conditional put unsupported, retrying unconditionally:", (err as Error)?.message ?? err);
+        await store.put(BLOB_PATH, body, { ...putOptions, ifMatch: undefined });
+      } else {
+        // Any other failure (access, auth, quota, 5xx, network) fails the
+        // request. An unconditional retry here would hide the real error and
+        // could clobber a concurrent writer.
+        throw err;
+      }
+    }
+
+    if (conflict) {
+      if (attempt < maxAttempts) continue;
+      return { reports: candidate, attempts: attempt, verified: false };
+    }
+
+    // Verify: re-read the file. Both the new report and the id that was newest
+    // before this write must still be present.
+    let after: ReportSnapshot | null = null;
+    try {
+      after = await readSnapshot(store);
+    } catch {
+      after = null;
+    }
+    const stored = after?.reports ?? [];
+    const hasOwn = stored.some((r) => r.id === report.id);
+    const hasAnchor = anchorId === null || stored.some((r) => r.id === anchorId);
+
+    if (hasOwn && hasAnchor) {
+      return { reports: finalize(stored, now), attempts: attempt, verified: true };
+    }
+
+    // Something else wrote over us: merge back everything we wrote plus
+    // whatever is in the file now. The next attempt re-reads before it writes.
+    candidate = finalize([report, ...candidate, ...stored], now);
+  }
+
+  return { reports: candidate, attempts: maxAttempts, verified: false };
+}
+
+// ---------------------------------------------------------------------------
+// Handler
+// ---------------------------------------------------------------------------
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -184,11 +481,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdAt: new Date().toISOString(),
       };
 
-      // Load, append, prune, save
-      const reports = pruneExpired(await loadReports());
-      reports.unshift(report);
-      if (reports.length > MAX_REPORTS) reports.length = MAX_REPORTS;
-      await saveReports(reports);
+      // Read, append, prune, conditional/verified write (see appendReport).
+      await appendReport(blobStore, report);
 
       return res.status(201).json(report);
     }

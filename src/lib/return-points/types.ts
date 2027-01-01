@@ -27,13 +27,13 @@ export interface ReturnPointsCache {
   /** Alias of `lastSynced`: the moment the bundled snapshot was captured. */
   dataAsOf: string | null;
   points: ReturnPoint[];
-  /** Where this copy came from: the bundled snapshot, or nothing (load failed) */
+  /** Where this copy came from: the bundled snapshot, or none (load failed) */
   source: ReturnPointsSource;
   /** True whenever the data is a bundled snapshot that may lag machine status */
   stale: boolean;
 }
 
-export type ReturnPointsSource = "snapshot" | "unavailable";
+export type ReturnPointsSource = "snapshot" | "none";
 
 export interface GeoPosition {
   latitude: number;

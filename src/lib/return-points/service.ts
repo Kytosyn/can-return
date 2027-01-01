@@ -143,7 +143,7 @@ export async function loadReturnPoints(): Promise<ReturnPointsCache> {
       lastSynced: null,
       dataAsOf: null,
       points: [],
-      source: "unavailable",
+      source: "none",
       stale: true,
     };
   }

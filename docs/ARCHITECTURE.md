@@ -106,14 +106,25 @@ to get a rough packaging-type guess. Eligibility is never derived from it.
 3. `mobilenet.classify(image, 10)` returns the real top-10 ImageNet labels and
    softmax probabilities. A documented heuristic map
    (`IMAGENET_CLASS_TO_CATEGORY` in `src/lib/classifier/packaging-classifier.ts`)
-   maps labels such as `pop bottle, soda bottle`, `beer bottle`, `wine bottle`,
-   `water bottle`, `milk can` and `carton` to the categories
-   `bottle/plastic`, `bottle/glass`, `can/steel` and `packet/tetrapak`.
-   ImageNet has no general "aluminium drinks can" class, so most cans cannot be
-   recognised — this is surfaced in the UI.
+   maps exactly six labels — `beer bottle`, `wine bottle`,
+   `pop bottle, soda bottle`, `water bottle`, `milk can` and `carton` — to the
+   categories `bottle/glass`, `bottle/plastic`, `can/steel` and
+   `packet/tetrapak`. `mapPredictions()` (pure, unit-tested with no model or
+   DOM) accepts the guess only when the model's **top-1** label is a mapped
+   class and its probability is at least 15%
+   (`CONFIDENT_MATCH_PROBABILITY`, an uncalibrated bar). A mapped label lower
+   in the top-10 is never a match; the top 3 mapped labels and the raw top-10
+   are still reported for transparency.
+   ImageNet-1k has no drinks-can class, so a drinks can cannot be identified;
+   `milk can` is the only can class and maps to `can/steel`. There is no
+   `can/aluminium` category (it was unreachable and has been removed).
+   `npm run check:classifier-map` fails if any `PackagingCategory` has no
+   source ImageNet class or if a class contradicts its category's material.
 4. Every result is marked **experimental** (`experimental: true`) and carries
    no BCRS eligibility field. The UI shows the ImageNet label probability and
-   the caveat "Experimental — not a BCRS verdict".
+   the caveat "Experimental — not a BCRS verdict". Probabilities are
+   pretrained ImageNet class probabilities, not calibrated container
+   probabilities.
 
 **What is not shipped yet:** labelled BCRS reference embeddings. Earlier builds
 filled reference vectors with `Math.random()`, which produced meaningless
@@ -126,8 +137,10 @@ never leaves the browser. The MobileNet model weights are downloaded once from
 a CDN and cached by the service worker.
 
 **Limitations:** This is an experimental ImageNet-landmark guess, not a
-material classifier and not a product identifier. It cannot mark a container
-eligible or ineligible. For a definitive answer, scan the barcode.
+material classifier and not a product identifier. Only the top-1 label at
+>= 15% counts, and a drinks can cannot be identified from an ImageNet label. It
+cannot mark a container eligible or ineligible. For a definitive answer, scan
+the barcode.
 
 ### Barcode Scan → Eligibility Check
 
@@ -211,8 +224,12 @@ upstream machine API.
 5. Each machine status maps through `statusKey()`: RUNNING / FULL / ERROR /
    OFFLINE / MAINTENANCE / UNKNOWN have their own badge; UNKNOWN (and any
    unrecognised value) renders "Unknown", never the green "Online" badge.
-6. If the snapshot itself cannot be read, the list is empty and the page says
-   so (`nearby.snapshotUnavailable`) rather than showing placeholder machines.
+6. If the snapshot itself cannot be read (non-ok response, network error, or a
+   payload without a valid `scrapedAt` / non-empty `locations[]` / matching
+   `count`), the result is `{ points: [], source: "none", stale: true,
+   lastSynced: null, dataAsOf: null }`: the list is empty and the page shows
+   `nearby.loadFailed` with a "Try again" button (`nearby.retry`) rather than
+   placeholder machines.
 
 ### Return-point snapshot
 

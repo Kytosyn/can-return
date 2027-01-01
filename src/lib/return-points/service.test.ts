@@ -182,16 +182,64 @@ describe("loadReturnPoints — snapshot-only, no upstream request", () => {
     expect(cache.dataAsOf).toBe(SCRAPED_AT);
     expect(cache.points.length).toBe(snapshotDoc.count);
   });
+});
 
-  it("returns an empty unavailable cache (no placeholder machines) when the snapshot fails", async () => {
+describe("loadReturnPoints — an unloadable snapshot is an honest empty result", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const NONE = { points: [], source: "none", stale: true, lastSynced: null, dataAsOf: null };
+
+  it("returns source none with no points when the snapshot 404s (no sample machines)", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })));
-
     const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+    expect(JSON.stringify(cache)).not.toMatch(/rvm-00|NTUC|Giant|Sheng Siong|Cheers|Cold Storage/);
+  });
 
-    expect(cache.source).toBe("unavailable");
-    expect(cache.lastSynced).toBeNull();
-    expect(cache.dataAsOf).toBeNull();
-    expect(cache.points).toEqual([]);
+  it("returns source none when fetching the snapshot throws (offline)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("treats a 200 snapshot with an empty locations array as a failure, not 0 machines", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, count: 0, locations: [] }) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("treats a 200 snapshot with no locations array as a failure", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ count: 0 }) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("treats a 200 snapshot whose locations is not an array as a failure", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, locations: "nope" }) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("treats a snapshot without scrapedAt as a failure (the UI cannot state its age)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ count: 1, locations: [{ id: 42, name: "Real Machine", lat: 1.35, lng: 103.85, status: "RUNNING" }] }) })));
+    const cache = await loadReturnPoints();
+    expect(cache).toEqual(NONE);
+  });
+
+  it("still uses a valid snapshot and carries its scrapedAt", async () => {
+    const row = { id: 42, name: "Real Machine", address: "1 Real Street", postalCode: "123456", lat: 1.35, lng: 103.85, hours: "08:00–22:00", status: "RUNNING" };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ scrapedAt: SCRAPED_AT, count: 1, locations: [row] }) })));
+    const cache = await loadReturnPoints();
+    expect(cache.source).toBe("snapshot");
+    expect(cache.stale).toBe(true);
+    expect(cache.lastSynced).toBe(SCRAPED_AT);
+    expect(cache.dataAsOf).toBe(SCRAPED_AT);
+    expect(cache.points).toHaveLength(1);
+    expect(cache.points[0].id).toBe("42");
+    expect(cache.points[0].status).toBe("RUNNING");
+    expect(cache.points[0].capacityPercent).toBeNull();
   });
 });
 

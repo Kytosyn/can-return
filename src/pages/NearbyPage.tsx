@@ -171,16 +171,21 @@ export function NearbyPage() {
           </p>
         )}
 
-        {returnPointsCache?.source === "snapshot" && snapshotDate && (
+        {returnPointsCache?.source === "snapshot" && snapshotDate && nearbyPoints.length > 0 && (
           <p className="text-xs text-amber-400" role="status">{t("nearby.dataStale", { date: snapshotDate })}</p>
-        )}
-
-        {returnPointsCache?.source === "unavailable" && (
-          <p className="text-xs text-amber-400" role="status">{t("nearby.snapshotUnavailable")}</p>
         )}
 
         {nearbyPoints.length === 0 && !returnPointsCache && (
           <p className="text-gray-500 text-sm">{t("nearby.loading")}</p>
+        )}
+
+        {returnPointsCache && returnPointsCache.points.length === 0 && (
+          <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-2" role="alert">
+            <p className="text-sm text-gray-200">{t("nearby.loadFailed")}</p>
+            <Button size="sm" variant="secondary" onClick={() => { fetchReturnPoints().catch(() => {}); }}>
+              {t("nearby.retry")}
+            </Button>
+          </div>
         )}
 
         {nearbyPoints.length > 0 && (

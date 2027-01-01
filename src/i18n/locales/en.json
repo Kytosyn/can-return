@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "Point at a beverage container…",
+    "pointAtNext": "Point at the next container…",
+    "nextContainer": "Scanning for the next container…",
+    "scanNext": "Scan next",
     "container": "Container",
     "scanning": "Scanning…",
     "experimentalCaveat": "Experimental — not a BCRS verdict",
@@ -127,7 +130,8 @@
     "statusMaintenance": "Maintenance",
     "statusUnknown": "Unknown",
     "dataStale": "This list is a bundled snapshot captured on {{date}} — machine statuses may have changed since.",
-    "snapshotUnavailable": "The bundled return-point snapshot could not be loaded, so no machines are shown.",
+    "loadFailed": "Return-point data could not be loaded — check your connection and try again",
+    "retry": "Try again",
     "showAll": "Show all {{count}} return points",
     "attribution": "Return-point data: a bundled snapshot of the Return Right machine list (captured from the unofficial BCRS BTS endpoint, bts.bcrs.sg — the app makes no live requests). Not affiliated with the BCRS operator. Map tiles © OpenStreetMap contributors, © CARTO."
   },

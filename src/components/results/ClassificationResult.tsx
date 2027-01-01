@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { ClassificationResult } from "../../lib/classifier/types";
 
 const categoryIcons: Record<string, string> = {
-  "can/aluminium": "🥫", "can/steel": "🥫", "bottle/plastic": "🧴", "bottle/glass": "🍾", "packet/tetrapak": "🧃",
+  "can/steel": "🥫", "bottle/plastic": "🧴", "bottle/glass": "🍾", "packet/tetrapak": "🧃",
 };
 
 interface Props {

@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "将镜头对准饮料容器…",
+    "pointAtNext": "将镜头对准下一个容器…",
+    "nextContainer": "正在扫描下一个容器…",
+    "scanNext": "扫描下一个",
     "container": "容器",
     "scanning": "扫描中…",
     "experimentalCaveat": "实验性——不构成BCRS判定",
@@ -127,7 +130,8 @@
     "statusMaintenance": "维护中",
     "statusUnknown": "未知",
     "dataStale": "此列表为 {{date}} 采集的内置快照——机器状态此后可能已发生变化。",
-    "snapshotUnavailable": "无法加载内置的退还点快照，因此未显示任何机器。",
+    "loadFailed": "无法加载退还点数据——请检查网络连接后重试",
+    "retry": "重试",
     "showAll": "显示全部 {{count}} 个退还点",
     "attribution": "退还点数据：Return Right 机器列表的内置快照（取自非官方 BCRS BTS 接口 bts.bcrs.sg——应用不会向其发起实时请求）。与BCRS运营商无关。地图瓦片 © OpenStreetMap 贡献者，© CARTO。"
   },

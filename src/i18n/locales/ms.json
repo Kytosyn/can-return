@@ -13,6 +13,9 @@
   },
   "live": {
     "pointAt": "Halakan ke bekas minuman…",
+    "pointAtNext": "Halakan ke bekas seterusnya…",
+    "nextContainer": "Mengimbas bekas seterusnya…",
+    "scanNext": "Imbas seterusnya",
     "container": "Bekas",
     "scanning": "Mengimbas…",
     "experimentalCaveat": "Eksperimen — bukan keputusan BCRS",
@@ -127,7 +130,8 @@
     "statusMaintenance": "Penyelenggaraan",
     "statusUnknown": "Tidak Diketahui",
     "dataStale": "Senarai ini ialah petikan terbina dalam yang diambil pada {{date}} — status mesin mungkin telah berubah sejak itu.",
-    "snapshotUnavailable": "Petikan titik pemulangan terbina dalam tidak dapat dimuatkan, jadi tiada mesin dipaparkan.",
+    "loadFailed": "Data titik pemulangan tidak dapat dimuatkan — semak sambungan anda dan cuba lagi",
+    "retry": "Cuba lagi",
     "showAll": "Tunjukkan semua {{count}} titik pemulangan",
     "attribution": "Data titik pemulangan: petikan terbina dalam senarai mesin Return Right (diambil daripada titik akhir tidak rasmi BCRS BTS, bts.bcrs.sg — aplikasi tidak membuat permintaan langsung). Tidak berkaitan dengan pengendali BCRS. Jubin peta © penyumbang OpenStreetMap, © CARTO."
   },
