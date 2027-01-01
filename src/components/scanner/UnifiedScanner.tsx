@@ -479,22 +479,22 @@ function LiveResultsOverlay({ results, processing, classifierReady, barcodeStage
           </div>
         )}
 
-        {/* Deposit mark — heuristic suggestion, not proof of deposit */}
+        {/* Deposit mark — heuristic only; measured unreliable, see docs/DEPOSIT-MARK-ACCURACY.md */}
         {results.depositMark && (
-          <div className={`flex-1 rounded-lg px-3 py-2 text-xs ${
-            results.depositMark.detected ? "bg-green-900/90" : "bg-gray-800/90"
-          }`}>
-            <p className="text-gray-400 mb-0.5">
-              {t("live.depositMark", { defaultValue: "10c Mark" })}
+          <div className="flex-1 bg-gray-800/90 rounded-lg px-3 py-2 text-xs">
+            <p className="text-gray-400 mb-0.5 flex items-center gap-1">
+              <span>{t("live.depositMark", { defaultValue: "10c Mark" })}</span>
+              <span className="px-1.5 py-px rounded bg-amber-900/80 text-amber-300 text-[10px] font-semibold uppercase">
+                {t("live.depositHeuristic", { defaultValue: "heuristic" })}
+              </span>
             </p>
-            <p className={`font-medium ${results.depositMark.detected ? "text-green-300" : "text-gray-300"}`}>
+            <p className="font-medium text-gray-300">
               {results.depositMark.detected
-                ? t("live.depositSuggested", { defaultValue: "Suggested" })
+                ? t("live.depositSuggested", { defaultValue: "Possible pattern" })
                 : t("live.depositNotFound", { defaultValue: "Not found" })}
             </p>
-            <p className="text-gray-500">{Math.round(results.depositMark.confidence * 100)}%</p>
             <p className="text-amber-300/90 mt-1 leading-tight">
-              {t("live.depositCaveat", { defaultValue: "Suggested — not proof of deposit" })}
+              {t("live.depositCaveat", { defaultValue: "Heuristic guess — often wrong on images without the mark" })}
             </p>
           </div>
         )}

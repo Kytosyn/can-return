@@ -17,6 +17,7 @@ vi.mock("../storage/local", () => ({
 }));
 
 import { syncEligibilityRegistry, validateRegistry } from "./sync";
+import { checkEligibility, getSeedDatabase } from "./matcher";
 
 function ean13(base12: string): string {
   const sum = base12
@@ -235,5 +236,69 @@ describe("syncEligibilityRegistry", () => {
     expect(status.origin).toBe("seed");
     expect(status.offline).toBe(true);
     expect(status.error).toContain("503");
+  });
+});
+
+// --- End-to-end regression: a registry document straight through the sync
+// validator into checkEligibility (card t_06d5e071; earlier defect t_4c69faeb).
+// BCRS covers all plastic (PET, PP, HDPE, LDPE, other plastics) and metal
+// (aluminium, steel) containers of 150 ml-3 L; glass, cartons, pouches and
+// unclassified "other" are excluded. Unknown rows/objects stay uncertain.
+describe("validateRegistry -> checkEligibility regression matrix", () => {
+  const NOW = new Date("2027-01-01T00:00:00+08:00");
+
+  const rows = [
+    { material: "pp", verdict: "eligible", code: "eligible" },
+    { material: "hdpe", verdict: "eligible", code: "eligible" },
+    { material: "pet", verdict: "eligible", code: "eligible" },
+    { material: "aluminium", verdict: "eligible", code: "eligible" },
+    { material: "steel", verdict: "eligible", code: "eligible" },
+    { material: "glass", verdict: "not_eligible", code: "excluded_material" },
+    { material: "carton", verdict: "not_eligible", code: "excluded_material" },
+    { material: "pouch", verdict: "not_eligible", code: "excluded_material" },
+    { material: "other", verdict: "not_eligible", code: "excluded_material" },
+  ] as const;
+
+  it("keeps every plastic, metal and excluded material and returns the right verdict", () => {
+    const doc = {
+      version: 2,
+      source: "regression fixture",
+      entries: [
+        ...rows.map((r) => row(r.material)),
+        // Unknown/bogus rows must be dropped without losing the valid ones.
+        row("wood"),
+        row(""),
+        row("polypropylene"),
+      ],
+    };
+
+    const db = validateRegistry(doc, NOW);
+    expect(db).not.toBeNull();
+    expect(db!.entries).toHaveLength(rows.length);
+    expect(db!.entries.map((e) => e.material)).toEqual(rows.map((r) => r.material));
+
+    for (let i = 0; i < rows.length; i++) {
+      const result = checkEligibility(db!.entries[i].barcode, db!, NOW);
+      expect(result.verdict, rows[i].material).toBe(rows[i].verdict);
+      expect(result.code, rows[i].material).toBe(rows[i].code);
+    }
+  });
+
+  it("an unknown barcode stays uncertain even with a loaded registry", () => {
+    const db = validateRegistry({ version: 2, entries: [row("pp"), row("hdpe")] }, NOW)!;
+    const result = checkEligibility(ean13("957502999999"), db, NOW);
+    expect(result.verdict).toBe("uncertain");
+    expect(result.code).toBe("not_in_registry");
+  });
+
+  it("the bundled empty seed keeps unknown items uncertain (never not_eligible)", () => {
+    const seed = getSeedDatabase();
+    for (const material of ["pp", "hdpe", "pet", "aluminium", "steel"]) {
+      const result = checkEligibility(ean13("957502000001"), seed, NOW);
+      expect(result.verdict, material).toBe("uncertain");
+      expect(result.code, material).toBe("no_registry");
+    }
+    // A registry whose only rows are unknown materials is unusable → seed fallback.
+    expect(validateRegistry({ version: 2, entries: [row("wood"), row("unobtainium")] }, NOW)!.entries).toEqual([]);
   });
 });

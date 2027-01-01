@@ -142,6 +142,40 @@ material classifier and not a product identifier. Only the top-1 label at
 cannot mark a container eligible or ineligible. For a definitive answer, scan
 the barcode.
 
+### SG Return Deposit Mark (heuristic — measured unreliable)
+
+`detectDepositMark()` (`src/lib/deposit-mark/`) downscales the frame to 256 px
+on its longest side and scores shape, colour contrast and text-like edge
+density. It does **not** read the mark's own `10c` / `SG Return` lettering, so
+it cannot tell the deposit mark from any other circular, high-contrast pattern.
+
+**Measured accuracy** (1 Jan 2027) on the labelled fixture set in
+`fixtures/deposit-mark/` — 108 frames at the detector's 256 px input, 56
+positives composited from the official bcrs.sg mark artwork and 52 negatives
+across 14 hard classes (barcodes, roundels incl. real BCRS campaign graphics,
+coins, price stickers, checkerboards, bars, noise, app-UI screenshots, …):
+
+| shipped threshold | TP | FP | FN | TN | precision | recall | accuracy |
+|---|---|---|---|---|---|---|---|
+| 0.40 | 56 | 49 | 0 | 3 | 0.533 | 1.000 | 0.546 |
+
+- **49 of 52 negatives (94.2 %) are falsely flagged**, including 4/4 app-UI
+  screenshots and 5/5 barcodes; only the three flat frames are rejected.
+- **No threshold in 0.20–0.80 is usable** (best precision 0.570 at 0.65, where
+  recall falls to 0.804; at 0.70 recall collapses to 0.268). The decision rule,
+  not the threshold, is the limit.
+- Reproduce with `npm run measure:deposit` (threshold sweep, precision/recall,
+  worst false positives, per-class breakdown); `src/lib/deposit-mark/analyze.test.ts`
+  locks the counts in `npm test`; full dataset, provenance and method in
+  `docs/DEPOSIT-MARK-ACCURACY.md`.
+- **UI/docs therefore present it only as an unreliable heuristic hint**: neutral
+  styling (no green ✅ / "detected" claim), no percentage shown as confidence,
+  the measured numbers stated in the result card and live chip, and copy that
+  points at the barcode / printed mark for a real answer. `detected` is never
+  proof of deposit and never changes an eligibility verdict. A detector that
+  verifies the mark's lettering remains open work (t_217ba0fa / PR #7); field
+  photos are still needed because the fixtures are synthetic composites.
+
 ### Barcode Scan → Eligibility Check
 
 1. User taps "Start Scanning" → camera stream opens via `getUserMedia`.
