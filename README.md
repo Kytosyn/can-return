@@ -63,11 +63,17 @@ finds the nearest RVM to return it.
 - **Privacy-first** — no account, no cookies, no analytics, no data uploaded.
   Scans, photos and local data stay on your device; what does leave it is
   disclosed in `docs/PRIVACY.md`: opt-in shared reports, the MobileNet model
-  download from Google when the scan screen opens, and CARTO map tiles for the
+  download from Google when the camera starts or Identify opens, and CARTO map tiles for the
   Nearby map. Delete all local data with one tap.
 - **Four languages** — English, Chinese, Malay and Tamil, auto-detected from
   the browser and switchable in Settings; `src/i18n/locales.test.ts` fails CI
   if the locale files drift apart.
+- **Follows the device colour scheme** — dark by default, light when the device
+  prefers light, no manual toggle (the palette is CSS variables in
+  `src/theme-vars.css`; see `docs/ACCESSIBILITY.md`). Accessibility and weight
+  are enforced: axe-core WCAG 2.0/2.1/2.2 A+AA clean in both themes, 44 px
+  targets, and `npm run check:bundle` budgets the first paint (the 1.95 MB
+  classifier chunk and the Leaflet map chunk load on demand).
 
 ## What Identify (experimental) can and cannot recognise
 
@@ -146,11 +152,13 @@ npm test
 # Headless-browser checks (Playwright + Chromium on a 390x844 phone viewport):
 # manual entry -> verdicts, registry import/refusal, nearby list + postal
 # search + Leaflet/CARTO map, offline snapshot fallback, the RVM report form ->
-# /api/reports, and the live scanner (barcode + SG Return 10c mark) driven by
-# Chromium's fake camera fed with generated Y4M frames. Builds first, then
-# serves the production build on 127.0.0.1:4823. External requests (CARTO
-# tiles, /api/reports, the MobileNet model download) are stubbed per test.
-# On a new machine: npx playwright install chromium
+# /api/reports, the live scanner (barcode + SG Return 10c mark) driven by
+# Chromium's fake camera fed with generated Y4M frames, and the polish suite:
+# colour scheme swap, axe-core (WCAG 2.0/2.1/2.2 A+AA) in dark and light, first
+# paint requests + LCP budget, and an offline run through the service worker.
+# Builds first, then serves the production build on 127.0.0.1:4823. External
+# requests (CARTO tiles, /api/reports, the MobileNet model download) are
+# stubbed per test. On a new machine: npx playwright install chromium
 npm run test:e2e
 
 # Measure the SG Return deposit-mark detector's accuracy on both labelled sets
@@ -168,6 +176,15 @@ npm run fixtures:heldout      # separate held-out set
 # Regenerate the detector's embedded mark template from the artwork fixture
 npm run gen:mark-template
 npm run check:mark-template   # verify the committed template is up to date
+
+# Regenerate the theme colour layer (src/theme-vars.css) from the palette
+npm run gen:theme-vars
+npm run check:theme-vars      # verify the committed CSS is up to date
+
+# Bundle + precache budgets, after a build: no classifier/map modulepreload on
+# first paint, entry JS <= 400 KiB raw / 140 KiB gzip, CSS <= 60 KiB, precache
+# <= 2,200 KiB without the classifier chunk and with the offline essentials
+npm run build && npm run check:bundle
 
 # Benchmark one analysis pass (worst-case frame must stay under 250 ms)
 npm run bench:deposit
@@ -190,13 +207,15 @@ npm run check:registry
 npm run check:classifier-map
 ```
 
-Verified on a fresh `npm ci` of this branch (Node 26.15.1 / npm 12):
-`npm test` 12 files / 169 passed, `npm run check:mark-template`,
-`npm run check:deposit`, `npm run check:classifier-map` and
-`npm run check:registry` (49 passed) all pass, `npm run build` succeeds (about
-160 kB gzip of initial JS + CSS, plus a 324 kB gzip TF.js chunk that the shell
-preloads today — see `docs/ROADMAP.md` gap 10), and `npm run test:e2e` passes
-29 checks after `npx playwright install chromium`.
+Verified on this branch (Node 26.15.1 / npm 12): `npm test` 13 files / 235
+passed (169 app tests + 66 theme-contrast assertions), `npm run
+check:theme-vars`, `npm run check:mark-template`, `npm run check:deposit`,
+`npm run check:classifier-map` and `npm run check:registry` (49 passed) all
+pass, `npm run build` succeeds, `npm run check:bundle` passes 12 of 12
+asserts (first paint = entry 376.11 KiB raw / 117.80 KiB gzip + 42.17 KiB CSS,
+modulepreload 0.67 KiB, the 1,907.98 KiB classifier chunk is on demand and not
+precached, precache ~2.1 MiB), and `npm run test:e2e` passes 42 checks after
+`npx playwright install chromium`.
 
 `npm run check:live` asserts statuses, content types and payloads. `vercel.json`
 rewrites only the app routes (`/`, `/nearby`, `/settings`) to `/index.html`, so an
@@ -212,9 +231,10 @@ with the app shell. For the return-point snapshot it also asserts
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
 `npm run check:classifier-map`, `npm run check:mark-template`,
-`npm run check:deposit` (the deposit-mark accuracy gate on both labelled sets),
-`npm run build` and `npx playwright test` (the end-to-end suite) on every pull
-request. On a
+`npm run check:theme-vars`, `npm run check:deposit` (the deposit-mark accuracy
+gate on both labelled sets), `npm run build`, `npm run check:bundle` (bundle
+and precache budgets) and `npx playwright test` (the end-to-end suite) on every
+pull request. On a
 push to `main`, the `post-deploy` job waits for Vercel's production deployment
 of that commit (GitHub Deployments API, environment `Production`) to report
 success, then runs `npm run check:live` against
@@ -324,8 +344,10 @@ src/
 │   │   └── types.ts
 │   ├── scanner/lock.ts, lock.test.ts     # One barcode at a time, 3 s release
 │   └── storage/local.ts                  # IndexedDB persistence (bcrs:* keys)
+├── theme-vars.css                       # GENERATED palette: :root dark, @media (prefers-color-scheme: light)
+├── theme/theme-contrast.test.ts          # 66 WCAG contrast assertions, both themes
 ├── components/
-│   ├── ui/Button.tsx, Layout.tsx         # Shell with bottom nav
+│   ├── ui/Button.tsx, Layout.tsx         # Shell with bottom nav (lazy routes + Suspense)
 │   ├── scanner/
 │   │   ├── UnifiedScanner.tsx            # Live camera: barcode + deposit mark + classifier
 │   │   ├── ManualEntry.tsx, BarcodeScanner.tsx
@@ -363,6 +385,8 @@ scripts/                          # Runnable checks and fixture tools (npm run c
 ├── measure-deposit-mark.mjs      # Confusion matrix / sweep (measure:deposit, check:deposit)
 ├── bench-deposit-mark.mjs        # One-pass timing budget
 ├── gen-mark-template.mjs         # Regenerate/verify src/lib/deposit-mark/mark-template.ts
+├── gen-theme-vars.mjs            # Regenerate/verify src/theme-vars.css (gen:theme-vars, check:theme-vars)
+├── check-bundle.mjs              # Bundle + precache budgets after a build (check:bundle)
 ├── make-mark-fixtures.mjs        # Regenerate calibration fixtures
 ├── make-heldout-fixtures.mjs     # Regenerate held-out fixtures
 └── refresh-rvm-snapshot.mjs      # Refresh/import public/rvm-locations.json
@@ -381,10 +405,12 @@ e2e/                              # Playwright end-to-end suite (npm run test:e2
 ├── nearby.spec.ts                # snapshot list + map, postal search, offline fallback, distance sort
 ├── reports.spec.ts               # report form -> device save, opt-in upload, failure states
 ├── settings.spec.ts              # starter registry panel, registry import/refusal, language, delete data
+├── polish.spec.ts                # colour scheme swap, axe-core (dark + light), first paint + LCP, offline SW run
 └── not-found.spec.ts             # unknown path renders the in-app 404
 playwright.config.ts              # 390x844 phone viewport, vite preview webServer, route stubs
 
 docs/
+├── ACCESSIBILITY.md              # Device colour scheme, WCAG audit, bundle + offline budgets
 ├── ARCHITECTURE.md               # Architecture diagram, data flow, design decisions
 ├── API.md                        # /api/reports: storage, limits, concurrency risk
 ├── DATA-SOURCES.md               # Data sources, attribution and third-party licences
@@ -409,7 +435,7 @@ This app is designed for privacy by default:
   our server; when you grant location permission the map centres on you, so
   the CARTO tile requests for that area go to CARTO (see `docs/PRIVACY.md`).
 - Third-party requests: the MobileNet v2 model files are fetched once from
-  `storage.googleapis.com` (Google) when the scan screen opens, and the Nearby
+  `storage.googleapis.com` (Google) when the camera starts or Identify opens, and the Nearby
   map fetches raster tiles from `basemaps.cartocdn.com` (CARTO). Both carry
   your IP address and are listed in `docs/PRIVACY.md` and the in-app privacy
   notice.

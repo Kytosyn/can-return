@@ -259,7 +259,7 @@
     "userReports": "Berkongsi laporan (pilihan sendiri):",
     "userReportsDesc": "Luar secara lalai. Jika anda menghidupkan Kongsi laporan dalam Tetapan dan mengesahkan setiap penghantaran, ID mesin, jenis isu dan teks yang anda taip (sehingga 200 aksara) dihantar ke pelayan aplikasi ini sendiri (can-return.vercel.app), disimpan secara anonim dalam fail JSON awam yang boleh dibaca sesiapa sahaja, dan dipadam selepas 7 hari. Tiada nama, akaun, atau ID peranti dilampirkan.",
     "classifierModel": "Model pengelasan bekas:",
-    "classifierModelDesc": "Apabila skrin imbasan dibuka, aplikasi memuat turun fail model MobileNet v2 (~14 MB) daripada baldi awam Google di storage.googleapis.com. Permintaan itu menghantar alamat IP anda kepada Google; foto yang anda klasifikasikan tidak pernah dihantar.",
+    "classifierModelDesc": "Apabila anda memulakan kamera (atau membuka tab Kenal pasti), aplikasi memuat turun fail model MobileNet v2 (~14 MB) daripada baldi awam Google di storage.googleapis.com — tiada apa dimuat turun semasa halaman dibuka. Permintaan itu menghantar alamat IP anda kepada Google; foto yang anda klasifikasikan tidak pernah dihantar.",
     "mapTiles": "Jubin peta:",
     "mapTilesDesc": "Peta \"Berhampiran\" dilukis dengan jubin raster dari basemaps.cartocdn.com (CARTO, menggunakan data OpenStreetMap). Setiap permintaan jubin membawa alamat IP anda dan koordinat kawasan peta yang dipaparkan. Apabila lokasi dibenarkan, peta ditengahkan pada kedudukan anda, jadi koordinat jubin itu mencerminkan kawasan anda berada.",
     "geolocation": "Geolokasi:",

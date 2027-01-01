@@ -12,13 +12,15 @@ SG Return 10-cent mark detection — lightweight, on-device processing.
 `prj_x62ufpHnCqaPXkUYDruTBwQBHdyU`, team `kytosyns-projects`).
 Repo: `Kytosyn/can-return`, checkout `/home/hermes/others/can-return`.
 
-**Reviewed state:** this revision was written on branch `bot/t_11cd52d3`
-(head `f90a44f` + the Docs-stage commits, i.e. open PR #33 stacked on open
-PR #32, on top of merged `main` at `4cef685`). Production
-https://can-return.vercel.app was serving the build of `main` `4cef685`
-(merged 1 Jan 2027 13:07 SGT) during the checks below; PR #32 and PR #33 are
-built and CI-green but deploy to production only when they merge
-(see [`docs/DEPLOY.md`](DEPLOY.md)).
+**Reviewed state:** this revision was written on branch `bot/t_6cdc0d30`
+(head `314c875` + the Polish-stage docs commit, i.e. open PR #35 stacked on
+open PR #34 (Docs) → #33 (Deploy) → #32 (Tests), on top of merged `main` at
+`4cef685`). Production https://can-return.vercel.app was serving the build of
+`main` `4cef685` (merged 1 Jan 2027 13:07 SGT) during the live checks below;
+PRs #32–#35 are built and CI-green but deploy to production only when they
+merge (see [`docs/DEPLOY.md`](DEPLOY.md)). The gap rows marked "Fixed" for
+stage 5 carry the branch measurements from `npm run build`, `npm run
+check:bundle` and `npm run test:e2e` on this branch.
 
 ## Snapshot (re-run 2 Jan 2027 SGT against production `4cef685`)
 
@@ -82,11 +84,11 @@ rows carry file:line evidence at `f90a44f`.
 | 4 | SG Return 10c mark | **Fixed; field-photo evaluation open** | PR #29 `121acf4` (two labelled sets + CI gate) and PR #31 `91f6d7e` (multi-scale/rotation NCC against the mark's own artwork + inner "10c / SG / RETURN" lettering, `src/lib/deposit-mark/analyze.ts`, template `mark-template.ts`). Measured (`npm run measure:deposit`): calibration 108 frames (56 pos / 52 neg) TP 56 / FP 0 / FN 0 / TN 52 → P 1.000 / R 1.000 / FPR 0.000; held-out 60 frames (30 / 30) TP 28 / FP 1 / FN 2 / TN 29 → P 0.966 / R 0.933 / FPR 0.033. Gate `npm run check:deposit` + `analyze.test.ts` (P >= 0.90, R >= 0.80, FPR <= 0.10) and `check:mark-template`. Open: both sets composite the same official artwork, so this is not a field-photo evaluation. (`t_217ba0fa` / PR #7 took a text-reading approach; closed unmerged, superseded by #29/#31.) | 1, 2, 5 |
 | 5 | Scheme rules | **Fixed** | PR #29 `121acf4` / `db6a42b`: `SCHEME_START` (1 Apr 2026) and `MARK_MANDATORY_FROM` (1 Oct 2026) constants, post-1-Oct-2026 copy (`src/lib/eligibility/matcher.ts:11-14,136-156`), BCRS covers all plastics and metals (`:30-38`), off-list barcodes `uncertain` and `not_eligible` only for confirmed exclusions (`:94-134`). The pre-transition branch needs an injected `now` and only exists for tests. | 1 |
 | 6 | PWA install | **Fixed** | PR #5 `6dbea67`: `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` exist and are the three icons in `public/manifest.json`; `apple-touch-icon.png` and `favicon.svg` exist and are linked from `index.html`; production serves them as `image/png` / `image/svg+xml` (snapshot table above) and `check:live` asserts every manifest icon and every asset `index.html` references. | 1 |
-| 7 | Engineering hygiene | **Fixed except lint** | `package-lock.json` committed; Vitest 12 files / 169 tests (`npm test`); Playwright e2e 29 checks (`npm run test:e2e`, PR #32 `dd1cf7a`); CI `.github/workflows/ci.yml` runs `npm ci`, `npm test`, the three `check:*` gates, `npm run build`, `npx playwright test`, and a `post-deploy` `check:live` on push to `main` (PR #12 `2cd826f`). `LICENSE` (MIT) added in this Docs stage (`t_11cd52d3`). Still open: no ESLint/Prettier config. | 2, 4 |
+| 7 | Engineering hygiene | **Fixed except lint** | `package-lock.json` committed; Vitest 13 files / 235 tests (`npm test`: 169 app tests + 66 theme-contrast assertions); Playwright e2e 42 checks (`npm run test:e2e`: 29 from PR #32 `dd1cf7a` + 13 from PR #35 `314c875`); CI `.github/workflows/ci.yml` runs `npm ci`, `npm test`, the three `check:*` gates, `check:theme-vars`, `npm run build`, `check:bundle`, `npx playwright test`, and a `post-deploy` `check:live` on push to `main` (PR #12 `2cd826f`). `LICENSE` (MIT) added in the Docs stage (`t_11cd52d3`). Still open: no ESLint/Prettier config. | 2, 4 |
 | 8 | Map / return-point data | **Fixed; snapshot age is a known limit** | PR #2 `7e0dbee` (Mapbox GL removed, keyless Leaflet + CARTO `dark_all`), PR #3 `b2017d0` (exact or 3-digit postal-sector match, show-all instead of a silent 50-item cut, `src/lib/return-points/service.ts:201-221`, `src/pages/NearbyPage.tsx:195,227`), PR #22 `c959e65` (honest load-failure state, no sample machines), PR #28 `0e15910` (snapshot-only, real capture date + age, UNKNOWN ≠ Online). Open: the snapshot is from 2026-08-31T17:57:33Z (124 days old on 2 Jan 2027) and can only be refreshed from a Singapore network; map tiles need network (`docs/ARCHITECTURE.md` → "Return-point snapshot"). | 1, 3 |
 | 9 | Reports | **Fixed; single-Blob concurrency residual** | `d2d7eed` (opt-in + disclosure), PR #20 `8fa3252` (conditional `ifMatch` writes + verify-and-retry), PR #27 `020d440` (private Blob, authenticated `get()`): same-origin only, server-generated `id`/`createdAt`, 5 POSTs / 10 min per instance, 200-char cap, 7-day prune, 2000-report cap — `api/reports.ts`, `docs/API.md`. Residual (documented, measured in `api/reports.test.ts`): one Blob file means a large simultaneous burst can still lose reports, and the rate limit is per warm instance. | 1, 4 |
-| 10 | Weight | **Open** | First paint preloads the TF.js + MobileNet chunk (`index.html` `modulepreload` `/assets/tf-B5DXKvlH.js`, 1,954,400 B / 323.87 kB gzip) and the map chunk (149,580 B / 43.36 kB gzip). Initial JS + CSS: 436.28 kB + 38.72 kB = 148.69 + 11.24 kB gzip (clean-checkout `npm run build`). Service-worker precache is 21 entries / 3,934.30 KiB, including the `tf` chunk, `/rvm-locations.json` (304 kB), `/bcrs-products.json` (18.6 kB) and `/zxing_reader.wasm` (`dist/sw.js`). No measured mobile LCP/bundle budget yet. Open PRs #10, #15, #18. | 5 |
-| 11 | Theme / design / a11y | **Open** | `index.html:2` hardcodes `class="dark"` and `tailwind.config.js:3` sets `darkMode: "class"`, so the device `prefers-color-scheme` is ignored (Eddy, 30 Dec 2026: follow the device, dark default, no manual toggle); design system v1.2 (`--kyt-border-control` on `.kyt-btn--secondary`) not applied — the app uses no `kyt-` stylesheet yet; a few labels are still hardcoded English in the scanner overlay (`src/components/scanner/UnifiedScanner.tsx:334-337` "Camera"/"Scanning"/"Checking", `:388` "Loading…"). Locale key parity *is* covered: `src/i18n/locales.test.ts` (16 tests) fails on missing/extra keys across en/zh/ms/ta. | 5 |
+| 10 | Weight | **Fixed** | PR #35 `314c875`: leaf routes are code-split (`src/router.tsx` lazy pages + `Suspense` in `src/components/ui/Layout.tsx`), the identify tab is lazy in `src/pages/ScanPage.tsx`, and the classifier (TF.js + MobileNet) is imported on demand when the camera starts (`src/components/scanner/UnifiedScanner.tsx:89-112`). `vite.config.ts` chunks by module id — a named manual `tf` chunk swallowed Rollup's CommonJS helper, which is what made the entry chunk import the 1.95 MB chunk and Vite emit a `modulepreload` for it — and excludes `assets/classifier-*.js` from the precache with a CacheFirst runtime route. Measured (`npm run build` + `npm run check:bundle`, real file sizes): entry JS 376.11 KiB raw / 117.80 KiB gzip (was 465,491 B on production `4cef685`), CSS 42.17 KiB in 2 files, `index.html` modulepreloads only the 0.67 KiB cjs helper, classifier chunk 1,907.98 KiB on demand, precache 28 entries / ~2.1 MiB (was 21 entries / 3,938 KiB). LCP 216–552 ms against a 2,500 ms budget (`e2e/polish.spec.ts`, 390x844, preview server). `npm run check:bundle` runs in CI after the build. | 5 |
+| 11 | Theme / design / a11y | **Fixed** | PR #35 `314c875`: the palette is CSS variables in `src/theme-vars.css` (generated by `scripts/gen-theme-vars.mjs`): `:root` dark, `@media (prefers-color-scheme: light)` mirrored; `tailwind.config.js` maps every colour to `rgb(var(--c-…))`; `index.html` no longer hardcodes `class="dark"` and adds a light `theme-color`; no toggle, no `data-theme`. Design system v1.2 control boundaries applied as `--c-control` (`#6b7a86` dark / `#6f7c84` light, the `--kyt-border-control` values) on inputs and buttons — `kytosyn-components.css` itself is not consumed (Tailwind app, own green brand). Contrast repairs: `gray-500`/`gray-600` → `muted`, `red-600` → `red-400`, `green-700` → `green-400`, input borders → `control`. `:focus-visible` outline, ≥ 44 px targets, labels/`aria-pressed`/`aria-expanded`, map markers 28 px with `title`/`alt`, camera-error alert with retry. axe-core WCAG 2.0/2.1/2.2 A+AA clean on `/`, `/nearby`, `/settings` in dark **and** light (Leaflet marker pane excluded; marker names asserted directly). Locale key parity 16 tests, plus the scanner status labels, Nearby report sheet, report form and map legend/popup moved to en/zh/ms/ta. See [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md). Residual: library error messages from `PackageScanner`/`DepositMarkScanner` (`err.message`) are surfaced untranslated; the map popup HTML keeps its own dark colours by design (it is drawn inside the map). | 5 |
 | 12 | Docs drift | **Fixed in this stage** | `t_11cd52d3`: README features / getting started / test / structure / privacy rewritten against `f90a44f`; ARCHITECTURE diagram, network list, bundle size and Capacitor claims corrected; PRIVACY reports-upload, registry-refresh, camera-decode and scan-history wording corrected; `docs/DATA-SOURCES.md` added; `LICENSE` (MIT) added and `"license": "MIT"` in `package.json`; this ROADMAP rebuilt from fresh live checks and fresh file:line evidence. Residual: the in-app Settings → Privacy Notice strings (`src/i18n/locales/*.json`, `privacy.scanHistoryDesc` / `privacy.databaseUpdatesDesc`) still describe a history screen and a generic "database sync" — `docs/PRIVACY.md` is the corrected wording and the history screen is card `t_659dee63` (open PR #23). Clean-checkout verification recorded in the stage-4 status below. | 4 |
 
 ## Stages and acceptance checks
@@ -207,11 +209,49 @@ env var is required; `BLOB_READ_WRITE_TOKEN` is set server-side (live
 - Performance: on-demand model load, throttled detector, measured mobile bundle/LCP budgets recorded.
 - Reports API hardened (server-side id/timestamp, rate limit, disclosure); final readiness sign-off.
 
-**Status: open** — next stage (`t_6cdc0d30`). Remaining items are gap rows 10
-(weight: first-paint `tf` preload, 3.9 MiB precache, no mobile budget) and 11
-(theme/a11y: `prefers-color-scheme`, design-system v1.2, hardcoded scanner
-labels), plus the calibration/field-photo items in rows 3 and 4 if they are in
-scope. Reports hardening (gap 9) is already done.
+**Status (2 Jan 2027 SGT): covered** on branch `bot/t_6cdc0d30` (base `496aa18`,
+open PR #35). See [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md) for the full
+checklist and how to re-run each check.
+
+- **Theme** — palette as CSS variables (`src/theme-vars.css`, generated by
+  `scripts/gen-theme-vars.mjs`): `:root` dark, `@media (prefers-color-scheme:
+  light)` mirrored; `tailwind.config.js` maps every colour to
+  `rgb(var(--c-…))`; `index.html` drops `class="dark"` and adds a light
+  `theme-color`. No toggle, no `data-theme`. Design system v1.2 control
+  boundaries (`--kyt-border-control`: `#6b7a86` dark / `#6f7c84` light) applied
+  as the `control` token on inputs and buttons; `kytosyn-components.css` itself
+  is not consumed by this Tailwind app. `src/theme/theme-contrast.test.ts` (66
+  assertions) checks every fg/bg pair in both themes; `npm run check:theme-vars`
+  in CI checks the generated file.
+- **Accessibility** — `:focus-visible` outline everywhere, ≥ 44 px targets, labels
+  and `aria-pressed`/`aria-expanded` states, 28 px map markers with `title`/`alt`
+  names, camera-error alert with retry. axe-core (WCAG 2.0/2.1/2.2 A+AA) reports
+  **0 violations** on `/`, `/nearby`, `/settings` in dark **and** light
+  (`e2e/polish.spec.ts`; Leaflet's marker pane is excluded from axe and its
+  markers are asserted directly). Contrast repairs: `gray-500`/`gray-600` →
+  `muted`, `red-600` → `red-400`, `green-700` → `green-400`.
+- **i18n** — scanner status labels, Stop/Loading, Nearby report sheet, the whole
+  report form and the map legend/popup now come from en/zh/ms/ta; parity test 16
+  passes.
+- **Performance** — lazy routes, lazy identify tab, classifier imported only when
+  the camera starts; chunking by module id so the TF.js chunk stays off first
+  paint; precache 21 → 28 entries but 3,938 → ~2.1 MiB (classifier excluded,
+  CacheFirst after first use). `npm run check:bundle` (CI, 12 asserts): entry JS
+  376.11 KiB raw / 117.80 KiB gzip, modulepreload 0.67 KiB, CSS 42.17 KiB,
+  classifier 1,907.98 KiB on demand. LCP 216–552 ms vs a 2,500 ms budget.
+- **Offline** — `e2e/polish.spec.ts` runs the service worker for real: after one
+  online visit the shell, the starter registry (manual-entry verdict) and the
+  1,287-machine snapshot all work with the network off.
+- **Verification** — `npm test` 13 files / 235 passed; `npm run test:e2e` 42
+  passed; `check:bundle`, `check:theme-vars`, `check:mark-template`,
+  `check:deposit`, `check:classifier-map`, `check:registry` pass; `npm run build`
+  OK. Production is unchanged (`main` `4cef685`) until PRs #32–#35 merge; this
+  branch deploys as a Vercel preview.
+- **Still open** (carried forward, none blocking production): coverage row 1
+  (cans / single water bottles need a public source naming the material), row 3
+  classifier 15 % threshold uncalibrated, row 4 field photos of containers,
+  row 9 single-Blob report concurrency, no ESLint/Prettier config (row 7), the
+  in-app Privacy Notice strings (row 12 residual).
 
 ## Open decisions (need Eddy / COS)
 

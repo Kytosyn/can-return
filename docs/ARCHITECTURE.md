@@ -38,13 +38,18 @@ gitignored and no native build is published.
   and barcode-scanning integration. Flutter would mean a full rewrite in Dart.
 - **Barcode scanning:** The BarcodeDetector Web API (with WASM polyfill) works
   identically in browsers and Capacitor webviews. No native camera bridge needed.
-- **Bundle size:** measured from a clean-checkout `npm run build`: initial JS +
-  CSS is 475 kB raw / ~160 kB gzipped (index 436.28 kB → 148.69 gzip, CSS
-  38.72 kB → 11.24 gzip). The shell currently `modulepreload`s the code-split
-  `tf` chunk (1,954.40 kB → 323.87 gzip) and `map` chunk (149.58 kB → 43.36
-  gzip) on first paint, which is an open weight gap (see `docs/ROADMAP.md` gap
-  10). React Native or Flutter apps start at 10+ MB; for the privacy-focused
-  no-install web version, fast load on mobile data is critical.
+- **Bundle size:** measured from a clean-checkout `npm run build` +
+  `npm run check:bundle` (real file sizes, 2 Jan 2027): first paint is the entry
+  chunk 376.11 KiB raw / 117.80 KiB gzip plus 42.17 KiB of CSS; the only
+  `modulepreload` in `index.html` is Rollup's 0.67 KiB CommonJS helper. The
+  heavy chunks are lazy: scanner 43.22 kB, Nearby page (with Leaflet) 174.73 kB,
+  classifier (TF.js + MobileNet) 1,907.98 KiB — the classifier is fetched only
+  when the camera starts or the identify tab opens, and is deliberately not in
+  the service-worker precache (~2.1 MiB total). React Native or Flutter apps
+  start at 10+ MB; for the privacy-focused no-install web version, fast load on
+  mobile data is critical. Budgets are enforced by `npm run check:bundle` in CI
+  and an LCP budget of 2,500 ms in `e2e/polish.spec.ts` (measured 216–552 ms);
+  see [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md).
 - **App store presence:** Capacitor produces real Android/iOS binaries for users
   who want home-screen presence and camera shortcuts.
 
@@ -97,8 +102,9 @@ gitignored and no native build is published.
         └───────────────────────────────────┘
 
 Third-party requests (network only, no user content):
-  storage.googleapis.com  — MobileNet v2 model files, once, when the scan
-                            screen opens (cached by the service worker)
+  storage.googleapis.com  — MobileNet v2 model files, once, when the camera
+                            starts or the Identify tab opens (cached by the
+                            service worker)
   {s}.basemaps.cartocdn.com — CARTO raster map tiles for the Nearby map
 ```
 
@@ -148,9 +154,10 @@ documented, licensed image source before real similarity matching is enabled.
 
 **Privacy:** The model and all inference run entirely on-device. The image
 never leaves the browser. The MobileNet model weights are fetched once from
-Google's public `tfjs-models` bucket (`storage.googleapis.com`) when the scan
-screen opens — a third-party request to Google that carries the user's IP
-address, made without opt-in — and are cached by the service worker
+Google's public `tfjs-models` bucket (`storage.googleapis.com`) when the camera
+starts (live scanner) or the Identify tab opens — a third-party request to
+Google that carries the user's IP address, made without opt-in — and are
+cached by the service worker
 (`CacheFirst`, cache `mobilenet-model`), so later visits do not re-fetch them.
 This request is disclosed in `docs/PRIVACY.md` and in the in-app privacy
 notice.
@@ -449,7 +456,7 @@ interface ScanRecord {
    eligibility checks. Network requests are: the same-origin static
    `/bcrs-products.json` registry refresh (no user data) and the same-origin
    `/api/reports` GET; the MobileNet model files from
-   `storage.googleapis.com` when the scan screen opens (third-party request to
+   `storage.googleapis.com` when the camera starts or Identify opens (third-party request to
    Google, carrying the request IP, cached by the service worker after the
    first download); and CARTO raster map tiles for the Nearby map
    (third-party request to `basemaps.cartocdn.com`, carrying the request IP and

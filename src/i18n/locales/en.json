@@ -259,7 +259,7 @@
     "userReports": "Sharing a report (opt-in):",
     "userReportsDesc": "Off by default. If you turn on Share reports in Settings and confirm each send, the machine ID, issue type and any text you typed (up to 200 characters) are sent to the app's own server (can-return.vercel.app), stored anonymously in a public JSON file readable by anyone, and deleted after 7 days. No name, account, or device ID is attached.",
     "classifierModel": "Container classifier model:",
-    "classifierModelDesc": "When the scan screen opens, the app downloads the MobileNet v2 model files (~14 MB) from Google's public storage bucket at storage.googleapis.com. That request carries your IP address to Google; the photo you classify is never sent.",
+    "classifierModelDesc": "When you start the camera (or open the Identify tab), the app downloads the MobileNet v2 model files (~14 MB) from Google's public storage bucket at storage.googleapis.com. Nothing is downloaded on page load. That request carries your IP address to Google; the photo you classify is never sent.",
     "mapTiles": "Map tiles:",
     "mapTilesDesc": "The \"Nearby\" map is drawn from raster tiles at basemaps.cartocdn.com (CARTO, using OpenStreetMap data). Each tile request carries your IP address and the coordinates of the map area being shown. When you grant location, the map is centred on your position, so those tile coordinates reflect the area you are in.",
     "geolocation": "Geolocation:",

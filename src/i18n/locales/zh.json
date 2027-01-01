@@ -259,7 +259,7 @@
     "userReports": "分享报告（需主动开启）：",
     "userReportsDesc": "默认关闭。如果您在设置中开启「分享报告」并每次确认发送，机器ID、问题类型及您输入的文字（最多200个字符）将被发送到本应用自己的服务器（can-return.vercel.app），匿名存储在一个任何人可读取的公共JSON文件中，并于7天后删除。不会附带姓名、帐户或设备ID。",
     "classifierModel": "容器分类模型：",
-    "classifierModelDesc": "打开扫描屏幕时，应用会从 Google 的公共存储桶 storage.googleapis.com 下载 MobileNet v2 模型文件（约 14 MB）。该请求会将您的 IP 地址发送给 Google；您用于分类的照片不会被发送。",
+    "classifierModelDesc": "当您启动相机（或打开「识别」标签）时，应用会从 Google 的公共存储桶 storage.googleapis.com 下载 MobileNet v2 模型文件（约 14 MB）；页面加载时不会下载。该请求会将您的 IP 地址发送给 Google；您用于分类的照片不会被发送。",
     "mapTiles": "地图瓦片：",
     "mapTilesDesc": "\"附近\"地图使用来自 basemaps.cartocdn.com（CARTO，数据来自 OpenStreetMap）的栅格瓦片绘制。每个瓦片请求都会携带您的 IP 地址和正在显示的地图区域的坐标。当您授予位置权限时，地图会以您的位置为中心，因此这些瓦片坐标会反映您所在的区域。",
     "geolocation": "地理位置：",

@@ -11,7 +11,7 @@ maximum privacy, almost everything runs on your device.
 The exceptions are listed below: the optional community **RVM reports**
 feature (off by default), and two third-party requests needed for optional
 features — Google's model files for the experimental container classifier,
-downloaded when the scan screen opens, and CARTO map tiles for the "Nearby"
+downloaded when the camera starts or Identify opens, and CARTO map tiles for the "Nearby"
 map. For the opt-in reports, if you turn on *Share reports* in Settings (off
 by default) and confirm a send, the report you wrote — the machine ID, issue
 type, and any text you typed — is sent to the app's own server and stored
@@ -49,13 +49,12 @@ anonymously for up to 7 days. Nothing is ever uploaded silently.
 
 ## What Uses the Network
 
-- **Container classifier model (Google).** When the
-  scan screen opens — it is the default screen of the app — or when you open
-  the Identify (experimental) tab, the on-device
+- **Container classifier model (Google).** When you start the camera in the
+  live scanner or open the Identify (experimental) tab, the on-device
   MobileNet v2 classifier downloads its model files (~14 MB) from Google's
-  public `tfjs-models` bucket at `storage.googleapis.com`. This is a
-  third-party request to Google that carries your IP address, and it happens
-  without any opt-in. The model is cached by the service worker after the
+  public `tfjs-models` bucket at `storage.googleapis.com`. It is not requested
+  on page load or on a barcode-only scan. This is a third-party request to
+  Google that carries your IP address, and it happens without any opt-in. The model is cached by the service worker after the
   first download, so later visits do not re-fetch it. Only the model is
   downloaded: the photo you classify is processed on your device and never
   sent.
