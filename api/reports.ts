@@ -1,11 +1,15 @@
-import { put, head, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
+import { put, head, get, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "node:crypto";
 
 /**
- * Public RVM reports API using Vercel Blob.
+ * RVM reports API using Vercel Blob.
  *
- * Stores all reports as a single JSON file in Blob storage.
+ * Stores all reports as a single JSON file in Blob storage, written with
+ * PRIVATE access and read only through authenticated `get()` calls from this
+ * function. The blob store is configured as private, so a public `put` (or a
+ * bare unauthenticated `fetch` of the blob URL) fails; reports are exposed
+ * to the app only via `GET /api/reports`, never by blob URL.
  * Free tier: 500MB storage, 10GB bandwidth/month.
  *
  * Privacy: reports are anonymous. The API does not store user IDs, IP
@@ -21,6 +25,8 @@ import { randomUUID } from "node:crypto";
  *  - Simple in-memory per-IP rate limit (RATE_LIMIT_MAX posts per window).
  *  - `description` is trimmed and capped at 200 characters; `rvmId` at 64.
  *  - Reports are pruned after 7 days (on read) and capped at MAX_REPORTS.
+ *  - Reads use the authenticated SDK `get()` with private access and
+ *    `useCache: false`, so every read is fresh from origin storage.
  *  - Writes send `allowOverwrite: true`: the board is overwritten in place by
  *    design, and @vercel/blob 2.9 rejects overwriting an existing path
  *    without it.
@@ -66,14 +72,23 @@ export interface BlobHead {
   etag?: string;
 }
 
-export interface BlobFetchResponse {
+export interface BlobReadResponse {
   ok: boolean;
   status?: number;
-  json(): Promise<unknown>;
+  text(): Promise<string>;
 }
 
+export type BlobAccess = "public" | "private";
+
+/**
+ * The report store is private: blobs are written with private access and read
+ * through the authenticated SDK `get()` — never a bare public URL fetch.
+ * `BLOB_ACCESS` is applied to every put and read.
+ */
+export const BLOB_ACCESS: BlobAccess = "private";
+
 export interface BlobPutOptions {
-  access: "public";
+  access: BlobAccess;
   contentType: string;
   addRandomSuffix: false;
   /** The report board is overwritten in place by design; @vercel/blob 2.9+ refuses to overwrite a path unless this is true. */
@@ -82,10 +97,17 @@ export interface BlobPutOptions {
   ifMatch?: string;
 }
 
-/** The three Blob primitives the reports API needs. Injectable for tests. */
+export interface BlobReadOptions {
+  access: BlobAccess;
+  /** Bypass CDN caching and read the latest bytes from origin storage. */
+  useCache?: boolean;
+}
+
+/** The Blob primitives the reports API needs. Injectable for tests. */
 export interface ReportStore {
   head(path: string): Promise<BlobHead | null>;
-  fetch(url: string): Promise<BlobFetchResponse>;
+  /** Authenticated read (SDK `get`) of a blob URL or pathname. Returns null when the blob does not exist. */
+  get(urlOrPathname: string, options: BlobReadOptions): Promise<BlobReadResponse | null>;
   put(path: string, body: string, options: BlobPutOptions): Promise<unknown>;
 }
 
@@ -100,8 +122,24 @@ function isPreconditionFailed(err: unknown): boolean {
   );
 }
 
-/** Production store: @vercel/blob head/put plus the platform fetch for reads. */
-const blobStore: ReportStore = {
+/**
+ * True only when the error says the conditional (`ifMatch`) part of the write
+ * itself was rejected as unsupported — e.g. an older Blob API or an emulator
+ * without conditional overwrite. Every other failure (access, auth, quota,
+ * 5xx, network) must fail the request: blindly retrying it as an unconditional
+ * put could clobber a concurrent writer and hides the real cause behind a
+ * second, equally failing write.
+ */
+function isConditionalUnsupported(err: unknown): boolean {
+  const msg = String((err as Error)?.message ?? err);
+  return (
+    /if[-_ ]?match|conditional[-_ ]?(write|overwrite|put)/i.test(msg) &&
+    /not supported|unsupported|unknown|unrecognized|unexpected|invalid|bad request/i.test(msg)
+  );
+}
+
+/** Production store: @vercel/blob head/get/put, all authenticated (private). Exported for tests. */
+export const blobStore: ReportStore = {
   head: async (path) => {
     try {
       const blob = await head(path);
@@ -113,7 +151,15 @@ const blobStore: ReportStore = {
       throw err;
     }
   },
-  fetch: (url) => fetch(url),
+  get: async (urlOrPathname, options) => {
+    // Private blobs cannot be fetched by URL; get() sends the auth header and
+    // useCache: false appends ?cache=0 so a read right after a put is fresh.
+    const result = await get(urlOrPathname, { access: options.access, useCache: options.useCache ?? false });
+    if (!result) return null;
+    if (result.statusCode !== 200) return { ok: false, status: result.statusCode, text: async () => "" };
+    const body = await new Response(result.stream).text();
+    return { ok: true, status: 200, text: async () => body };
+  },
   put: (path, body, options) => put(path, body, options),
 };
 
@@ -205,9 +251,9 @@ async function readSnapshot(store: ReportStore): Promise<ReportSnapshot> {
   const exists = await store.head(BLOB_PATH);
   if (!exists) return { reports: [] };
 
-  const res = await store.fetch(exists.url);
-  if (!res.ok) throw new Error(`reports blob fetch failed (HTTP ${res.status ?? "unknown"})`);
-  const data = await res.json();
+  const res = await store.get(exists.url, { access: BLOB_ACCESS, useCache: false });
+  if (!res || !res.ok) throw new Error(`reports blob read failed (HTTP ${res?.status ?? "unknown"})`);
+  const data = JSON.parse(await res.text()) as unknown;
   if (!Array.isArray(data)) throw new Error("reports blob is not a JSON array");
   return {
     reports: data.map(normalize).filter((r): r is RvmReport => r !== null),
@@ -325,7 +371,7 @@ export async function appendReport(
     const body = JSON.stringify(candidate);
     let conflict = false;
     const putOptions: BlobPutOptions = {
-      access: "public",
+      access: BLOB_ACCESS,
       contentType: "application/json",
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -334,17 +380,20 @@ export async function appendReport(
     try {
       await store.put(BLOB_PATH, body, putOptions);
     } catch (err) {
-      if (etag && isPreconditionFailed(err)) {
+      if (isPreconditionFailed(err)) {
         // Another writer changed the file between our read and put. Our write
         // definitely did not land, so there is nothing to verify — retry.
         conflict = true;
-      } else if (etag) {
-        // Do not turn every POST into a 500 if the store rejects conditional
-        // writes: fall back to an unconditional put and let the verify pass
-        // below detect and repair any lost update.
-        console.warn("Reports API: conditional put failed, retrying unconditionally:", (err as Error)?.message ?? err);
+      } else if (etag && isConditionalUnsupported(err)) {
+        // The store rejected the conditional header itself (not a lost race):
+        // fall back to an unconditional put and let the verify pass below
+        // detect and repair any lost update.
+        console.warn("Reports API: conditional put unsupported, retrying unconditionally:", (err as Error)?.message ?? err);
         await store.put(BLOB_PATH, body, { ...putOptions, ifMatch: undefined });
       } else {
+        // Any other failure (access, auth, quota, 5xx, network) fails the
+        // request. An unconditional retry here would hide the real error and
+        // could clobber a concurrent writer.
         throw err;
       }
     }

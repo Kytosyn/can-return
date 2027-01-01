@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { BlobPreconditionFailedError } from "@vercel/blob";
 import {
   appendReport,
+  BLOB_ACCESS,
   type BlobPutOptions,
+  type BlobReadOptions,
   type ReportStore,
   type RvmReport,
 } from "./reports";
@@ -31,18 +33,21 @@ function memoryStore(initial: RvmReport[] | null, options: { etag?: boolean } = 
     content: initial ? JSON.stringify(initial) : null,
     etag: 1,
     puts: [] as BlobPutOptions[],
+    reads: [] as BlobReadOptions[],
   };
   const store: ReportStore = {
     async head() {
       if (state.content === null) return null;
       return { url: "mem://rvm-reports.json", ...(useEtag ? { etag: `e${state.etag}` } : {}) };
     },
-    async fetch() {
+    async get(_path, readOptions) {
+      state.reads.push(readOptions);
       const snapshot = state.content;
+      if (snapshot === null) return null;
       return {
-        ok: snapshot !== null,
-        status: snapshot === null ? 404 : 200,
-        json: async () => JSON.parse(snapshot ?? "null"),
+        ok: true,
+        status: 200,
+        text: async () => snapshot,
       };
     },
     async put(_path, body, putOptions) {
@@ -125,7 +130,7 @@ async function driveAll<T>(clock: VirtualClock, promises: Promise<T>[]): Promise
 
 /**
  * Fake Blob store, modelled on Vercel Blob with plausible latencies
- * (head/fetch 25–75 ms, put 60–160 ms). This is a simulation, not a
+ * (head/get 25–75 ms, put 60–160 ms). This is a simulation, not a
  * measurement of production.
  *
  * `enforceIfMatch: false` models the plain last-write-wins `put` the API used
@@ -142,13 +147,14 @@ function simulatedBlob(clock: VirtualClock, rand: () => number, enforceIfMatch: 
       if (state.content === null) return null;
       return { url: "mem://rvm-reports.json", ...(enforceIfMatch ? { etag: `e${state.etag}` } : {}) };
     },
-    async fetch() {
+    async get() {
       await clock.delay(25 + Math.floor(rand() * 50));
       const snapshot = state.content;
+      if (snapshot === null) return null;
       return {
-        ok: snapshot !== null,
-        status: snapshot === null ? 404 : 200,
-        json: async () => JSON.parse(snapshot ?? "null"),
+        ok: true,
+        status: 200,
+        text: async () => snapshot,
       };
     },
     async put(_path, body, putOptions: BlobPutOptions) {
@@ -285,6 +291,64 @@ describe("appendReport", () => {
     // Vercel Blob 2.9+ refuses to overwrite an existing pathname unless
     // allowOverwrite is set; the board is overwritten in place by design.
     expect(state.puts[0].allowOverwrite).toBe(true);
+    // The Blob store is configured private: a public put fails with
+    // "Cannot use public access on a private store", so every put must be private.
+    expect(state.puts[0].access).toBe("private");
+    expect(BLOB_ACCESS).toBe("private");
+  });
+
+  it("reads the blob with authenticated private access and no cache, never a public URL", async () => {
+    const { store, state } = memoryStore([report("old-1")]);
+    await appendReport(store, report("new-1"));
+    // Initial read + post-put verify read, both private and cache-bypassing.
+    expect(state.reads.length).toBe(2);
+    for (const read of state.reads) {
+      expect(read.access).toBe("private");
+      expect(read.useCache).toBe(false);
+    }
+  });
+
+  it("fails the write on a non-conditional put error instead of retrying unconditionally", async () => {
+    const { store, state } = memoryStore([report("old-1")]);
+    let putCalls = 0;
+    const failing: ReportStore = {
+      head: (path) => store.head(path),
+      get: (path, options) => store.get(path, options),
+      async put() {
+        putCalls += 1;
+        // The real production failure: public access against a private store.
+        throw new Error("Vercel Blob: Cannot use public access on a private store. The store is configured with private access.");
+      },
+    };
+
+    await expect(appendReport(failing, report("new-1"))).rejects.toThrow(/private store/i);
+    // No blind unconditional retry: the error surfaces on the first failure.
+    expect(putCalls).toBe(1);
+    expect(state.puts).toHaveLength(0);
+  });
+
+  it("falls back to an unconditional put only when conditional writes are unsupported", async () => {
+    const { store, state } = memoryStore([report("old-1")]);
+    let putCalls = 0;
+    const conditionalUnsupported: ReportStore = {
+      head: (path) => store.head(path),
+      get: (path, options) => store.get(path, options),
+      async put(path, body, options) {
+        putCalls += 1;
+        if (putCalls === 1) {
+          throw new Error("Vercel Blob: if-match header not supported by this endpoint");
+        }
+        return store.put(path, body, options);
+      },
+    };
+
+    const result = await appendReport(conditionalUnsupported, report("new-1"));
+    expect(result.verified).toBe(true);
+    expect(putCalls).toBe(2);
+    // First attempt was conditional, the fallback was not.
+    expect(state.puts).toHaveLength(1);
+    expect(state.puts[0].ifMatch).toBeUndefined();
+    expect(state.puts[0].access).toBe("private");
   });
 
   it("omits ifMatch when the store does not expose an ETag", async () => {
@@ -303,9 +367,9 @@ describe("appendReport", () => {
       async head() {
         return { url: "mem://rvm-reports.json", etag: `e${etag}` };
       },
-      async fetch() {
+      async get() {
         const snapshot = content;
-        return { ok: true, status: 200, json: async () => JSON.parse(snapshot) };
+        return { ok: true, status: 200, text: async () => snapshot };
       },
       async put(_path, body, options) {
         puts.push(options);
@@ -346,9 +410,9 @@ describe("appendReport", () => {
       async head() {
         return { url: "mem://rvm-reports.json", etag: `e${etag}` };
       },
-      async fetch() {
+      async get() {
         const snapshot = content;
-        return { ok: true, status: 200, json: async () => JSON.parse(snapshot) };
+        return { ok: true, status: 200, text: async () => snapshot };
       },
       async put(_path, body, options) {
         if (staleAttempts === 0) {
@@ -385,14 +449,14 @@ describe("appendReport", () => {
       async head() {
         return { url: "mem://rvm-reports.json", etag: "e1" };
       },
-      async fetch() {
-        return { ok: false, status: 503, json: async () => [] };
+      async get() {
+        return { ok: false, status: 503, text: async () => "[]" };
       },
       async put() {
         putCalls += 1;
       },
     };
-    await expect(appendReport(store, report("new-1"))).rejects.toThrow(/fetch failed/i);
+    await expect(appendReport(store, report("new-1"))).rejects.toThrow(/read failed/i);
     expect(putCalls).toBe(0);
   });
 

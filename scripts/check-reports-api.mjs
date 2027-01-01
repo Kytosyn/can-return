@@ -7,7 +7,8 @@
 //   3. POST with no Origin at all is rejected (403).
 //   4. POST from the site's own origin: id/createdAt are server-generated
 //      (client-supplied values ignored), confirmations is gone, and the
-//      description is capped at 200 characters.
+//      description is capped at 200 chars. Then GET must return that report,
+//      proving the private-store write and authenticated read paths work.
 //   5. Invalid issue type is rejected (400).
 //   6. Repeated same-origin POSTs eventually hit the rate limit (429).
 //
@@ -102,6 +103,18 @@ async function main() {
       ok,
       `status ${res.status}, id=${data?.id}, createdAt=${data?.createdAt}, confirmations=${data && 'confirmations' in data ? data.confirmations : '(absent)'}, descLen=${data?.description?.length}`,
     );
+  }
+
+  // 4b. The report written in step 4 is readable back through GET, which
+  // exercises the authenticated private-store read path end to end.
+  {
+    if (!firstReport?.id) {
+      record('POSTed report is returned by GET /api/reports', false, 'no report id from step 4 (POST did not return 201)');
+    } else {
+      const { res, data } = await request('GET');
+      const found = Array.isArray(data) && data.some((r) => r && r.id === firstReport.id);
+      record('POSTed report is returned by GET /api/reports', res.status === 200 && found, `status ${res.status}, id ${firstReport.id} found=${found}`);
+    }
   }
 
   // 5. Invalid issue
