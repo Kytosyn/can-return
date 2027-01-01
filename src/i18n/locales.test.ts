@@ -59,4 +59,32 @@ describe("i18n locale parity", () => {
       expect(values[key], `${locale} ${key}`).toBeTruthy();
     }
   });
+
+  it.each(Object.keys(LOCALES))("%s discloses the model and tile requests and drops the false location claim", (locale) => {
+    const values = flatValues(LOCALES[locale]);
+    for (const key of [
+      "privacy.classifierModel",
+      "privacy.classifierModelDesc",
+      "privacy.mapTiles",
+      "privacy.mapTilesDesc",
+    ]) {
+      expect(values[key], `${locale} ${key}`).toBeTruthy();
+    }
+    expect(values["privacy.classifierModelDesc"], `${locale} classifierModelDesc`).toContain(
+      "storage.googleapis.com"
+    );
+    expect(values["privacy.mapTilesDesc"], `${locale} mapTilesDesc`).toContain(
+      "basemaps.cartocdn.com"
+    );
+    for (const key of [
+      "privacy.geolocationDesc",
+      "privacy.returnPointLocationsDesc",
+      "nearby.locationExplanation",
+    ]) {
+      const value = values[key];
+      expect(value, `${locale} ${key}`).toBeTruthy();
+      expect(value, `${locale} ${key}`).not.toMatch(/never (stored|transmitted|sent)/i);
+      expect(value, `${locale} ${key}`).not.toMatch(/永远不会|tidak pernah|ஒருபோதும்/);
+    }
+  });
 });
