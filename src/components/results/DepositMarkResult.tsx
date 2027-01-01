@@ -10,12 +10,12 @@ interface Props {
 /**
  * Deposit-mark result card.
  *
- * The detector is a shape/contrast heuristic whose measured accuracy on the
- * labelled test set is poor (docs/DEPOSIT-MARK-ACCURACY.md: precision 0.53,
- * recall 1.00, 49 of 52 images without the mark also flagged at the shipped
- * threshold). The result is therefore presented in neutral styling as an
- * unreliable heuristic hint — no green ✅, no "detected" claim, no percentage
- * that reads as confidence — and never as proof of deposit or of eligibility.
+ * The detector matches the frame against the SG Return 10c mark's own artwork
+ * and its inner lettering (src/lib/deposit-mark/analyze.ts). Measured on the
+ * labelled test sets (docs/DEPOSIT-MARK-ACCURACY.md): calibration precision
+ * 1.00 / recall 1.00 / FPR 0.00, held-out precision 0.97 / recall 0.93 / FPR
+ * 0.03. It is still a visual match only: the barcode is the authoritative
+ * eligibility signal, and this card never changes an eligibility verdict.
  */
 export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Props) {
   const { t } = useTranslation();
@@ -28,7 +28,7 @@ export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Pro
           {result.detected ? t("depositResult.detected") : t("depositResult.notDetected")}
         </h2>
         <p className="text-sm text-amber-300 mt-2 font-medium">
-          {t("depositResult.caveat", { defaultValue: "Heuristic guess only — not proof of deposit" })}
+          {t("depositResult.caveat", { defaultValue: "Visual match only — not proof of deposit" })}
         </p>
         <p className="text-sm text-gray-400 mt-2">{result.reason}</p>
       </div>
@@ -40,10 +40,8 @@ export function DepositMarkResultCard({ result, onScanAgain, onFindNearby }: Pro
       <div className="border border-gray-800 rounded-xl p-4">
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t("depositResult.detectionSignals")}</h3>
         <div className="space-y-2.5">
-          <SignalBar label={t("depositResult.circularShape")} value={result.signals.circularShape} />
-          <SignalBar label={t("depositResult.textPattern")} value={result.signals.textPattern} />
-          <SignalBar label={t("depositResult.colorContrast")} value={result.signals.colorContrast} />
-          <SignalBar label={t("depositResult.signalsProximity")} value={result.signals.proximity} />
+          <SignalBar label={t("depositResult.artworkMatch")} value={result.signals.artworkMatch} />
+          <SignalBar label={t("depositResult.letteringMatch")} value={result.signals.letteringMatch} />
         </div>
       </div>
 

@@ -23,14 +23,17 @@ jobs:
       - name: Install from lockfile
         run: npm ci
 
-      - name: Unit tests (incl. PP/HDPE eligibility matrix + fixture accuracy lock)
+      - name: Unit tests (incl. PP/HDPE eligibility matrix + deposit-mark accuracy gate)
         run: npm test
+
+      - name: Deposit-mark template is in sync with the artwork fixture
+        run: npm run check:mark-template
+
+      - name: Deposit-mark accuracy gate (calibration + held-out sets)
+        run: npm run check:deposit
 
       - name: Check classifier label map
         run: npm run check:classifier-map
-
-      - name: Measure SG Return detector accuracy on the labelled fixture set
-        run: npm run measure:deposit
 
       - name: Typecheck and build
         run: npm run build

@@ -36,13 +36,21 @@ finds the nearest RVM to return it.
   the 6 mapped ImageNet classes at ≥ 15% probability. ImageNet has no
   drinks-can class, so a drinks can cannot be identified. Use the barcode for
   eligibility.
-- **10c Deposit Mark check (unreliable heuristic)** — the live scanner scores
-  shape, contrast and text-like density; it does **not** read the mark's
-  lettering. On the 108-image labelled test set (56 with the mark, 52 without;
-  `fixtures/deposit-mark/`) it flagged **49 of the 52 images without the mark**
-  at the shipped threshold: precision 0.53, recall 1.00, accuracy 0.55. Treat
-  the result as a rough hint only, never as proof of deposit — use the barcode
-  or the printed mark. Numbers, dataset and method:
+- **10c Deposit Mark check (artwork template match)** — the live scanner and
+  the "10c Mark" tab match the frame against the SG Return 10c mark's own
+  artwork (the three-arrow ring plus the "10c / SG / RETURN" lettering) at
+  multiple sizes and rotations, and require both a whole-mark match and an
+  inner-lettering match. Measured on two labelled sets (168 frames total):
+  calibration set (`fixtures/deposit-mark/`, 56 with the mark, 52 without)
+  precision 1.00, recall 1.00, false-positive rate 0.00; separate held-out set
+  (`fixtures/deposit-mark-heldout/`, 30 with, 30 without — perspective and
+  cylindrical warps, lighting/glare, motion/defocus blur, grain, JPEG-style
+  blocks, dark/silver labels, a fresh negative suite) precision 0.97, recall
+  0.93, false-positive rate 0.03. `npm run check:deposit` and the Vitest
+  accuracy gate fail if precision < 0.90, recall < 0.80 or FPR > 0.10 on
+  either set. A visual match is still not proof of deposit — the barcode is
+  the authoritative eligibility signal and the visual result never changes an
+  eligibility verdict. Numbers, datasets and method:
   `docs/DEPOSIT-MARK-ACCURACY.md`; reproduce with `npm run measure:deposit`.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
@@ -122,15 +130,24 @@ npm run build
 
 # Run unit tests (Vitest: GTIN, eligibility matcher incl. PP/HDPE regression
 # matrix, registry sync/import, postal filter, i18n parity, deposit-mark
-# labelled-fixture accuracy lock, reports store)
+# accuracy gate on the calibration + held-out fixture sets, reports store)
 npm test
 
-# Measure the SG Return deposit-mark detector's accuracy on the labelled
-# fixture set (threshold sweep, precision/recall, worst false positives)
+# Measure the SG Return deposit-mark detector's accuracy on both labelled sets
+# (confusion matrix, threshold sweep, worst errors, per-class tables)
 npm run measure:deposit
 
+# CI accuracy gate: exit 1 unless precision >= 0.90, recall >= 0.80 and
+# false-positive rate <= 0.10 on BOTH sets (same checks as analyze.test.ts)
+npm run check:deposit
+
 # Regenerate the labelled fixtures byte-identically from fixtures/.../source
-npm run fixtures:deposit
+npm run fixtures:deposit      # calibration set
+npm run fixtures:heldout      # separate held-out set
+
+# Regenerate the detector's embedded mark template from the artwork fixture
+npm run gen:mark-template
+npm run check:mark-template   # verify the committed template is up to date
 
 # Benchmark one analysis pass (worst-case frame must stay under 250 ms)
 npm run bench:deposit
@@ -153,8 +170,9 @@ return-point snapshot it also asserts `/rvm-locations.json` carries a valid
 `scrapedAt` timestamp and that `count === locations.length`.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
-`npm run check:classifier-map`, `npm run measure:deposit` and `npm run build`
-on every pull request. On a
+`npm run check:classifier-map`, `npm run check:mark-template`,
+`npm run check:deposit` (the deposit-mark accuracy gate on both labelled sets)
+and `npm run build` on every pull request. On a
 push to `main`, the `post-deploy` job waits for Vercel's production deployment
 of that commit (GitHub Deployments API, environment `Production`) to report
 success, then runs `npm run check:live` against
@@ -282,8 +300,10 @@ public/
 └── icons/                    # App icons (192, 512, maskable)
 
 fixtures/
-└── deposit-mark/             # 108 labelled frames (56 positive / 52 negative) + manifest.json + source/
-                              # used by npm run measure:deposit and analyze.test.ts
+├── deposit-mark/             # 108 labelled frames (56 positive / 52 negative) + manifest.json + source/
+│                             # calibration set for npm run measure:deposit and analyze.test.ts
+└── deposit-mark-heldout/     # 60 held-out frames (30 positive / 30 negative): warps, lighting, camera
+                              # artifacts, print contexts + fresh negatives; same artwork source
 
 docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions

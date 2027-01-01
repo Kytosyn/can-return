@@ -5,6 +5,11 @@
 // never blocks the main thread for long. Runs in plain Node (>=22.6 strips
 // TypeScript types natively); no DOM, no dependencies.
 //
+// The detector is an artwork template match (src/lib/deposit-mark/analyze.ts):
+// its cost is roughly content-independent, dominated by the coarse proposal
+// grid over mark heights x rotations. These frames are the worst-case inputs
+// the detector actually receives (256 px longest side after downscaling).
+//
 // Usage: npm run bench:deposit
 
 import { analyzeDepositMark, MAX_ANALYSIS_DIM } from "../src/lib/deposit-mark/analyze.ts";
@@ -115,10 +120,11 @@ for (const f of frames) {
 
 console.log(`\nworst pass: ${worst.toFixed(1)} ms (${worstName}) — ${worst <= BUDGET_MS ? "within" : "OVER"} ${BUDGET_MS} ms budget`);
 
-// Sanity check the heuristic still reacts to a mark-like frame. This is a
-// synthetic sanity frame only — accuracy (precision/recall against the
-// labelled fixture set) is measured by `npm run measure:deposit` and recorded
-// in docs/DEPOSIT-MARK-ACCURACY.md.
+// Sanity check the template matcher still reacts to a mark-like frame. This is a
+// synthetic sanity frame only (a plain circle + bars, not the real artwork) —
+// accuracy (precision/recall against the labelled fixture sets) is measured by
+// `npm run measure:deposit` / `npm run check:deposit` and recorded in
+// docs/DEPOSIT-MARK-ACCURACY.md.
 const mark = analyzeDepositMark(makeMarkFrame(256, 144));
 console.log(
   `synthetic mark-like frame: detected=${mark.detected} confidence=${mark.confidence.toFixed(2)} signals=${JSON.stringify(mark.signals)}`,

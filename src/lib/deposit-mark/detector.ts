@@ -2,21 +2,22 @@ import type { DepositMarkDetection } from "./types";
 import { analyzeDepositMark, MAX_ANALYSIS_DIM } from "./analyze";
 
 /**
- * Detect the BCRS Deposit Mark in an image.
+ * Detect the SG Return 10c Deposit Mark in an image.
  *
- * The mark is a circular logo with "10c SG Return" text, ~11mm diameter,
- * black on white recommended. Detection is a canvas-based heuristic:
- *   1. Edge density (text/graphics regions)
- *   2. Color contrast (dark on light)
- *   3. Circular shape detection
- *   4. Text-like block detection
+ * The mark is a circular logo of three chasing arrows around "10c / SG /
+ * RETURN" lettering (~11 mm tall, dark ink on a light background). The
+ * detector matches the frame against the mark's own artwork at multiple sizes
+ * and rotations (analysis in analyze.ts): a coarse smoothed correlation
+ * proposes placements, hill climbing refines them, and `detected` needs both a
+ * whole-mark match and a match of the inner lettering core.
  *
  * It is NOT proof of deposit — see analyzeDepositMark() and
- * docs/DEPOSIT-MARK-ACCURACY.md for the measured precision/recall (the score
- * threshold in analyze.ts was calibrated against fixtures/deposit-mark). The frame is downscaled to MAX_ANALYSIS_DIM (256 px longest
- * side) and the candidate scan has a hard ANALYSIS_BUDGET_MS ceiling so one
+ * docs/DEPOSIT-MARK-ACCURACY.md for the measured precision/recall and
+ * false-positive rate. The frame is downscaled to MAX_ANALYSIS_DIM (256 px
+ * longest side) and the search has a hard ANALYSIS_BUDGET_MS ceiling so one
  * pass stays under ~250 ms on a mid-range phone; the caller must also enforce
- * a single pass in flight (see UnifiedScanner).
+ * a single pass in flight (see UnifiedScanner). Barcode eligibility is
+ * computed separately and never uses this visual result.
  *
  * All processing runs client-side on a canvas — no data leaves the device.
  */
@@ -32,7 +33,7 @@ export function detectDepositMark(
     return {
       detected: false,
       confidence: 0,
-      signals: { circularShape: 0, textPattern: 0, colorContrast: 0, proximity: 0 },
+      signals: { artworkMatch: 0, letteringMatch: 0 },
       reason: "No deposit mark detected in the image.",
     };
   }
@@ -43,7 +44,7 @@ export function detectDepositMark(
     return {
       detected: false,
       confidence: 0,
-      signals: { circularShape: 0, textPattern: 0, colorContrast: 0, proximity: 0 },
+      signals: { artworkMatch: 0, letteringMatch: 0 },
       reason: "Canvas 2D context unavailable.",
     };
   }
