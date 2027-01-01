@@ -1,0 +1,1351 @@
+{
+  "generatedBy": "scripts/make-mark-fixtures.mjs",
+  "analysisInput": {
+    "maxLongestSide": 256,
+    "note": "Every fixture has longest side 256 px — the downscaled frame the detector analyses (MAX_ANALYSIS_DIM)."
+  },
+  "sources": {
+    "sg-return-mark.png": {
+      "url": "https://directus.bcrs.sg/assets/5a3848ec-aa85-4d81-b14a-36307a13d7d6",
+      "page": "https://bcrs.sg/p/retailers",
+      "attribution": "© BCRS Ltd. (Beverage Container Return Scheme, Singapore) — official SG Return 10c deposit mark as published on bcrs.sg; used as a test fixture only.",
+      "width": 113,
+      "height": 120,
+      "sha256": "d1c709c481b71c4048b48460ef070c61d0d75dfd16c4cb9ad3380d9fc95656ae"
+    },
+    "return-right-fnb-badge.png": {
+      "url": "https://directus.bcrs.sg/assets/e979e057-eca9-4907-81a0-804ddce50b9f",
+      "page": "https://bcrs.sg/p/fnb-operators",
+      "attribution": "© BCRS Ltd. — Return Right circular F&B sticker (real circular logo, NOT the deposit mark); used as a hard negative.",
+      "width": 500,
+      "height": 490,
+      "sha256": "8af0a11ccefa6a4c2ae5f9535af62e747d00a3c01b1d7ac79b452ea8dd76836d"
+    },
+    "return-right-wordmark.png": {
+      "url": "https://directus.bcrs.sg/assets/60e06a7e-7a25-4417-a337-ad5bea924509",
+      "page": "https://bcrs.sg/",
+      "attribution": "© BCRS Ltd. — Return Right wordmark (NOT the deposit mark); used as a hard negative.",
+      "width": 300,
+      "height": 125,
+      "sha256": "fccb00872e5c3edc59771262860f5682e2e93584c1ae4a20e9ca8b49c99e5c3b"
+    },
+    "app-ui-scan.png": {
+      "url": "local screenshot of the built app (commit 0aa8e6d, Chromium headless, 390x844 @2x)",
+      "page": "http://127.0.0.1:4173/ (local vite build of this repo)",
+      "attribution": "Own screenshot of the can-return Scan screen; used as a hard negative.",
+      "width": 780,
+      "height": 1688,
+      "sha256": "800482e26738b65be3a30aa8432140cdb28df3ee0e8cd7320d9a027fc51cbc74"
+    }
+  },
+  "fixtures": [
+    {
+      "file": "positives/pos-size-040-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 40,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-056-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 56,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-072-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 72,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-090-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 90,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-113-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-140-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 140,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-170-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 170,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-size-200-clean.png",
+      "label": "positive",
+      "class": "size-sweep",
+      "width": 256,
+      "height": 256,
+      "params": {
+        "markHeightPx": 200,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m30-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": -30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m30-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": -30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m30-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": -30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m30-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": -30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m20-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": -20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m20-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": -20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m20-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": -20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m20-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": -20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m10-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": -10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m10-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": -10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m10-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": -10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-m10-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": -10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "label-bars"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-10-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": 10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-10-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": 10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-10-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "label-bars"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-10-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": 10,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-20-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": 20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-20-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": 20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "label-bars"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-20-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-20-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": 20,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-30-size-064.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 64,
+        "rotationDeg": 30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "label-bars"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-30-size-084.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": 30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-30-size-113.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-rot-30-size-130.png",
+      "label": "positive",
+      "class": "rotation-sweep",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 130,
+        "rotationDeg": 30,
+        "blurSigma": 0.7,
+        "contrast": 0.9,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b0p8-c1-s60.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 60,
+        "rotationDeg": -20,
+        "blurSigma": 0.8,
+        "contrast": 1,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b1p6-c1-s80.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 80,
+        "rotationDeg": 20,
+        "blurSigma": 1.6,
+        "contrast": 1,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b2p4-c1-s113.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 10,
+        "blurSigma": 2.4,
+        "contrast": 1,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b3p2-c1-s150.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 150,
+        "rotationDeg": -10,
+        "blurSigma": 3.2,
+        "contrast": 1,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b0p8-c0p85-s60.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 60,
+        "rotationDeg": -20,
+        "blurSigma": 0.8,
+        "contrast": 0.85,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b1p6-c0p85-s80.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 80,
+        "rotationDeg": 20,
+        "blurSigma": 1.6,
+        "contrast": 0.85,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b2p4-c0p85-s113.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 10,
+        "blurSigma": 2.4,
+        "contrast": 0.85,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b3p2-c0p85-s150.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 150,
+        "rotationDeg": -10,
+        "blurSigma": 3.2,
+        "contrast": 0.85,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b0p8-c0p7-s60.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 60,
+        "rotationDeg": -20,
+        "blurSigma": 0.8,
+        "contrast": 0.7,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b1p6-c0p7-s80.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 80,
+        "rotationDeg": 20,
+        "blurSigma": 1.6,
+        "contrast": 0.7,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b2p4-c0p7-s113.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 10,
+        "blurSigma": 2.4,
+        "contrast": 0.7,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b3p2-c0p7-s150.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 150,
+        "rotationDeg": -10,
+        "blurSigma": 3.2,
+        "contrast": 0.7,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b0p8-c0p55-s60.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 60,
+        "rotationDeg": -20,
+        "blurSigma": 0.8,
+        "contrast": 0.55,
+        "background": "white"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b1p6-c0p55-s80.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 80,
+        "rotationDeg": 20,
+        "blurSigma": 1.6,
+        "contrast": 0.55,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b2p4-c0p55-s113.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 113,
+        "rotationDeg": 10,
+        "blurSigma": 2.4,
+        "contrast": 0.55,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-deg-b3p2-c0p55-s150.png",
+      "label": "positive",
+      "class": "degradation",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 150,
+        "rotationDeg": -10,
+        "blurSigma": 3.2,
+        "contrast": 0.55,
+        "background": "cream"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-silver-can-78.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 78,
+        "rotationDeg": 0,
+        "blurSigma": 0.5,
+        "contrast": 1,
+        "background": "silver"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-labelbars-84.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 84,
+        "rotationDeg": -8,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "label-bars"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-labelbars-60-blur.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 60,
+        "rotationDeg": 15,
+        "blurSigma": 1,
+        "contrast": 1,
+        "background": "label-bars-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-dark-100.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 100,
+        "rotationDeg": 0,
+        "blurSigma": 0,
+        "contrast": 1,
+        "background": "dark-slate"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-dark-70-rot.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 70,
+        "rotationDeg": 12,
+        "blurSigma": 1.2,
+        "contrast": 0.9,
+        "background": "dark-slate"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-pastel-120-blur.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 192,
+      "params": {
+        "markHeightPx": 120,
+        "rotationDeg": -15,
+        "blurSigma": 1.8,
+        "contrast": 0.8,
+        "background": "pastel-blue"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-yellow-48-rot.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 144,
+      "params": {
+        "markHeightPx": 48,
+        "rotationDeg": 25,
+        "blurSigma": 0.8,
+        "contrast": 1,
+        "background": "light-yellow"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "positives/pos-real-green-190.png",
+      "label": "positive",
+      "class": "realistic",
+      "width": 256,
+      "height": 256,
+      "params": {
+        "markHeightPx": 190,
+        "rotationDeg": 3,
+        "blurSigma": 0,
+        "contrast": 0.85,
+        "background": "pale-green"
+      },
+      "source": "sg-return-mark.png"
+    },
+    {
+      "file": "negatives/neg-barcode-01-ean-horizontal.png",
+      "label": "negative",
+      "class": "barcode",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-barcode-02-ean-vertical.png",
+      "label": "negative",
+      "class": "barcode",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-barcode-03-on-label.png",
+      "label": "negative",
+      "class": "barcode",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-barcode-04-wide.png",
+      "label": "negative",
+      "class": "barcode",
+      "width": 256,
+      "height": 144,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-barcode-05-big-digits.png",
+      "label": "negative",
+      "class": "barcode",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-01-plain-disc.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-02-thin-ring.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-03-target.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-04-badge-bars.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-05-dark-with-bars.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-roundel-06-fnb-sticker.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "return-right-fnb-badge.png"
+    },
+    {
+      "file": "negatives/neg-roundel-07-fnb-sticker-silver.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "return-right-fnb-badge.png"
+    },
+    {
+      "file": "negatives/neg-roundel-08-generic-arrow-logo.png",
+      "label": "negative",
+      "class": "roundel",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-wordmark-01-white.png",
+      "label": "negative",
+      "class": "wordmark",
+      "width": 256,
+      "height": 144,
+      "params": {},
+      "source": "return-right-wordmark.png"
+    },
+    {
+      "file": "negatives/neg-wordmark-02-cream-label.png",
+      "label": "negative",
+      "class": "wordmark",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "return-right-wordmark.png"
+    },
+    {
+      "file": "negatives/neg-price-01-circle-120.png",
+      "label": "negative",
+      "class": "price-sticker",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-price-02-circle-250.png",
+      "label": "negative",
+      "class": "price-sticker",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-price-03-starburst.png",
+      "label": "negative",
+      "class": "price-sticker",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-price-04-shelf-tag.png",
+      "label": "negative",
+      "class": "price-sticker",
+      "width": 256,
+      "height": 144,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-coin-01-50c.png",
+      "label": "negative",
+      "class": "coin",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-coin-02-20c.png",
+      "label": "negative",
+      "class": "coin",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-coin-03-10c.png",
+      "label": "negative",
+      "class": "coin",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-coin-04-dark-bg.png",
+      "label": "negative",
+      "class": "coin",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-01-plain-white.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-02-cream.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-03-blue-band.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-04-silver-can.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-05-green-band.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-06-striped-sleeve.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-label-07-bottle-photo.png",
+      "label": "negative",
+      "class": "plain-label",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-appui-01-full.png",
+      "label": "negative",
+      "class": "app-ui",
+      "width": 118,
+      "height": 256,
+      "params": {},
+      "source": "app-ui-scan.png"
+    },
+    {
+      "file": "negatives/neg-appui-02-top.png",
+      "label": "negative",
+      "class": "app-ui",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "app-ui-scan.png"
+    },
+    {
+      "file": "negatives/neg-appui-03-middle.png",
+      "label": "negative",
+      "class": "app-ui",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "app-ui-scan.png"
+    },
+    {
+      "file": "negatives/neg-appui-04-bottom.png",
+      "label": "negative",
+      "class": "app-ui",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "app-ui-scan.png"
+    },
+    {
+      "file": "negatives/neg-text-01-block.png",
+      "label": "negative",
+      "class": "text-block",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-text-02-columns.png",
+      "label": "negative",
+      "class": "text-block",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-text-03-dense.png",
+      "label": "negative",
+      "class": "text-block",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-checker-01-4px.png",
+      "label": "negative",
+      "class": "checker",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-checker-02-8px.png",
+      "label": "negative",
+      "class": "checker",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-checker-03-rotated.png",
+      "label": "negative",
+      "class": "checker",
+      "width": 323,
+      "height": 323,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-bars-01-vertical.png",
+      "label": "negative",
+      "class": "bars",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-bars-02-horizontal.png",
+      "label": "negative",
+      "class": "bars",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-bars-03-mixed.png",
+      "label": "negative",
+      "class": "bars",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-noise-01-white-noise.png",
+      "label": "negative",
+      "class": "noise",
+      "width": 256,
+      "height": 144,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-noise-02-noisy-gradient.png",
+      "label": "negative",
+      "class": "noise",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-texture-01-paper.png",
+      "label": "negative",
+      "class": "texture",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-texture-02-fabric.png",
+      "label": "negative",
+      "class": "texture",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-flat-01-white.png",
+      "label": "negative",
+      "class": "flat",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-flat-02-black.png",
+      "label": "negative",
+      "class": "flat",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-flat-03-grey.png",
+      "label": "negative",
+      "class": "flat",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-qr-01-matrix.png",
+      "label": "negative",
+      "class": "qr-like",
+      "width": 256,
+      "height": 256,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    },
+    {
+      "file": "negatives/neg-qr-02-on-label.png",
+      "label": "negative",
+      "class": "qr-like",
+      "width": 256,
+      "height": 192,
+      "params": {},
+      "source": "procedural (scripts/make-mark-fixtures.mjs)"
+    }
+  ]
+}

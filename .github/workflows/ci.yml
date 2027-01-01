@@ -17,17 +17,20 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install from lockfile
         run: npm ci
 
-      - name: Unit tests
+      - name: Unit tests (incl. PP/HDPE eligibility matrix + fixture accuracy lock)
         run: npm test
 
       - name: Check classifier label map
         run: npm run check:classifier-map
+
+      - name: Measure SG Return detector accuracy on the labelled fixture set
+        run: npm run measure:deposit
 
       - name: Typecheck and build
         run: npm run build
@@ -52,7 +55,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Wait for the Vercel production deployment
         env:

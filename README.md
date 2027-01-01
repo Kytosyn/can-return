@@ -34,9 +34,14 @@ finds the nearest RVM to return it.
   the 6 mapped ImageNet classes at ≥ 15% probability. ImageNet has no
   drinks-can class, so a drinks can cannot be identified. Use the barcode for
   eligibility.
-- **10c Deposit Mark check (heuristic suggestion)** — the live scanner suggests
-  whether the circular "10c SG Return" mark is visible. Shown as "Suggested —
-  not proof of deposit"; uncalibrated heuristic, not a verdict.
+- **10c Deposit Mark check (unreliable heuristic)** — the live scanner scores
+  shape, contrast and text-like density; it does **not** read the mark's
+  lettering. On the 108-image labelled test set (56 with the mark, 52 without;
+  `fixtures/deposit-mark/`) it flagged **49 of the 52 images without the mark**
+  at the shipped threshold: precision 0.53, recall 1.00, accuracy 0.55. Treat
+  the result as a rough hint only, never as proof of deposit — use the barcode
+  or the printed mark. Numbers, dataset and method:
+  `docs/DEPOSIT-MARK-ACCURACY.md`; reproduce with `npm run measure:deposit`.
 - **Three verdicts** — Eligible / Not eligible / Not yet registered (uncertain),
   with clear explanations including the transition period (Apr–Sep 2026).
 - **Nearby return points** — map and list of Return Right machines, sorted by
@@ -107,8 +112,20 @@ npm run dev
 # Build for production
 npm run build
 
-# Run unit tests (Vitest: GTIN, eligibility matcher, registry sync, postal filter)
+# Run unit tests (Vitest: GTIN, eligibility matcher incl. PP/HDPE regression
+# matrix, registry sync/import, postal filter, i18n parity, deposit-mark
+# labelled-fixture accuracy lock, reports store)
 npm test
+
+# Measure the SG Return deposit-mark detector's accuracy on the labelled
+# fixture set (threshold sweep, precision/recall, worst false positives)
+npm run measure:deposit
+
+# Regenerate the labelled fixtures byte-identically from fixtures/.../source
+npm run fixtures:deposit
+
+# Benchmark one analysis pass (worst-case frame must stay under 250 ms)
+npm run bench:deposit
 
 # Preview production build
 npm run preview
@@ -126,7 +143,8 @@ favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
 `index.html`) does not come back with its real content type.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
-`npm run check:classifier-map` and `npm run build` on every pull request. On a
+`npm run check:classifier-map`, `npm run measure:deposit` and `npm run build`
+on every pull request. On a
 push to `main`, the `post-deploy` job waits for Vercel's production deployment
 of that commit (GitHub Deployments API, environment `Production`) to report
 success, then runs `npm run check:live` against
@@ -232,9 +250,14 @@ public/
 ├── manifest.json             # PWA manifest
 └── icons/                    # App icons (192, 512, maskable)
 
+fixtures/
+└── deposit-mark/             # 108 labelled frames (56 positive / 52 negative) + manifest.json + source/
+                              # used by npm run measure:deposit and analyze.test.ts
+
 docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions
 ├── API.md                    # /api/reports: storage, limits, concurrency risk
+├── DEPOSIT-MARK-ACCURACY.md  # SG Return detector: dataset, counts, precision/recall, false positives
 └── PRIVACY.md                # Full privacy notice (plain language)
 ```
 

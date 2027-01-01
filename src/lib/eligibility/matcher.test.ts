@@ -95,6 +95,7 @@ describe("checkEligibility verdicts", () => {
     { label: "glass 500 ml with mark", material: "glass", volumeMl: 500, verdict: "not_eligible", code: "excluded_material" },
     { label: "carton 500 ml with mark", material: "carton", volumeMl: 500, verdict: "not_eligible", code: "excluded_material" },
     { label: "pouch 500 ml with mark", material: "pouch", volumeMl: 500, verdict: "not_eligible", code: "excluded_material" },
+    { label: "other 500 ml with mark", material: "other", volumeMl: 500, verdict: "not_eligible", code: "excluded_material" },
     { label: "PET 3.5 L with mark", material: "pet", volumeMl: 3500, verdict: "not_eligible", code: "excluded_size" },
   ];
 
