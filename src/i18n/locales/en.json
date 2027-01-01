@@ -180,7 +180,17 @@
       "unreadable": "That file could not be read, so nothing was changed.",
       "persist_failed": "The registry could not be saved on this device, so the previous registry is still active."
     },
-    "language": "Language"
+    "language": "Language",
+    "recentScansTitle": "Recent scans",
+    "recentScansDesc": "The last 50 scans checked on this device. They stay on your device and are never uploaded.",
+    "recentScansLoading": "Loading recent scans…",
+    "recentScansEmpty": "No recent scans yet. Barcodes you check will appear here.",
+    "recentScansUnknownProduct": "Product not in registry",
+    "recentScansRemoveLabel": "Remove",
+    "recentScansRemove": "Remove scan {{barcode}}",
+    "recentScansClear": "Clear history",
+    "recentScansConfirmClear": "Confirm clear",
+    "recentScansCleared": "Scan history cleared."
   },
   "privacy": {
     "title": "Privacy Notice",
@@ -190,7 +200,7 @@
     "eligibilityChecks": "Eligibility checks:",
     "eligibilityChecksDesc": "Your scanned barcodes are matched against a local database stored in your browser. The matching logic runs 100% on your device.",
     "scanHistory": "Scan history:",
-    "scanHistoryDesc": "A short history of recent scans is kept locally so you can revisit results. You can delete this at any time.",
+    "scanHistoryDesc": "A short history of recent scans is kept locally so you can revisit results under Settings → Recent scans. You can remove entries or clear the list at any time.",
     "network": "What may use the network",
     "databaseUpdates": "Database updates:",
     "databaseUpdatesDesc": "The eligibility database is synced over HTTPS approximately once per day so you have the latest product registrations. No scan data is included in this request.",

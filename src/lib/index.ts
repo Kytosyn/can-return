@@ -80,6 +80,8 @@ export {
   loadEligibilityDb,
   addScanRecord,
   getScanHistory,
+  removeScanRecord,
+  clearScanHistory,
   clearAllData,
 } from "./storage/local";
 export type { ScanRecord } from "./storage/local";

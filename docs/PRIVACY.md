@@ -25,8 +25,10 @@ is ever uploaded silently.
   any server.
 
 - **Scan history.** A short list of recent scans is kept locally so you can
-  revisit results. This data exists only on your device and can be deleted
-  at any time via Settings → Delete Local Data.
+  revisit results under **Settings → Recent scans** (last 50 scans, newest
+  first, with barcode, verdict, product name and time). This data exists only
+  on your device; you can remove a single entry or clear the whole list there,
+  or delete everything via Settings → Delete Local Data.
 
 - **Your location.** If you grant location permission, coordinates are used
   solely to sort return points by distance. They are never stored or
@@ -100,7 +102,7 @@ is ever uploaded silently.
 | Control | How |
 |---|---|
 | **Share reports (opt-in)** | Settings → Share reports. Off by default. Even when on, each report still needs a tap on *Send anonymously*. |
-| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports, cached return points and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. |
+| **Delete all local data** | Settings → Delete Local Data. Clears scan history, saved reports, cached return points and the Share reports setting (which resets to off). The eligibility database will re-download on next visit. The scan history alone can be cleared (or one entry removed) under Settings → Recent scans. |
 | **Camera permission** | Revoke via browser settings or OS settings at any time. Manual barcode entry is always available as an alternative. |
 | **Location permission** | Revoke via browser settings or OS settings at any time. Postal code search works without location access. |
 | **Offline use** | After the first sync, the app works fully offline. You can turn off mobile data and still check barcodes against the cached database. |
@@ -113,7 +115,7 @@ key prefix:
 | Key | Contents | Retention |
 |---|---|---|
 | `bcrs:eligibility-db` | The full eligibility database (barcode → material/size/status) | Replaced on each sync (~daily) |
-| `bcrs:scan-history` | Last 50 scans (barcode, verdict, product name, timestamp) | Until you delete it |
+| `bcrs:scan-history` | Last 50 scans (barcode, verdict, product name, timestamp), shown in Settings → Recent scans | Until you remove an entry, clear the list in Settings → Recent scans, or delete local data |
 | `bcrs:return-points` | Cached return point list with coordinates and hours | Replaced on each fetch |
 | `bcrs:rvm-reports` | Community RVM reports downloaded from the API plus reports you submitted locally (machine ID, issue, optional text, timestamp) | Remote reports expire after 7 days; local copies until you delete local data |
 | `bcrs:report-upload-opt-in` | Whether *Share reports* is on (`true`) or off (`false`/unset) | Until you change it or delete local data |

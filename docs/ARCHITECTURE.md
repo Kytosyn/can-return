@@ -150,7 +150,9 @@ the barcode.
 4. The barcode is normalised to a canonical 14-digit GTIN and matched against
    the on-device product registry (IndexedDB).
 5. A verdict is returned: **Eligible** / **Not eligible** / **Uncertain**.
-6. The scan is recorded to local history (never leaves the device).
+6. The scan is recorded to local history (never leaves the device) and is
+   listed back to the user under Settings → Recent scans (last 50 scans, with
+   per-entry remove and "Clear history" which deletes `bcrs:scan-history` only).
 
 ### Product Registry: empty bundled seed + user-loaded registry
 

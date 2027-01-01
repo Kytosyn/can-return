@@ -59,4 +59,26 @@ describe("i18n locale parity", () => {
       expect(values[key], `${locale} ${key}`).toBeTruthy();
     }
   });
+
+  it.each(Object.keys(LOCALES))("%s has the recent scans (scan history) strings", (locale) => {
+    const values = flatValues(LOCALES[locale]);
+    for (const key of [
+      "settings.recentScansTitle",
+      "settings.recentScansDesc",
+      "settings.recentScansLoading",
+      "settings.recentScansEmpty",
+      "settings.recentScansUnknownProduct",
+      "settings.recentScansRemoveLabel",
+      "settings.recentScansRemove",
+      "settings.recentScansClear",
+      "settings.recentScansConfirmClear",
+      "settings.recentScansCleared",
+    ]) {
+      expect(values[key], `${locale} ${key}`).toBeTruthy();
+    }
+    // Verdict labels for the history list come from the eligibility copy.
+    for (const key of ["eligibility.eligible", "eligibility.notEligible", "eligibility.uncertain"]) {
+      expect(values[key], `${locale} ${key}`).toBeTruthy();
+    }
+  });
 });

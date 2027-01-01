@@ -180,7 +180,17 @@
       "unreadable": "Fail itu tidak dapat dibaca, jadi tiada apa-apa diubah.",
       "persist_failed": "Daftar itu tidak dapat disimpan pada peranti ini, jadi daftar sebelumnya masih aktif."
     },
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "recentScansTitle": "Imbasan terkini",
+    "recentScansDesc": "50 imbasan terakhir yang disemak pada peranti ini. Ia kekal pada peranti anda dan tidak pernah dimuat naik.",
+    "recentScansLoading": "Memuatkan imbasan terkini…",
+    "recentScansEmpty": "Belum ada imbasan terkini. Kod bar yang anda semak akan muncul di sini.",
+    "recentScansUnknownProduct": "Produk tiada dalam pendaftaran",
+    "recentScansRemoveLabel": "Buang",
+    "recentScansRemove": "Buang imbasan {{barcode}}",
+    "recentScansClear": "Kosongkan sejarah",
+    "recentScansConfirmClear": "Sahkan kosongkan",
+    "recentScansCleared": "Sejarah imbasan dikosongkan."
   },
   "privacy": {
     "title": "Notis Privasi",
@@ -190,7 +200,7 @@
     "eligibilityChecks": "Semakan kelayakan:",
     "eligibilityChecksDesc": "Kod bar yang anda imbas dipadankan dengan pangkalan data tempatan yang disimpan dalam pelayar anda. Logik padanan berjalan 100% pada peranti anda.",
     "scanHistory": "Sejarah imbasan:",
-    "scanHistoryDesc": "Sejarah ringkas imbasan terkini disimpan secara tempatan supaya anda boleh menyemak semula keputusan. Anda boleh memadamnya pada bila-bila masa.",
+    "scanHistoryDesc": "Sejarah ringkas imbasan terkini disimpan secara tempatan supaya anda boleh menyemak semula keputusan di Tetapan → Imbasan terkini. Anda boleh membuang entri atau mengosongkan senarai pada bila-bila masa.",
     "network": "Apa yang mungkin menggunakan rangkaian",
     "databaseUpdates": "Kemaskini pangkalan data:",
     "databaseUpdatesDesc": "Pangkalan data kelayakan disegerakkan melalui HTTPS kira-kira sekali sehari supaya anda mendapat pendaftaran produk terkini. Tiada data imbasan dimasukkan dalam permintaan ini.",
