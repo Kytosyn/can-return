@@ -68,29 +68,34 @@ function normaliseLocation(raw: any): ReturnPoint {
 }
 
 /**
- * Load the static scraped RVM data as an offline fallback.
+ * Load the static scraped RVM snapshot as an offline fallback.
+ *
+ * Throws when the snapshot cannot be fetched, or when it comes back with a
+ * missing or empty `locations` array — a 200 with no rows is a load failure,
+ * not a valid "0 machines" answer, so the caller can show an honest error.
+ * No sample or placeholder machines are ever returned.
  */
 async function loadStaticFallback(): Promise<ReturnPoint[]> {
-  try {
-    const res = await fetch("/rvm-locations.json");
-    if (!res.ok) return getSamplePoints();
-    const json = await res.json();
-    return (json.locations || []).map((l: any) => ({
-      id: String(l.id),
-      name: l.name,
-      address: l.address,
-      postalCode: l.postalCode,
-      latitude: l.lat,
-      longitude: l.lng,
-      operatingHours: l.hours || "",
-      type: "rvm" as const,
-      isOperational: l.status === "RUNNING",
-      capacityPercent: null,
-      status: l.status || "",
-    }));
-  } catch {
-    return getSamplePoints();
+  const res = await fetch("/rvm-locations.json");
+  if (!res.ok) throw new Error(`snapshot error: ${res.status}`);
+  const json = await res.json();
+  const locations = Array.isArray(json?.locations) ? json.locations : null;
+  if (!locations || locations.length === 0) {
+    throw new Error("snapshot has no locations");
   }
+  return locations.map((l: any) => ({
+    id: String(l.id),
+    name: l.name,
+    address: l.address,
+    postalCode: l.postalCode,
+    latitude: l.lat,
+    longitude: l.lng,
+    operatingHours: l.hours || "",
+    type: "rvm" as const,
+    isOperational: l.status === "RUNNING",
+    capacityPercent: null,
+    status: l.status || "",
+  }));
 }
 
 /**
@@ -101,7 +106,7 @@ export async function loadReturnPoints(): Promise<ReturnPointsCache> {
   const cached = await get<ReturnPointsCache>(CACHE_KEY);
   const cachedPoints = cached && Array.isArray(cached.points) && cached.points.length > 0 ? cached.points : null;
 
-  if (cached && cachedPoints) {
+  if (cached && cachedPoints && cached.lastSynced) {
     const age = Date.now() - new Date(cached.lastSynced).getTime();
     if (age < CACHE_MAX_AGE_MS) {
       return { ...cached, source: "cache", stale: false };
@@ -125,13 +130,24 @@ export async function loadReturnPoints(): Promise<ReturnPointsCache> {
       return { ...cached, points: cachedPoints, source: "cache", stale: true };
     }
     // Use the bundled snapshot as the offline fallback
-    const fallback = await loadStaticFallback();
-    return {
-      lastSynced: new Date().toISOString(),
-      points: fallback,
-      source: "snapshot",
-      stale: true,
-    };
+    try {
+      const fallback = await loadStaticFallback();
+      return {
+        lastSynced: new Date().toISOString(),
+        points: fallback,
+        source: "snapshot",
+        stale: true,
+      };
+    } catch {
+      // Both upstream and the bundled snapshot failed: say so honestly with
+      // an empty result. Never substitute invented machines.
+      return {
+        lastSynced: null,
+        points: [],
+        source: "none",
+        stale: true,
+      };
+    }
   }
 }
 
@@ -204,72 +220,4 @@ export function filterByPostal(
   }
   const sector = digits.slice(0, 3);
   return points.filter((p) => norm(p).startsWith(sector));
-}
-
-/**
- * Sample data for development and offline fallback.
- */
-function getSamplePoints(): ReturnPoint[] {
-  return [
-    {
-      id: "rvm-001",
-      name: "NTUC FairPrice — Ang Mo Kio Hub",
-      address: "53 Ang Mo Kio Ave 3, #B2-10",
-      postalCode: "569933",
-      latitude: 1.3691,
-      longitude: 103.8491,
-      operatingHours: "08:00–22:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 72,
-    },
-    {
-      id: "rvm-002",
-      name: "Giant — Tampines Mall",
-      address: "4 Tampines Central 5, #B1-12",
-      postalCode: "529510",
-      latitude: 1.3526,
-      longitude: 103.9445,
-      operatingHours: "09:00–21:30",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 45,
-    },
-    {
-      id: "rvm-003",
-      name: "Sheng Siong — Clementi Blk 328",
-      address: "328 Clementi Ave 2, #01-188",
-      postalCode: "120328",
-      latitude: 1.3158,
-      longitude: 103.7649,
-      operatingHours: "07:00–23:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 90,
-    },
-    {
-      id: "rvm-004",
-      name: "Cheers — MRT Bugis",
-      address: "200 Victoria St, #B1-K1",
-      postalCode: "188021",
-      latitude: 1.3008,
-      longitude: 103.8554,
-      operatingHours: "06:00–00:00",
-      type: "rvm",
-      isOperational: false,
-      capacityPercent: null,
-    },
-    {
-      id: "rvm-005",
-      name: "Cold Storage — VivoCity",
-      address: "1 HarbourFront Walk, #B2-25",
-      postalCode: "098585",
-      latitude: 1.2644,
-      longitude: 103.8222,
-      operatingHours: "09:00–22:00",
-      type: "rvm",
-      isOperational: true,
-      capacityPercent: 30,
-    },
-  ];
 }

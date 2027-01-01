@@ -18,15 +18,16 @@ export interface ReturnPoint {
 }
 
 export interface ReturnPointsCache {
-  lastSynced: string;
+  /** ISO timestamp of the data, or null when no data could be loaded */
+  lastSynced: string | null;
   points: ReturnPoint[];
-  /** Where this copy came from: live API, on-device cache, or the bundled snapshot */
+  /** Where this copy came from: live API, on-device cache, bundled snapshot, or none */
   source?: ReturnPointsSource;
   /** True when the live upstream could not be reached — data may be stale */
   stale?: boolean;
 }
 
-export type ReturnPointsSource = "network" | "cache" | "snapshot";
+export type ReturnPointsSource = "network" | "cache" | "snapshot" | "none";
 
 export interface GeoPosition {
   latitude: number;

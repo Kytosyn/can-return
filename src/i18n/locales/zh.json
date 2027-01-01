@@ -127,6 +127,8 @@
     "statusOffline": "离线",
     "statusMaintenance": "维护中",
     "dataStale": "目前无法连接实时机器数据——正在显示上次保存的副本，可用情况和状态可能已过期。",
+    "loadFailed": "无法加载退还点数据——请检查网络连接后重试",
+    "retry": "重试",
     "showAll": "显示全部 {{count}} 个退还点",
     "attribution": "退还点数据：BCRS BTS（bts.bcrs.sg），非官方接口——与BCRS运营商无关。地图瓦片 © OpenStreetMap 贡献者，© CARTO。"
   },
