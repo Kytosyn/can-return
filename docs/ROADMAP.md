@@ -70,6 +70,20 @@ Close mandate gaps so every capability works end to end on a phone-sized viewpor
 - CI workflow (install from committed lockfile, typecheck, unit, build) runs on push/PR and is green.
 - Exit: suite fails on an injected regression; thresholds documented; lockfile committed.
 
+**Status (2 Jan 2027 SGT): covered.** `npm test` = 11 Vitest files / 163 tests (verdict matrix with
+150 ml / 3000 ml bounds and an injected `now`, GTIN normalisation, registry sync/import, postal
+filter, i18n parity, deposit-mark accuracy gate on both labelled sets, classifier map, scanner lock,
+reports API + reports store). `npm run test:e2e` = 26 Playwright checks (Chromium, 390x844, production
+build via `vite preview`): manual entry verdicts (eligible / uncertain / invalid check digit / disabled
+button / pasted spacing), registry import + refusals, nearby snapshot list (count from
+`public/rvm-locations.json`, capture date, age, stale note, 50→all cards), Leaflet/CARTO map markers and
+tiles, postal exact + sector search, offline snapshot fallback, distance sort with a granted location,
+report form → device save, opt-in `Send anonymously` → `/api/reports` payload + 429/500 states,
+language switch, delete local data, and the live scanner driven by Chromium's fake camera (barcode
+verdicts + SG Return 10c mark matched / not seen, and no verdict from a visual match). CI runs both
+suites on every PR. Injected regression check (unknown barcode → `not_eligible`): `matcher.test.ts`
+1 failed and the two e2e unknown-barcode tests failed before revert.
+
 ### 3. Deploy (`can-return: Deploy`)
 - Documented, repeatable production deploy path (Vercel Git integration or CLI) and rollback step; no new paid add-ons.
 - Required env vars listed in `.env.example` / docs without secret values (verify `VITE_MAPBOX_TOKEN` and Vercel Blob token state on the live project).

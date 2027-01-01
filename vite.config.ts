@@ -1,9 +1,15 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { resolve } from "path";
 
 export default defineConfig({
+  // Unit tests (Vitest) cover the app logic and the reports API. The e2e suite
+  // (`e2e/*.spec.ts`) runs in Playwright via `npm run test:e2e`, so it is kept
+  // out of Vitest's default *.spec.ts match.
+  test: {
+    include: ["src/**/*.test.ts", "api/**/*.test.ts"],
+  },
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
