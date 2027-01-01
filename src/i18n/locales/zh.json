@@ -1,6 +1,11 @@
 {
   "app": { "name": "能退吗？", "tagline": "检查您的饮料容器是否附有10分BCRS押金" },
   "nav": { "scan": "扫描", "nearby": "附近", "settings": "设置" },
+  "notFound": {
+    "title": "找不到页面",
+    "body": "该地址不属于「能退吗？」。",
+    "home": "检查容器"
+  },
   "scan": {
     "barcode": "条码",
     "manual": "手动",
