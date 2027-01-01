@@ -1,6 +1,11 @@
 {
   "app": { "name": "Can Return?", "tagline": "Check if your drink container carries a 10¢ BCRS deposit" },
   "nav": { "scan": "Scan", "nearby": "Nearby", "settings": "Settings" },
+  "notFound": {
+    "title": "Page not found",
+    "body": "That address is not part of Can Return?.",
+    "home": "Check a container"
+  },
   "scan": {
     "barcode": "Barcode",
     "manual": "Manual",

@@ -28,10 +28,13 @@ export function ManualEntry({ onSubmit }: Props) {
         inputMode="numeric"
         pattern="[0-9]*"
         value={value}
-        onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
+        // Keep spaces/hyphens out of the value, but allow a pasted barcode to
+        // arrive with separators: maxLength must be larger than 13 so the
+        // browser does not truncate "8888 2007 1610 3" before we strip them.
+        onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 13))}
         placeholder={t("manual.placeholder")}
         className="w-full px-4 py-3 bg-gray-800 border border-gray-700 text-gray-100 rounded-xl text-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent placeholder:text-gray-500"
-        maxLength={13}
+        maxLength={24}
       />
       <Button
         type="submit"

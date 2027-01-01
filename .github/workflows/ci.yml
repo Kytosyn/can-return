@@ -38,6 +38,20 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests (headless Chromium, phone viewport)
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   # Post-deploy verification: only on a push to main, and only after the Vercel
   # production deployment for that exact commit succeeds. Vercel reports each
   # deployment through the GitHub Deployments API (environment "Production",

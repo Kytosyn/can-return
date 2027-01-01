@@ -133,6 +133,16 @@ npm run build
 # accuracy gate on the calibration + held-out fixture sets, reports store)
 npm test
 
+# Headless-browser checks (Playwright + Chromium on a 390x844 phone viewport):
+# manual entry -> verdicts, registry import/refusal, nearby list + postal
+# search + Leaflet/CARTO map, offline snapshot fallback, the RVM report form ->
+# /api/reports, and the live scanner (barcode + SG Return 10c mark) driven by
+# Chromium's fake camera fed with generated Y4M frames. Builds first, then
+# serves the production build on 127.0.0.1:4823. External requests (CARTO
+# tiles, /api/reports, the MobileNet model download) are stubbed per test.
+# On a new machine: npx playwright install chromium
+npm run test:e2e
+
 # Measure the SG Return deposit-mark detector's accuracy on both labelled sets
 # (confusion matrix, threshold sweep, worst errors, per-class tables)
 npm run measure:deposit
@@ -161,18 +171,23 @@ npm run check:live
 npm run check:live -- https://your-preview.vercel.app
 ```
 
-`npm run check:live` asserts content types and payloads, not just HTTP status
-codes. `vercel.json` rewrites every unknown path to `/index.html`, so a missing
-asset still answers `200 text/html`; this script fails if any asset (app icons,
-favicon, `/rvm-locations.json`, `/api/reports`, or anything referenced by
-`index.html`) does not come back with its real content type. For the
-return-point snapshot it also asserts `/rvm-locations.json` carries a valid
-`scrapedAt` timestamp and that `count === locations.length`.
+`npm run check:live` asserts statuses, content types and payloads. `vercel.json`
+rewrites only the app routes (`/`, `/nearby`, `/settings`) to `/index.html`, so an
+unknown path or a missing asset is a real 404 (served with the noindex
+`public/404.html`) instead of a `200` app shell. The script fails if an asset
+(app icons, favicon, `/rvm-locations.json`, anything referenced by `index.html`)
+does not come back with its real content type, if `/api/reports` is not the JSON
+API, if `/robots.txt` or `/sitemap.xml` is missing, or if an unknown path answers
+with the app shell. For the return-point snapshot it also asserts
+`/rvm-locations.json` carries a valid `scrapedAt` timestamp and that
+`count === locations.length`. Deploy path, env vars, and rollback are in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm test`,
 `npm run check:classifier-map`, `npm run check:mark-template`,
-`npm run check:deposit` (the deposit-mark accuracy gate on both labelled sets)
-and `npm run build` on every pull request. On a
+`npm run check:deposit` (the deposit-mark accuracy gate on both labelled sets),
+`npm run build` and `npx playwright test` (the end-to-end suite) on every pull
+request. On a
 push to `main`, the `post-deploy` job waits for Vercel's production deployment
 of that commit (GitHub Deployments API, environment `Production`) to report
 success, then runs `npm run check:live` against
@@ -304,6 +319,16 @@ fixtures/
 │                             # calibration set for npm run measure:deposit and analyze.test.ts
 └── deposit-mark-heldout/     # 60 held-out frames (30 positive / 30 negative): warps, lighting, camera
                               # artifacts, print contexts + fresh negatives; same artwork source
+
+e2e/                          # Playwright end-to-end suite (npm run test:e2e)
+├── global-setup.ts           # writes the fake-camera Y4M frames to e2e/.media (gitignored)
+├── helpers/                  # Y4M + EAN-13 media builder, network stubs, snapshot expectations
+├── camera-scan.spec.ts       # live scanner: barcode verdicts + SG Return 10c mark (fake camera)
+├── manual-entry.spec.ts      # manual barcode entry -> eligible / uncertain / invalid
+├── nearby.spec.ts            # snapshot list + map, postal search, offline fallback, distance sort
+├── reports.spec.ts           # report form -> device save, opt-in upload, failure states
+└── settings.spec.ts          # starter registry panel, registry import/refusal, language, delete data
+playwright.config.ts          # 390x844 phone viewport, vite preview webServer, route stubs
 
 docs/
 ├── ARCHITECTURE.md           # Architecture diagram + design decisions
