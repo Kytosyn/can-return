@@ -186,8 +186,8 @@ env var is required; `BLOB_READ_WRITE_TOKEN` is set server-side (live
 - `docs/ROADMAP.md` (this file) — header, snapshot table and gap table rebuilt
   from fresh runs.
 
-**Clean-checkout verification** (`git clone --branch bot/t_11cd52d3`,
-`npm ci` with Node 26.15.1 / npm 12.2.2, empty cache):
+**Clean-checkout verification** (this branch in its own worktree, fresh
+`npm ci`, Node 26.15.1 / npm 12.2.2):
 
 | Command | Result |
 |---|---|

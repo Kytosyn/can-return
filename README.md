@@ -190,7 +190,7 @@ npm run check:registry
 npm run check:classifier-map
 ```
 
-Verified from a clean checkout (`git clone`, `npm ci`, Node 26.15.1 / npm 12):
+Verified on a fresh `npm ci` of this branch (Node 26.15.1 / npm 12):
 `npm test` 12 files / 169 passed, `npm run check:mark-template`,
 `npm run check:deposit`, `npm run check:classifier-map` and
 `npm run check:registry` (49 passed) all pass, `npm run build` succeeds (about
