@@ -1,4 +1,4 @@
-import { put, head, get, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
+import { put, head, get, BlobNotFoundError, BlobPreconditionFailedError, BlobServiceRateLimited } from "@vercel/blob";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "node:crypto";
 
@@ -32,19 +32,25 @@ import { randomUUID } from "node:crypto";
  *    without it.
  *
  * Concurrency (see docs/API.md): this file is one JSON array, so a POST is a
- * read-modify-write with no cross-request transaction. Without a database this
- * REDUCES, but CANNOT ELIMINATE, concurrent loss:
+ * read-modify-write with no cross-request transaction. Decided design
+ * (Option A: keep the single file; no per-report blobs, no database):
  *  - When `head` returns an ETag (Vercel Blob does), `put` carries `ifMatch`,
  *    so a write that raced another writer is rejected with
  *    BlobPreconditionFailedError instead of silently overwriting it.
  *  - After every `put` (conditional or not) `appendReport` re-reads the file
  *    and requires the new report id AND the id that was newest before the
  *    write to both be present. If either vanished it re-reads, merges every
- *    vanished id back in, and retries — at most 3 attempts with a short jitter.
- *  - A burst of simultaneous submissions can still exhaust those 3 attempts
- *    or lose the very first write (there is no ETag before the file exists),
- *    and a store that ignores `ifMatch` degrades to last-write-wins.
- * Only a real database (or one blob per report) removes the residual risk.
+ *    vanished id back in, and retries — up to 12 attempts with capped
+ *    exponential full jitter (0..min(20 * 2^(attempt-1), 500) ms before the
+ *    attempt, so 0–40, 0–80, 0–160, 0–320 then 0–500 ms) and an 8 s
+ *    wall-clock deadline. A Blob API 429 is retryable inside that budget; any
+ *    other put error fails the request.
+ *  - A write that still cannot be verified returns `verified: false` and the
+ *    handler answers 503 with `Retry-After: 2`, never 201: the client keeps
+ *    its local copy and can retry. A duplicate on retry is acceptable; a
+ *    silent loss is not.
+ *  - The very first write has no ETag to condition on, and a store that
+ *    ignores `ifMatch` degrades to last-write-wins.
  */
 
 export interface RvmReport {
@@ -136,6 +142,24 @@ function isConditionalUnsupported(err: unknown): boolean {
     /if[-_ ]?match|conditional[-_ ]?(write|overwrite|put)/i.test(msg) &&
     /not supported|unsupported|unknown|unrecognized|unexpected|invalid|bad request/i.test(msg)
   );
+}
+
+/**
+ * True when the Blob API refused the write with a 429 (Hobby blob rate limit
+ * is 25 advanced operations/second). The write definitely did not land, so it
+ * is safe to retry within the attempt budget. `retryAfter` (seconds) is
+ * returned when the SDK exposes it so the caller can wait at least that long.
+ */
+function rateLimitedRetryAfterMs(err: unknown): number | null {
+  const e = err as { retryAfter?: unknown; status?: unknown; statusCode?: unknown; message?: string };
+  const isRateLimited =
+    (typeof BlobServiceRateLimited === "function" && err instanceof BlobServiceRateLimited) ||
+    e?.status === 429 ||
+    e?.statusCode === 429 ||
+    /too many requests|rate[-_ ]?limit|\b429\b/i.test(String(e?.message ?? err));
+  if (!isRateLimited) return null;
+  const seconds = Number(e?.retryAfter);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0;
 }
 
 /** Production store: @vercel/blob head/get/put, all authenticated (private). Exported for tests. */
@@ -262,9 +286,9 @@ async function readSnapshot(store: ReportStore): Promise<ReportSnapshot> {
 }
 
 /** GET path: unreadable board reads as empty (as before), never an error. */
-async function loadReports(): Promise<RvmReport[]> {
+async function loadReports(store: ReportStore = blobStore): Promise<RvmReport[]> {
   try {
-    return (await readSnapshot(blobStore)).reports;
+    return (await readSnapshot(store)).reports;
   } catch {
     return [];
   }
@@ -301,12 +325,20 @@ function finalize(reports: RvmReport[], now: number = Date.now()): RvmReport[] {
 // ---------------------------------------------------------------------------
 
 export interface AppendOptions {
-  /** Maximum put attempts, including the first. Default 3. */
+  /** Maximum put attempts, including the first. Default 12. */
   maxAttempts?: number;
-  /** Jitter in milliseconds to wait before a retry. Default 10–40 ms. */
-  jitterMs?: () => number;
+  /**
+   * Jitter in milliseconds to wait before `attempt` (the 1-based put attempt
+   * about to be made; 2 = first retry). Default: capped exponential full
+   * jitter, `rand() * min(20 * 2^(attempt-1), 500)`.
+   */
+  jitterMs?: (attempt: number) => number;
   /** Sleep implementation. Injectable so tests can drive a virtual clock. */
   sleep?: (ms: number) => Promise<void>;
+  /** Wall-clock deadline for the whole append, in milliseconds. Default 8000. */
+  deadlineMs?: number;
+  /** Clock in epoch milliseconds. Injectable so tests can drive a virtual clock. */
+  now?: () => number;
 }
 
 export interface AppendResult {
@@ -318,10 +350,22 @@ export interface AppendResult {
   verified: boolean;
 }
 
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 12;
+const DEFAULT_DEADLINE_MS = 8000;
+const BASE_JITTER_MS = 20;
+const MAX_JITTER_MS = 500;
 
-function defaultJitterMs(): number {
-  return 10 + Math.floor(Math.random() * 30);
+/**
+ * Capped exponential full jitter for the attempt about to be made
+ * (attempt 2 = first retry, 3 = second retry, ...): a random sleep in
+ * [0, min(20 * 2^(attempt-1), 500)] ms → 0–40 ms on the first retry, then
+ * 0–80, 0–160, 0–320 and 0–500 ms from the fifth retry on. Full jitter spreads
+ * a burst of retrying writers over the window instead of making them collide
+ * again after a fixed delay.
+ */
+export function jitterForAttempt(attempt: number, rand: () => number = Math.random): number {
+  const cap = Math.min(BASE_JITTER_MS * 2 ** Math.max(0, attempt - 1), MAX_JITTER_MS);
+  return rand() * cap;
 }
 
 /**
@@ -332,13 +376,17 @@ function defaultJitterMs(): number {
  *    the put is conditional (`ifMatch`), so a concurrent writer that got in
  *    first causes a precondition failure instead of a silent overwrite.
  * 3. Re-read and require the new report id AND the id that was newest before
- *    this write to both be present. If not, wait a short jitter, re-read the
- *    file, merge every id that vanished back in, and retry — at most 3
- *    attempts.
+ *    this write to both be present. If not, wait a capped exponential full
+ *    jitter, re-read the file, merge every id that vanished back in, and
+ *    retry — up to 12 attempts, and never past the wall-clock deadline
+ *    (default 8 s).
  *
- * Without a database this reduces, but cannot eliminate, concurrent loss:
- * a burst larger than the attempt budget, the first-ever write (no ETag yet)
- * and a store that ignores `ifMatch` can still lose a report.
+ * A precondition failure or a Blob API 429 means the write definitely did not
+ * land, so it is retried within the same budget. Any other put error throws.
+ *
+ * Returns `verified: false` when the attempt budget or the deadline runs out
+ * before a write can be confirmed; the handler turns that into a 503 so the
+ * client never shows an unverified report as shared.
  */
 export async function appendReport(
   store: ReportStore,
@@ -346,9 +394,12 @@ export async function appendReport(
   options: AppendOptions = {},
 ): Promise<AppendResult> {
   const maxAttempts = Math.max(1, Math.floor(options.maxAttempts ?? MAX_ATTEMPTS));
-  const jitterMs = options.jitterMs ?? defaultJitterMs;
+  const deadlineMs = Math.max(0, options.deadlineMs ?? DEFAULT_DEADLINE_MS);
+  const clock = options.now ?? Date.now;
+  const startedAt = clock();
+  const jitterMs = options.jitterMs ?? ((attempt: number) => jitterForAttempt(attempt));
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const now = Date.now();
+  const now = startedAt;
 
   const initial = await readSnapshot(store);
   // The report that was first (newest) before this write. Required to survive
@@ -357,19 +408,29 @@ export async function appendReport(
 
   let candidate = finalize([report, ...initial.reports], now);
   let etag = initial.etag;
+  /** Floor for the next sleep, set when the Blob API tells us how long to wait. */
+  let minRetryDelayMs = 0;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (attempt > 1) {
-      // Wait a short jitter, then re-read, so a retry writes against the
-      // current file and ETag rather than the state we saw before sleeping.
-      await sleep(jitterMs());
+      // Before sleeping/retrying: if the deadline has passed, stop and report
+      // the write as unverified rather than holding the request open.
+      if (clock() - startedAt >= deadlineMs) {
+        return { reports: candidate, attempts: attempt - 1, verified: false };
+      }
+      // Wait a jittered backoff for this attempt, then re-read, so a retry
+      // writes against the current file and ETag rather than the state we saw
+      // before sleeping.
+      const delay = Math.max(jitterMs(attempt), minRetryDelayMs);
+      minRetryDelayMs = 0;
+      await sleep(delay);
       const fresh = await readSnapshot(store);
       candidate = finalize([report, ...candidate, ...fresh.reports], now);
       etag = fresh.etag;
     }
 
     const body = JSON.stringify(candidate);
-    let conflict = false;
+    let rejected = false;
     const putOptions: BlobPutOptions = {
       access: BLOB_ACCESS,
       contentType: "application/json",
@@ -380,10 +441,17 @@ export async function appendReport(
     try {
       await store.put(BLOB_PATH, body, putOptions);
     } catch (err) {
+      const retryAfterMs = rateLimitedRetryAfterMs(err);
       if (isPreconditionFailed(err)) {
         // Another writer changed the file between our read and put. Our write
         // definitely did not land, so there is nothing to verify — retry.
-        conflict = true;
+        rejected = true;
+      } else if (retryAfterMs !== null) {
+        // Blob API 429 (rate limited): the write was refused, not lost. Retry
+        // within the budget, waiting at least as long as the API asked.
+        console.warn("Reports API: blob put rate limited, retrying:", (err as Error)?.message ?? err);
+        rejected = true;
+        minRetryDelayMs = retryAfterMs;
       } else if (etag && isConditionalUnsupported(err)) {
         // The store rejected the conditional header itself (not a lost race):
         // fall back to an unconditional put and let the verify pass below
@@ -398,7 +466,7 @@ export async function appendReport(
       }
     }
 
-    if (conflict) {
+    if (rejected) {
       if (attempt < maxAttempts) continue;
       return { reports: candidate, attempts: attempt, verified: false };
     }
@@ -431,66 +499,93 @@ export async function appendReport(
 // Handler
 // ---------------------------------------------------------------------------
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader("Cache-Control", "no-store");
-
-  if (req.method === "OPTIONS") {
-    res.setHeader("Allow", "GET, POST, OPTIONS");
-    return res.status(204).end();
-  }
-
-  try {
-    if (req.method === "GET") {
-      const reports = pruneExpired(await loadReports());
-      return res.status(200).json(reports);
-    }
-
-    if (req.method === "POST") {
-      if (!isSameOrigin(req)) {
-        return res.status(403).json({ error: "Cross-origin report submissions are not allowed" });
-      }
-
-      const limit = rateLimit(clientIp(req));
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", String(limit.retryAfterSec));
-        return res.status(429).json({ error: "Too many reports — try again later" });
-      }
-
-      const body = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
-      const rvmId = typeof body?.rvmId === "string" || typeof body?.rvmId === "number" ? String(body.rvmId).trim() : "";
-      const issue = typeof body?.issue === "string" ? body.issue : "";
-
-      if (!rvmId || !issue) {
-        return res.status(400).json({ error: "rvmId and issue are required" });
-      }
-      if (rvmId.length > MAX_RVM_ID_LEN) {
-        return res.status(400).json({ error: `rvmId must be at most ${MAX_RVM_ID_LEN} characters` });
-      }
-      if (!VALID_ISSUES.includes(issue)) {
-        return res.status(400).json({ error: "Invalid issue type" });
-      }
-
-      // Client-supplied id / createdAt are ignored on purpose.
-      const report: RvmReport = {
-        id: randomUUID(),
-        rvmId,
-        issue,
-        ...(typeof body?.description === "string" && body.description.trim()
-          ? { description: body.description.trim().slice(0, MAX_DESCRIPTION_LEN) }
-          : {}),
-        createdAt: new Date().toISOString(),
-      };
-
-      // Read, append, prune, conditional/verified write (see appendReport).
-      await appendReport(blobStore, report);
-
-      return res.status(201).json(report);
-    }
-
-    res.setHeader("Allow", "GET, POST, OPTIONS");
-    return res.status(405).json({ error: "Method not allowed" });
-  } catch (err: any) {
-    console.error("Reports API error:", err?.message ?? err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
+export interface ReportsHandlerDeps {
+  /** Blob store to append to. Defaults to the production `blobStore`. */
+  store?: ReportStore;
+  /** appendReport options (attempt budget, deadline, clock). Defaults to production values. */
+  appendOptions?: AppendOptions;
 }
+
+/**
+ * Build the `/api/reports` handler. The default export is `createHandler()`,
+ * wired to the production Blob store; the factory exists so tests can drive
+ * the handler against a deterministic store and clock.
+ */
+export function createHandler(deps: ReportsHandlerDeps = {}) {
+  const store = deps.store ?? blobStore;
+  const appendOptions = deps.appendOptions;
+
+  return async function reportsHandler(req: VercelRequest, res: VercelResponse) {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (req.method === "OPTIONS") {
+      res.setHeader("Allow", "GET, POST, OPTIONS");
+      return res.status(204).end();
+    }
+
+    try {
+      if (req.method === "GET") {
+        const reports = pruneExpired(await loadReports(store));
+        return res.status(200).json(reports);
+      }
+
+      if (req.method === "POST") {
+        if (!isSameOrigin(req)) {
+          return res.status(403).json({ error: "Cross-origin report submissions are not allowed" });
+        }
+
+        const limit = rateLimit(clientIp(req));
+        if (!limit.allowed) {
+          res.setHeader("Retry-After", String(limit.retryAfterSec));
+          return res.status(429).json({ error: "Too many reports — try again later" });
+        }
+
+        const body = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
+        const rvmId = typeof body?.rvmId === "string" || typeof body?.rvmId === "number" ? String(body.rvmId).trim() : "";
+        const issue = typeof body?.issue === "string" ? body.issue : "";
+
+        if (!rvmId || !issue) {
+          return res.status(400).json({ error: "rvmId and issue are required" });
+        }
+        if (rvmId.length > MAX_RVM_ID_LEN) {
+          return res.status(400).json({ error: `rvmId must be at most ${MAX_RVM_ID_LEN} characters` });
+        }
+        if (!VALID_ISSUES.includes(issue)) {
+          return res.status(400).json({ error: "Invalid issue type" });
+        }
+
+        // Client-supplied id / createdAt are ignored on purpose.
+        const report: RvmReport = {
+          id: randomUUID(),
+          rvmId,
+          issue,
+          ...(typeof body?.description === "string" && body.description.trim()
+            ? { description: body.description.trim().slice(0, MAX_DESCRIPTION_LEN) }
+            : {}),
+          createdAt: new Date().toISOString(),
+        };
+
+        // Read, append, prune, conditional/verified write (see appendReport).
+        const result = await appendReport(store, report, appendOptions);
+
+        // Never answer 201 for a write we could not confirm: the client would
+        // show it as shared while it may be missing from the board. 503 (not
+        // 500) tells the client this is retryable; its local copy is kept.
+        if (!result.verified) {
+          res.setHeader("Retry-After", "2");
+          return res.status(503).json({ error: "Report could not be saved right now — please retry" });
+        }
+
+        return res.status(201).json(report);
+      }
+
+      res.setHeader("Allow", "GET, POST, OPTIONS");
+      return res.status(405).json({ error: "Method not allowed" });
+    } catch (err: any) {
+      console.error("Reports API error:", err?.message ?? err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  };
+}
+
+export default createHandler();
