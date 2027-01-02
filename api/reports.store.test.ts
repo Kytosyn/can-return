@@ -15,6 +15,7 @@ vi.mock("@vercel/blob", () => ({
   put: sdk.put,
   BlobNotFoundError: class BlobNotFoundError extends Error {},
   BlobPreconditionFailedError: class BlobPreconditionFailedError extends Error {},
+  BlobServiceRateLimited: class BlobServiceRateLimited extends Error {},
 }));
 
 const { blobStore, BLOB_ACCESS } = await import("./reports");

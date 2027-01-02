@@ -189,8 +189,9 @@ are rejected (403), client-supplied `id`/`createdAt` are ignored, the
 description is capped at 200 chars, an invalid issue is rejected (400), and
 repeated posts eventually return 429 with `Retry-After`. Reports it creates are
 pruned after 7 days. `docs/API.md` documents the storage model, the 7-day
-prune, the 2000-report cap, the per-instance rate limit and the residual
-lost-update risk of keeping all reports in one Blob file.
+prune, the 2000-report cap, the per-instance rate limit and the decided
+single-file concurrency design (12 attempts with capped exponential jitter,
+8 s deadline, `503` on unverified writes).
 
 ```bash
 # Check that a user-loaded registry turns barcode confirmation on (offline, fixture)
